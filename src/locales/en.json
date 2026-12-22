@@ -2,6 +2,8 @@
   "tagline": "Hevy records your workouts. Arena discovers what kind of gym person you've become.",
   "status": "An independent companion for Hevy, currently in development.",
   "language": "Language",
+  "tokenError": "Arena couldn’t exchange the authorization code for access. Reference",
+  "workoutError": "Hevy authorized access, but Arena couldn’t read the workout page. Reference",
   "test": "Private connection test",
   "privacy": "For the developer’s own account only. Hevy requests read access to workouts, exercises, pinned notes and your profile. Hevy also sends your account ID, username and profile image link. Arena uses Cloudflare to check access to one workout page without saving your Hevy data or tokens. No changes are made to your workouts. A security cookie lasts up to 10 minutes.",
   "connect": "Continue to Hevy",

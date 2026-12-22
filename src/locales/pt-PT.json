@@ -2,6 +2,8 @@
   "tagline": "O Hevy regista os teus treinos. A Arena descobre quem te tornaste no ginásio.",
   "status": "Uma aplicação independente que complementa o Hevy, ainda em desenvolvimento.",
   "language": "Idioma",
+  "tokenError": "A Arena não conseguiu trocar o código de autorização por acesso. Referência",
+  "workoutError": "O Hevy autorizou o acesso, mas a Arena não conseguiu ler a página de treinos. Referência",
   "test": "Teste privado de ligação",
   "privacy": "Apenas para a conta do programador. O Hevy pede acesso de leitura aos treinos, exercícios, notas afixadas e perfil. Também envia o identificador da conta, o nome de utilizador e a ligação para a foto de perfil. A Arena usa a Cloudflare para verificar o acesso a uma página de treinos sem guardar dados do Hevy nem credenciais de acesso. Não altera os treinos. Um cookie de segurança dura até 10 minutos.",
   "connect": "Continuar para o Hevy",

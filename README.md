@@ -6,6 +6,8 @@ Independent companion for Hevy. The public page is a temporary bilingual status 
 
 ## Developer-only OAuth check
 
+The private check reports a short reference for the failed step. A token reference means the exchange failed. A workouts reference means the exchange succeeded but reading workouts failed. Share only the reference, never the callback URL. Provider response bodies and credentials must remain private.
+
 The portal lists read-workout, read-exercise and read-profile. Only the workout endpoint is called. Confirm scope minimization with Hevy before opening testing to others. The current flow uses the registered localhost:3000 and production origins and /api/auth/hevy/callback. Use production for the private test. The webhook is still unregistered.
 
 With project Node and authenticated Wrangler, run `node scripts/invite.mjs --smoke` for a synthetic production denial and replay check. Run `node scripts/invite.mjs` to create a private one-use Windows shortcut in .tools. Both commands write invitation digests to remote D1 and clear expired digests. Never share the shortcut. It expires in one hour. The test exchanges the invitation for a browser-bound state valid for ten minutes. It fetches one page with at most one workout and discards all provider data. Result fragments are informational only and never establish a session. Disconnect in Hevy after testing.

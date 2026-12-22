@@ -2,6 +2,14 @@ import { test, expect } from '@playwright/test'
 import en from '../src/locales/en.json' with { type: 'json' }
 import pt from '../src/locales/pt-PT.json' with { type: 'json' }
 
+test('only approved diagnostic codes are shown', async ({ page }) => {
+  await page.goto('/#failed-workouts-403')
+  await expect(page.getByRole('alert')).toContainText('workouts-403')
+  await page.goto('/#failed-token-private')
+  await page.reload()
+  await expect(page.getByText('token-private')).toHaveCount(0)
+})
+
 test('developer test removes the invitation from the URL and reports failed starts', async ({ page }) => {
   await page.route('**/api/auth/hevy/start', route => route.fulfill({ status: 403 }))
   await page.goto('/#test=' + 'a'.repeat(64))

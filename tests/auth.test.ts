@@ -72,11 +72,31 @@ test('only one callback can read workouts and no private data returns', async ()
   expect(await response.text()).toBe('')
   expect((await finish()).headers.get('location')).toBe('/#failed')
   expect(mock).toHaveBeenCalledTimes(2)
+  expect(mock.mock.calls[0]?.[1].headers['Content-Type']).toBe('application/x-www-form-urlencoded')
+  expect(new URLSearchParams(mock.mock.calls[0]?.[1].body).get('code')).toBe('synthetic')
   expect(mock.mock.calls[1]?.[1].headers.Authorization).toBe('Bearer private')
 })
 
 test('upstream failures are sanitized', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('private')))
   const finish = await begin()
-  expect((await finish()).headers.get('location')).toBe('/#failed')
+  expect((await finish()).headers.get('location')).toBe('/#failed-token-network')
+})
+
+test.each([
+  [400, 'invalid_grant', 'token-grant'],
+  [401, 'invalid_client', 'token-client'],
+  [403, 'private', 'token-403'],
+  [200, 'private', 'token-format'],
+] as const)('sanitizes token errors for status %i', async (status, error, expected) => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ error }, { status })))
+  const finish = await begin()
+  expect((await finish()).headers.get('location')).toBe('/#failed-' + expected)
+})
+
+test.each([403, 429, 200])('isolates workout errors for status %i', async status => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json({ access_token: 'private' }))
+    .mockResolvedValueOnce(new Response('private', { status })))
+  const finish = await begin()
+  expect((await finish()).headers.get('location')).toBe('/#failed-workouts-' + (status === 200 ? 'format' : status))
 })

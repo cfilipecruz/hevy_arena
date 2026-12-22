@@ -7,6 +7,7 @@ import pt from './locales/pt-PT.json'
 import styles from './Status.module.css'
 
 const fragment = location.hash.slice(1)
+const diagnostic = /^failed-(code|internal|(?:token|workouts)-(?:[1-5]\d\d|format|network|client|grant))$/.exec(fragment)?.[1]
 if (fragment) history.replaceState(null, '', location.pathname)
 const ticket = /^test=[a-f0-9]{64}$/.test(fragment) ? fragment.slice(5) : ''
 const key = 'arena.language'
@@ -56,8 +57,12 @@ function Status() {
       </section>}
       {fragment === 'verified' && <h2>{t('verified')}</h2>}
       {fragment === 'declined' && <h2>{t('declined')}</h2>}
+      {diagnostic && <p role="alert">
+        {t(diagnostic.startsWith('token-') ? 'tokenError' : diagnostic.startsWith('workouts-') ? 'workoutError' : 'failed')}
+        {' '}<code>{diagnostic}</code>
+      </p>}
       {(fragment === 'failed' || failed) && <p role="alert">{t('failed')}</p>}
-      {['verified', 'failed'].includes(fragment) && <p>{t('revoke')}</p>}
+      {(diagnostic || ['verified', 'failed'].includes(fragment)) && <p>{t('revoke')}</p>}
       <label>
         {t('language')}
         <select value={i18n.language} onChange={event => {

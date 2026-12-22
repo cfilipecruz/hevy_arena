@@ -49,22 +49,31 @@ auth.post('/start', async c => {
 
 async function checkAccess(env: Bindings, code: string) {
   const exchange = await fetch('https://hevy.com/api/token', {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
+    method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(12000),
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
     body: new URLSearchParams({
       grant_type: 'authorization_code', code,
       client_id: env.HEVY_CLIENT_ID, client_secret: env.HEVY_CLIENT_SECRET,
-    }),
-  })
-  if (!exchange.ok) return 'failed'
-  const token = (await exchange.json() as { access_token?: unknown })?.access_token
-  if (typeof token !== 'string' || !token) return 'failed'
+    }).toString(),
+  }).catch(() => null)
+  if (!exchange) return 'failed-token-network'
+  if (!exchange.ok) {
+    const body = await exchange.json().catch(() => null) as { error?: unknown } | null
+    if (body?.error === 'invalid_client') return 'failed-token-client'
+    if (body?.error === 'invalid_grant') return 'failed-token-grant'
+    return 'failed-token-' + exchange.status
+  }
+  const token = (await exchange.json().catch(() => null) as { access_token?: unknown } | null)?.access_token
+  if (typeof token !== 'string' || !token) return 'failed-token-format'
   // Only test read permission. No token, profile or workout is persisted.
   const response = await fetch('https://api.hevyapp.com/v1/workouts?page=1&pageSize=1', {
-    headers: { Authorization: 'Bearer ' + token }, redirect: 'error', signal: AbortSignal.timeout(8000),
-  })
-  if (!response.ok) return 'failed'
-  const workouts = (await response.json() as { workouts?: unknown })?.workouts
-  return Array.isArray(workouts) ? 'verified' : 'failed'
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+    redirect: 'manual', signal: AbortSignal.timeout(12000),
+  }).catch(() => null)
+  if (!response) return 'failed-workouts-network'
+  if (!response.ok) return 'failed-workouts-' + response.status
+  const workouts = (await response.json().catch(() => null) as { workouts?: unknown } | null)?.workouts
+  return Array.isArray(workouts) ? 'verified' : 'failed-workouts-format'
 }
 
 auth.get('/callback', async c => {
@@ -84,9 +93,9 @@ auth.get('/callback', async c => {
     setCookie(c, name, '', { path: '/', httpOnly: true, secure, sameSite: 'Lax', maxAge: 0 })
     if (params.get('error') === 'access_denied') return c.redirect('/#declined', 303)
     const code = params.get('code')
-    if (!code || params.has('error') || params.getAll('code').length !== 1) return fail()
+    if (!code || params.has('error') || params.getAll('code').length !== 1) return c.redirect('/#failed-code', 303)
     return c.redirect('/#' + await checkAccess(c.env, code), 303)
   } catch {
-    return fail()
+    return c.redirect('/#failed-internal', 303)
   }
 })
