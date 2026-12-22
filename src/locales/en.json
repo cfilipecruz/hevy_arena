@@ -1,5 +1,13 @@
 {
   "tagline": "Hevy records your workouts. Arena discovers what kind of gym person you've become.",
   "status": "An independent companion for Hevy, currently in development.",
-  "language": "Language"
+  "language": "Language",
+  "test": "Private connection test",
+  "privacy": "For the developer’s own account only. Hevy requests read access to workouts, exercises, pinned notes and your profile. Hevy also sends your account ID, username and profile image link. Arena uses Cloudflare to check access to one workout page without saving your Hevy data or tokens. No changes are made to your workouts. A security cookie lasts up to 10 minutes.",
+  "connect": "Continue to Hevy",
+  "waiting": "Opening Hevy…",
+  "verified": "Workout access confirmed. The test is complete.",
+  "declined": "Connection cancelled.",
+  "failed": "The check could not finish. Use a fresh test invitation to try again.",
+  "revoke": "Arena has no ongoing session. In Hevy, open Settings → Apps and AI plugins and disconnect Hevy Arena if it appears."
 }

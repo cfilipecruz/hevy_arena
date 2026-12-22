@@ -1,10 +1,14 @@
 import { createRoot } from 'react-dom/client'
+import { useState } from 'react'
 import i18n from 'i18next'
 import { initReactI18next, useTranslation } from 'react-i18next'
 import en from './locales/en.json'
 import pt from './locales/pt-PT.json'
 import styles from './Status.module.css'
 
+const fragment = location.hash.slice(1)
+if (fragment) history.replaceState(null, '', location.pathname)
+const ticket = /^test=[a-f0-9]{64}$/.test(fragment) ? fragment.slice(5) : ''
 const key = 'arena.language'
 let initial = 'en'
 try {
@@ -23,11 +27,37 @@ await i18n.use(initReactI18next).init({
 
 function Status() {
   const { t, i18n } = useTranslation()
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  async function connect() {
+    setBusy(true)
+    try {
+      const response = await fetch('/api/auth/hevy/start', {
+        method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: ticket,
+      })
+      if (!response.ok) throw new Error()
+      const url = new URL((await response.json()).url)
+      if (url.origin !== 'https://hevy.com' || url.pathname !== '/oauth/authorize') throw new Error()
+      location.assign(url)
+    } catch {
+      setFailed(true)
+      setBusy(false)
+    }
+  }
   return (
     <main className={styles.page}>
       <strong>Hevy Arena</strong>
       <h1>{t('tagline')}</h1>
       <p>{t('status')}</p>
+      {ticket && !failed && <section>
+        <h2>{t('test')}</h2>
+        <p>{t('privacy')}</p>
+        <button disabled={busy} onClick={connect}>{busy ? t('waiting') : t('connect')}</button>
+      </section>}
+      {fragment === 'verified' && <h2>{t('verified')}</h2>}
+      {fragment === 'declined' && <h2>{t('declined')}</h2>}
+      {(fragment === 'failed' || failed) && <p role="alert">{t('failed')}</p>}
+      {['verified', 'failed'].includes(fragment) && <p>{t('revoke')}</p>}
       <label>
         {t('language')}
         <select value={i18n.language} onChange={event => {

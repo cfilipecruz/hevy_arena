@@ -2,6 +2,15 @@ import { test, expect } from '@playwright/test'
 import en from '../src/locales/en.json' with { type: 'json' }
 import pt from '../src/locales/pt-PT.json' with { type: 'json' }
 
+test('developer test removes the invitation from the URL and reports failed starts', async ({ page }) => {
+  await page.route('**/api/auth/hevy/start', route => route.fulfill({ status: 403 }))
+  await page.goto('/#test=' + 'a'.repeat(64))
+  await expect(page.getByRole('button')).toHaveText(en.connect)
+  expect(new URL(page.url()).hash).toBe('')
+  await page.getByRole('button').click()
+  await expect(page.getByRole('alert')).toHaveText(en.failed)
+})
+
 test('Worker serves JSON and isolates missing routes', async ({ request }) => {
   const health = await request.get('/api/health')
   expect(await health.json()).toEqual({ service: 'hevy-arena', status: 'ok' })

@@ -2,7 +2,13 @@
 
 Hevy records your workouts. Arena discovers what kind of gym person you've become.
 
-Independent companion for Hevy. This foundation serves a temporary bilingual status page and a Hono health endpoint at `/api/health`. It accepts no accounts or workout data. The visual identity is pending approval.
+Independent companion for Hevy. The public page is a temporary bilingual status screen. The visual identity is pending approval.
+
+## Developer-only OAuth check
+
+The portal lists read-workout, read-exercise and read-profile. Only the workout endpoint is called. Confirm scope minimization with Hevy before opening testing to others. The current flow uses the registered localhost:3000 and production origins and /api/auth/hevy/callback. Use production for the private test. The webhook is still unregistered.
+
+With project Node and authenticated Wrangler, run `node scripts/invite.mjs --smoke` for a synthetic production denial and replay check. Run `node scripts/invite.mjs` to create a private one-use Windows shortcut in .tools. Both commands write invitation digests to remote D1 and clear expired digests. Never share the shortcut. It expires in one hour. The test exchanges the invitation for a browser-bound state valid for ten minutes. It fetches one page with at most one workout and discards all provider data. Result fragments are informational only and never establish a session. Disconnect in Hevy after testing.
 
 ## Local development
 

@@ -1,5 +1,13 @@
 {
   "tagline": "O Hevy regista os teus treinos. A Arena descobre quem te tornaste no ginásio.",
   "status": "Uma aplicação independente que complementa o Hevy, ainda em desenvolvimento.",
-  "language": "Idioma"
+  "language": "Idioma",
+  "test": "Teste privado de ligação",
+  "privacy": "Apenas para a conta do programador. O Hevy pede acesso de leitura aos treinos, exercícios, notas afixadas e perfil. Também envia o identificador da conta, o nome de utilizador e a ligação para a foto de perfil. A Arena usa a Cloudflare para verificar o acesso a uma página de treinos sem guardar dados do Hevy nem credenciais de acesso. Não altera os treinos. Um cookie de segurança dura até 10 minutos.",
+  "connect": "Continuar para o Hevy",
+  "waiting": "A abrir o Hevy…",
+  "verified": "Acesso aos treinos confirmado. Teste concluído.",
+  "declined": "Ligação cancelada.",
+  "failed": "Não foi possível concluir o teste. Usa um novo convite para tentar novamente.",
+  "revoke": "A Arena não mantém uma sessão ativa. No Hevy, abre Definições → Apps and AI plugins e desliga a Hevy Arena se aparecer na lista."
 }
