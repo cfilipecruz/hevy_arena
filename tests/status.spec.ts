@@ -74,3 +74,9 @@ test('local Worker runs the D1 cleanup job', async ({ request }) => {
   expect(response.ok()).toBe(true)
   expect(await response.text()).not.toContain('exception')
 })
+
+test('local Worker rejects unsigned webhook requests', async ({ request }) => {
+  const response = await request.post('/api/webhooks/hevy', { data: { type: 'workout.created' } })
+  expect(response.status()).toBe(401)
+  expect(response.headers()['cache-control']).toBe('no-store')
+})

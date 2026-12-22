@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { createHash } from 'node:crypto'
+import { createHash, createHmac } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { afterEach, expect, test, vi } from 'vitest'
 import app from '../worker'
@@ -11,6 +11,7 @@ const ticket = 'a'.repeat(64)
 const db = new DatabaseSync(':memory:')
 db.exec(readFileSync('migrations/0001_oauth_states.sql', 'utf8'))
 db.exec(readFileSync('migrations/0002_connections.sql', 'utf8'))
+db.exec(readFileSync('migrations/0003_workout_events.sql', 'utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -180,4 +181,68 @@ test('reconnecting the same account expires the earlier browser', async () => {
   expect(await (await first.call('session')).json()).toEqual({ connected: false })
   await first.call('disconnect')
   expect(await (await second.call('session')).json()).toMatchObject({ connected: true })
+})
+
+const eventBody = JSON.stringify({ type: 'workout.created', userId: 'person', workoutId: workout.id }, null, 2)
+const sign = (raw: string) => 'sha256=' + createHmac('sha256', env.HEVY_CLIENT_SECRET).update(raw).digest('hex')
+async function deliver(raw = eventBody, signature = sign(raw)) {
+  const tasks: Promise<unknown>[] = []
+  const response = await app.request(origin + '/api/webhooks/hevy', {
+    method: 'POST', headers: { 'Hevy-Signature': signature }, body: raw,
+  }, env, { props: {}, waitUntil: (p: Promise<unknown>) => tasks.push(p), passThroughOnException() {} })
+  await Promise.all(tasks)
+  return response
+}
+const pending = () => db.prepare('SELECT * FROM workout_events').all()
+
+test('webhook checks raw bytes before parsing, limits size and ignores unrelated events', async () => {
+  const { mock } = await connect()
+  expect((await deliver(eventBody, '')).status).toBe(401)
+  expect((await deliver(eventBody + ' ', sign(eventBody))).status).toBe(401)
+  expect((await deliver('bad json')).status).toBe(400)
+  expect((await deliver('x'.repeat(4097))).status).toBe(413)
+  expect((await deliver(eventBody.replace(workout.id, '../bad'))).status).toBe(400)
+  expect((await deliver(eventBody.replace('person', 'other'))).status).toBe(200)
+  expect((await deliver(eventBody.replace('created', 'unknown'))).status).toBe(200)
+  expect(pending()).toHaveLength(0)
+  expect(mock).toHaveBeenCalledTimes(1)
+})
+
+test('verified delivery fetches once and preserves the history cursor', async () => {
+  const { mock, call } = await connect()
+  mock.mockResolvedValueOnce(Response.json(workout))
+  expect((await deliver()).status).toBe(200)
+  expect((await deliver()).status).toBe(200)
+  expect(mock).toHaveBeenCalledTimes(2)
+  expect(mock.mock.calls[1]?.[0]).toBe('https://api.hevyapp.com/v1/workouts/' + workout.id)
+  expect(mock.mock.calls[1]?.[1].headers.Authorization).toBe('Bearer private')
+  expect(await (await call('session')).json()).toMatchObject({ page: 1, total: 1 })
+  expect(pending()).toHaveLength(0)
+})
+
+test('queued deliveries survive failure and retry after history finishes', async () => {
+  const { mock, call } = await connect()
+  db.exec('UPDATE connections SET page=0')
+  mock.mockResolvedValueOnce(new Response(null, { status: 503 }))
+  expect((await deliver()).status).toBe(200)
+  await deliver()
+  expect(pending()).toHaveLength(1)
+  expect(JSON.stringify(pending())).not.toContain(workout.id)
+  db.exec('UPDATE workout_events SET due=0; UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(Response.json(workout))
+  await maintain(env)
+  expect(pending()).toHaveLength(0)
+  expect(await (await call('session')).json()).toMatchObject({ page: 0, total: 1 })
+})
+
+test('mismatched workout is never saved and disconnect deletes queued data', async () => {
+  const { mock, call } = await connect()
+  mock.mockResolvedValueOnce(Response.json({ ...workout, id: 'another' }))
+  await deliver()
+  expect(await (await call('session')).json()).toMatchObject({ total: 0 })
+  expect(pending()).toHaveLength(1)
+  await call('disconnect')
+  await deliver()
+  expect(pending()).toHaveLength(0)
+  expect(mock).toHaveBeenCalledTimes(2)
 })

@@ -33,19 +33,27 @@ function tokens(value: unknown): value is Tokens {
 }
 
 async function seal(env: Bindings, session: string, t: Tokens) {
+  return encrypt(env, session, JSON.stringify({ access_token: t.access_token, refresh_token: t.refresh_token }))
+}
+
+export async function encrypt(env: Bindings, context: string, payload: string) {
   const iv = crypto.getRandomValues(new Uint8Array(12))
-  const payload = JSON.stringify({ access_token: t.access_token, refresh_token: t.refresh_token })
-  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: bytes.encode(session) },
+  const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: bytes.encode(context) },
     await key(env), bytes.encode(payload))
   return btoa(String.fromCharCode(...iv, ...new Uint8Array(encrypted)))
 }
 
 async function open(env: Bindings, row: Connection) {
-  const data = Uint8Array.from(atob(row.credentials), c => c.charCodeAt(0))
+  const clear = await decrypt(env, row.session, row.credentials)
+  return JSON.parse(clear) as Pick<Tokens, 'access_token' | 'refresh_token'>
+}
+
+async function decrypt(env: Bindings, context: string, value: string) {
+  const data = Uint8Array.from(atob(value), c => c.charCodeAt(0))
   const clear = await crypto.subtle.decrypt({
-    name: 'AES-GCM', iv: data.slice(0, 12), additionalData: bytes.encode(row.session),
+    name: 'AES-GCM', iv: data.slice(0, 12), additionalData: bytes.encode(context),
   }, await key(env), data.slice(12))
-  return JSON.parse(new TextDecoder().decode(clear)) as Pick<Tokens, 'access_token' | 'refresh_token'>
+  return new TextDecoder().decode(clear)
 }
 
 export function exchange(env: Bindings, grant: Record<string, string>) {
@@ -124,6 +132,46 @@ async function readPage(env: Bindings, row: Connection, token: string) {
   return more ? 'more' : 'complete'
 }
 
+type Pending = { workout: string; encrypted_id: string; attempts: number }
+
+async function readEvent(env: Bindings, row: Connection, token: string, event: Pending) {
+  const id = await decrypt(env, 'event:' + row.account + ':' + event.workout, event.encrypted_id)
+  const remove = env.DB.prepare('DELETE FROM workout_events WHERE session=? AND workout=?')
+    .bind(row.session, event.workout)
+  // Back off before I/O, including when a fetch times out or the Worker stops.
+  await env.DB.prepare(
+    'UPDATE workout_events SET attempts=attempts+1,due=unixepoch()+? WHERE session=? AND workout=?'
+  ).bind(Math.min(3600, 60 * 2 ** event.attempts), row.session, event.workout).run()
+  const response = await fetch('https://api.hevyapp.com/v1/workouts/' + encodeURIComponent(id), {
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+    redirect: 'manual', signal: AbortSignal.timeout(12000),
+  })
+  if (response.status === 401 || response.status === 403) {
+    await erase(env, row.session)
+    return 'ended'
+  }
+  if (response.status === 429) {
+    await env.DB.prepare('UPDATE connections SET checked_at=unixepoch()+600 WHERE session=?').bind(row.session).run()
+    return 'retry'
+  }
+  if (response.status === 404 && event.attempts >= 3) {
+    await remove.run()
+    return row.page ? 'more' : 'complete'
+  }
+  if (!response.ok) return 'retry'
+  const item = await response.json() as { id?: string; start_time?: string }
+  const time = Date.parse(item?.start_time ?? '')
+  if (item?.id !== id || !Number.isFinite(time)) return 'retry'
+  await env.DB.batch([
+    env.DB.prepare(
+      'INSERT INTO activity(session,workout,started) SELECT session,?,? FROM connections ' +
+      'WHERE session=? AND expires>unixepoch() ON CONFLICT(session,workout) DO NOTHING'
+    ).bind(event.workout, time, row.session),
+    remove,
+  ])
+  return row.page ? 'more' : 'complete'
+}
+
 export async function sync(env: Bindings, session: string) {
   // D1 serializes the claim across scheduled and browser requests.
   const row = await env.DB.prepare(
@@ -146,6 +194,10 @@ export async function sync(env: Bindings, session: string) {
       token = await rotate(env, row, saved.refresh_token)
     }
     if (!token) return 'ended'
+    const pending = await env.DB.prepare(
+      'SELECT workout,encrypted_id,attempts FROM workout_events WHERE session=? AND due<=unixepoch() ORDER BY due LIMIT 1'
+    ).bind(session).first<Pending>()
+    if (pending) return await readEvent(env, row, token, pending)
     return row.page ? await readPage(env, row, token) : 'complete'
   } catch {
     return 'retry'
@@ -160,7 +212,9 @@ export async function maintain(env: Bindings) {
     env.DB.prepare('DELETE FROM oauth_states WHERE expires_at<=unixepoch()'),
   ])
   const rows = await env.DB.prepare(
-    'SELECT session FROM connections WHERE refresh_at<=unixepoch() OR page>0 ORDER BY checked_at LIMIT 2'
+    'SELECT session FROM connections c WHERE checked_at<unixepoch() AND (refresh_at<=unixepoch() OR page>0 ' +
+    'OR EXISTS (SELECT 1 FROM workout_events e WHERE e.session=c.session AND due<=unixepoch())) ' +
+    'ORDER BY checked_at LIMIT 2'
   ).all<{ session: string }>()
   for (const row of rows.results) await sync(env, row.session)
 }
