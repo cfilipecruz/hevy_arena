@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { auth } from './auth'
+import { maintain, type Bindings } from './connection'
 
 const app = new Hono()
 
@@ -15,4 +16,6 @@ app.route('/api/auth/hevy', auth)
 app.notFound(c => c.json({ error: 'not_found' }, 404))
 app.onError((_error, c) => c.json({ error: 'internal_error' }, 500))
 
-export default app
+export default Object.assign(app, {
+  scheduled: (_event: unknown, env: Bindings) => maintain(env),
+})

@@ -41,3 +41,36 @@ for (const width of [320, 768, 1440]) {
     await page.screenshot({ path: 'test-results/status-' + width + '.png', fullPage: true })
   })
 }
+
+test('only server state enables sync and confirmed erasure', async ({ page }) => {
+  let synced = false
+  let erased = false
+  await page.route('**/api/auth/hevy/session', route => route.fulfill({ json: {
+    connected: !erased, page: synced ? 0 : 1, total: synced ? 2 : 0, expires: 1900000000,
+  } }))
+  await page.route('**/api/auth/hevy/sync', route => {
+    synced = true
+    return route.fulfill({ json: { status: 'complete' } })
+  })
+  await page.route('**/api/auth/hevy/disconnect', route => {
+    erased = true
+    return route.fulfill({ status: 204 })
+  })
+  await page.goto('/#connected')
+  await expect(page.getByRole('status')).toHaveText(en.complete + ' 2')
+  await page.reload()
+  await expect(page.getByRole('button', { name: en.disconnect })).toBeVisible()
+  page.once('dialog', d => d.accept())
+  await page.getByRole('button', { name: en.disconnect }).click()
+  await expect(page.getByRole('status')).toContainText(en.deleted)
+  expect(erased).toBe(true)
+  await page.goto('/#connected')
+  await page.reload()
+  await expect(page.getByText(en.connected)).toHaveCount(0)
+})
+
+test('local Worker runs the D1 cleanup job', async ({ request }) => {
+  const response = await request.get('/cdn-cgi/local/scheduled')
+  expect(response.ok()).toBe(true)
+  expect(await response.text()).not.toContain('exception')
+})

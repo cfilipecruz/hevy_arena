@@ -1,24 +1,23 @@
-import type { D1Database } from '@cloudflare/workers-types'
+import { now, random, hash, exchange, establish, erase, sync, lifetime, type Bindings } from './connection'
 import { Hono } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
 
-type Bindings = { DB: D1Database; HEVY_CLIENT_ID: string; HEVY_CLIENT_SECRET: string }
 export const auth = new Hono<{ Bindings: Bindings }>()
 const production = 'https://hevy-arena.fromfilipecruz.workers.dev'
 const local = 'http://localhost:3000'
 const callback = '/api/auth/hevy/callback'
 const valid = /^[a-f0-9]{64}$/
-const now = () => Math.floor(Date.now() / 1000)
-const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
-const random = () => hex(crypto.getRandomValues(new Uint8Array(32)))
-async function hash(value: string) {
-  return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))))
-}
+const sessionName = (secure: boolean) => secure ? '__Host-session' : 'local-session'
 
 auth.use('*', async (c, next) => {
   const origin = new URL(c.req.url).origin
+  if (c.req.path.endsWith('/session') && !getCookie(c, sessionName(origin === production))) {
+    return c.json({ connected: false })
+  }
   if (origin !== production && origin !== local) return c.json({ error: 'not_found' }, 404)
-  if (!c.env?.HEVY_CLIENT_ID || !c.env.HEVY_CLIENT_SECRET || !c.env.DB) {
+  if (c.req.method === 'POST' && c.req.header('Origin') !== origin) return c.body(null, 403)
+  if (c.req.path.endsWith('/disconnect') && c.env?.DB) return next()
+  if (!c.env?.ARENA_TOKEN_KEY || !c.env?.HEVY_CLIENT_ID || !c.env.HEVY_CLIENT_SECRET || !c.env.DB) {
     return c.json({ error: 'unavailable' }, 503)
   }
   await next()
@@ -35,7 +34,7 @@ auth.post('/start', async c => {
   // Atomically exchange one private test invitation for a browser-bound state.
   const result = await c.env.DB.prepare(
     'UPDATE oauth_states SET state_digest = ?, expires_at = ? WHERE state_digest = ? AND expires_at > ?'
-  ).bind(await hash(state + browser), now() + 600, 'invite:' + await hash(ticket), now()).run()
+  ).bind(await hash('persistent:' + state + browser), now() + 600, 'persist:' + await hash(ticket), now()).run()
   if (result.meta.changes !== 1) return c.body(null, 403)
   setCookie(c, origin === production ? '__Host-arena' : 'arena-local', browser, {
     httpOnly: true, secure: origin === production, sameSite: 'Lax', path: '/', maxAge: 600,
@@ -47,33 +46,17 @@ auth.post('/start', async c => {
   return c.json({ url: url.href })
 })
 
-async function checkAccess(env: Bindings, code: string) {
-  const exchange = await fetch('https://hevy.com/api/token', {
-    method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(12000),
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-    body: new URLSearchParams({
-      grant_type: 'authorization_code', code,
-      client_id: env.HEVY_CLIENT_ID, client_secret: env.HEVY_CLIENT_SECRET,
-    }).toString(),
-  }).catch(() => null)
-  if (!exchange) return 'failed-token-network'
-  if (!exchange.ok) {
-    const body = await exchange.json().catch(() => null) as { error?: unknown } | null
+async function checkAccess(env: Bindings, code: string, session: string) {
+  const result = await exchange(env, { grant_type: 'authorization_code', code }).catch(() => null)
+  if (!result) return 'failed-token-network'
+  if (!result.ok) {
+    const body = await result.json().catch(() => null) as { error?: unknown } | null
     if (body?.error === 'invalid_client') return 'failed-token-client'
     if (body?.error === 'invalid_grant') return 'failed-token-grant'
-    return 'failed-token-' + exchange.status
+    return 'failed-token-' + result.status
   }
-  const token = (await exchange.json().catch(() => null) as { access_token?: unknown } | null)?.access_token
-  if (typeof token !== 'string' || !token) return 'failed-token-format'
-  // Only test read permission. No token, profile or workout is persisted.
-  const response = await fetch('https://api.hevyapp.com/v1/workouts?page=1&pageSize=1', {
-    headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
-    redirect: 'manual', signal: AbortSignal.timeout(12000),
-  }).catch(() => null)
-  if (!response) return 'failed-workouts-network'
-  if (!response.ok) return 'failed-workouts-' + response.status
-  const workouts = (await response.json().catch(() => null) as { workouts?: unknown } | null)?.workouts
-  return Array.isArray(workouts) ? 'verified' : 'failed-workouts-format'
+  const data = await result.json().catch(() => null)
+  return await establish(env, data, session) ? 'connected' : 'failed-token-format'
 }
 
 auth.get('/callback', async c => {
@@ -88,14 +71,44 @@ auth.get('/callback', async c => {
   try {
     const result = await c.env.DB.prepare(
       'DELETE FROM oauth_states WHERE state_digest = ? AND expires_at > ?'
-    ).bind(await hash(state + browser), now()).run()
+    ).bind(await hash('persistent:' + state + browser), now()).run()
     if (result.meta.changes !== 1) return fail()
     setCookie(c, name, '', { path: '/', httpOnly: true, secure, sameSite: 'Lax', maxAge: 0 })
     if (params.get('error') === 'access_denied') return c.redirect('/#declined', 303)
     const code = params.get('code')
     if (!code || params.has('error') || params.getAll('code').length !== 1) return c.redirect('/#failed-code', 303)
-    return c.redirect('/#' + await checkAccess(c.env, code), 303)
+    const session = random()
+    const status = await checkAccess(c.env, code, session)
+    if (status === 'connected') {
+      setCookie(c, sessionName(secure), session, { path: '/', httpOnly: true, secure, sameSite: 'Lax', maxAge: lifetime })
+    }
+    return c.redirect('/#' + status, 303)
   } catch {
     return c.redirect('/#failed-internal', 303)
   }
+})
+
+auth.get('/session', async c => {
+  const cookie = getCookie(c, sessionName(new URL(c.req.url).origin === production)) ?? ''
+  if (!valid.test(cookie)) return c.json({ connected: false })
+  const info = await c.env.DB.prepare(
+    'SELECT page,expires,(SELECT count(*) FROM activity WHERE session=connections.session) AS total ' +
+    'FROM connections WHERE session=? AND expires>unixepoch()'
+  ).bind(await hash(cookie)).first<{ page: number; total: number; expires: number }>()
+  return c.json(info ? { connected: true, ...info } : { connected: false })
+})
+
+auth.post('/sync', async c => {
+  const cookie = getCookie(c, sessionName(new URL(c.req.url).origin === production)) ?? ''
+  if (!valid.test(cookie)) return c.body(null, 401)
+  return c.json({ status: await sync(c.env, await hash(cookie)) })
+})
+
+auth.post('/disconnect', async c => {
+  const secure = new URL(c.req.url).origin === production
+  const name = sessionName(secure)
+  const cookie = getCookie(c, name) ?? ''
+  if (valid.test(cookie)) await erase(c.env, await hash(cookie))
+  setCookie(c, name, '', { path: '/', httpOnly: true, secure, sameSite: 'Lax', maxAge: 0 })
+  return c.body(null, 204)
 })

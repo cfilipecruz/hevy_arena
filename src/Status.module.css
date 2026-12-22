@@ -24,3 +24,5 @@ body {
 .page label { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 2rem; }
 .page select { font: inherit; padding: .6rem; min-height: 44px; max-width: 100%; }
 .page select:focus-visible { outline: 3px solid #c3fa80; outline-offset: 4px; }
+.page button + button { margin: .75rem 0 0 .75rem; }
+.page button:disabled { opacity: .7; cursor: wait; }

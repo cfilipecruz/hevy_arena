@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+const base = '/api/auth/hevy/'
+type Session = { connected: boolean; total: number; page: number; expires: number }
+
+export function Connection({ returning }: { returning: boolean }) {
+  const { t, i18n } = useTranslation()
+  const [session, setSession] = useState<Session>()
+  const [problem, setProblem] = useState(false)
+  const [erased, setErased] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    if (erased || deleting) return
+    const controller = new AbortController()
+    const { signal } = controller
+    let timer: number
+    async function update() {
+      try {
+        const response = await fetch(base + 'session', { signal })
+        if (!response.ok) throw new Error()
+        const info: Session = await response.json()
+        if (signal.aborted) return
+        setSession(info)
+        if (!info.connected) return
+        if (!info.page) {
+          timer = window.setTimeout(update, 60000)
+          return
+        }
+        const sync = await fetch(base + 'sync', { method: 'POST', signal })
+        if (!sync.ok || (await sync.json()).status === 'retry') throw new Error()
+        if (!signal.aborted) timer = window.setTimeout(update, 1500)
+      } catch {
+        if (!signal.aborted) setProblem(true)
+      }
+    }
+    void update()
+    return () => { controller.abort(); clearTimeout(timer) }
+  }, [attempt, deleting, erased])
+
+  async function disconnect() {
+    if (!window.confirm(t('confirmDelete'))) return
+    setDeleting(true)
+    try {
+      const result = await fetch(base + 'disconnect', { method: 'POST' })
+      if (result.status !== 204) throw new Error()
+      setErased(true)
+    } catch { setProblem(true) }
+    finally { setDeleting(false) }
+  }
+
+  if (erased) return <p role="status">{t('deleted')} {t('revoke')}</p>
+  if (!returning && !session?.connected && !problem) return null
+  return <section>
+    {session?.connected && <>
+      <h2>{t('connected')}</h2>
+      <p role="status">{t(session.page ? 'syncing' : 'complete')} {new Intl.NumberFormat(i18n.language).format(session.total)}</p>
+      <p>{t('expiry')} {new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(session.expires * 1000)}</p>
+    </>}
+    {problem && <>
+      <p role="alert">{t('syncProblem')}</p>
+      <button onClick={() => { setProblem(false); setAttempt(n => n + 1) }}>{t('retry')}</button>
+    </>}
+    {session && !session.connected && <p>{t('revoke')}</p>}
+    {(session?.connected || problem) && <button disabled={deleting} onClick={disconnect}>{t('disconnect')}</button>}
+  </section>
+}

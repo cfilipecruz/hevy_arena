@@ -4,13 +4,16 @@ Hevy records your workouts. Arena discovers what kind of gym person you've becom
 
 Independent companion for Hevy. The public page is a temporary bilingual status screen. The visual identity is pending approval.
 
-## Developer-only OAuth check
+## Private 24-hour test
 
-The private check reports a short reference for the failed step. A token reference means the exchange failed. A workouts reference means the exchange succeeded but reading workouts failed. Share only the reference, never the callback URL. Provider response bodies and credentials must remain private.
+The registered app grants read-workout, read-exercise and read-profile. Only workout history is requested. The earlier one-shot developer check confirmed live OAuth access. The persistent test requires a fresh invitation and authorization. Keep it restricted to the developer. The public page has no sign-up.
 
-The portal lists read-workout, read-exercise and read-profile. Only the workout endpoint is called. Confirm scope minimization with Hevy before opening testing to others. The current flow uses the registered localhost:3000 and production origins and /api/auth/hevy/callback. Use production for the private test. The webhook is still unregistered.
+With project Node and authenticated Wrangler, run `node scripts/invite.mjs --smoke` for a synthetic production denial and replay check. Run `node scripts/invite.mjs` to create a private one-use Windows shortcut in .tools. Both commands write invitation digests to remote D1 and clear expired digests. Never share the shortcut. It expires in one hour. The invitation is exchanged for a ten-minute browser-bound state. Result fragments are informational. Only an opaque HttpOnly cookie checked against D1 opens a session.
 
-With project Node and authenticated Wrangler, run `node scripts/invite.mjs --smoke` for a synthetic production denial and replay check. Run `node scripts/invite.mjs` to create a private one-use Windows shortcut in .tools. Both commands write invitation digests to remote D1 and clear expired digests. Never share the shortcut. It expires in one hour. The test exchanges the invitation for a browser-bound state valid for ten minutes. It fetches one page with at most one workout and discards all provider data. Result fragments are informational only and never establish a session. Disconnect in Hevy after testing.
+- Store ARENA_TOKEN_KEY as a separate Worker secret containing 32 random bytes encoded in base64. AES-GCM binds each token pair to its session digest. Never replace this key while sessions exist. Store only digests of account and workout IDs and workout start times. No notes, exercises or raw responses are retained.
+- Browser requests advance the initial history by five records per page. D1 batches update the cursor and deduplicate activity together. A ten-minute cron resumes incomplete history and refreshes expiring grants for up to two sessions per run. This first pass does not reconcile changes during pagination. A failed or ambiguous refresh ends the connection to avoid reusing a spent token. Retry via a new invitation.
+- Disconnect in Arena first to erase the connection and associated rows in one cascading delete. Also remove the authorization in Hevy under Settings → Apps and AI plugins. Remote revocation is detected on rejected access or refresh. Scheduled cleanup purges expired connections after 24 hours at its next successful run. After restoring backups, reapply deletions before enabling access.
+- Before wider testing, validate actual refresh, revocation and CPU use, confirm minimal permissions, provider arrangements and privacy disclosures, and obtain Hevy review. No webhook registered yet.
 
 ## Local development
 
@@ -37,7 +40,7 @@ Keep HEVY_CLIENT_ID as dashboard text and HEVY_CLIENT_SECRET as a runtime secret
 
 ## Next validation
 
-- Confirm registered redirects and read-workout access with the existing app. Validate webhook signatures, retries, edits, deletions and revocation. Keep refresh rotation serialized and tokens encrypted.
-- Before a real account connects, implement disclosure, disconnect and deletion. Request Hevy review early for the private flow. Public verification and multiplayer remain conditional.
+- Validate webhook signatures, retries, edits, deletions and revocation. Keep refresh rotation serialized and tokens encrypted.
+- Request Hevy review early for the private flow. Public verification and multiplayer remain conditional.
 - Measure deployed CPU in Cloudflare Workers Metrics for isolated authentication and paginated historical sync runs. Record sample counts, batch sizes and CPU percentiles against the free 10 ms request budget. Do not substitute browser elapsed time or log identifiers. No measurements yet.
 - Target Funniest Idea with a personalized first reveal, permanent progression while connected, collectible rewards, missions, self-challenges and weekly cards. Target feature freeze January 11 and submission January 15, 2027.

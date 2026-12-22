@@ -6,7 +6,7 @@ const origin = 'https://hevy-arena.fromfilipecruz.workers.dev'
 const ticket = randomBytes(32).toString('hex')
 const digest = createHash('sha256').update(ticket).digest('hex')
 const sql = "DELETE FROM oauth_states WHERE expires_at <= unixepoch(); " +
-  "INSERT INTO oauth_states VALUES ('invite:" + digest + "', unixepoch()+3600);"
+  "INSERT INTO oauth_states VALUES ('persist:" + digest + "', unixepoch()+3600);"
 execFileSync(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'd1', 'execute', 'DB',
   '--remote', '--command', sql], { stdio: 'inherit' })
 

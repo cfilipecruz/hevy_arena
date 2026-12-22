@@ -1,3 +1,4 @@
+import { Connection } from './Connection'
 import { createRoot } from 'react-dom/client'
 import { useState } from 'react'
 import i18n from 'i18next'
@@ -55,14 +56,14 @@ function Status() {
         <p>{t('privacy')}</p>
         <button disabled={busy} onClick={connect}>{busy ? t('waiting') : t('connect')}</button>
       </section>}
-      {fragment === 'verified' && <h2>{t('verified')}</h2>}
+      {!ticket && <Connection returning={fragment === 'connected'} />}
       {fragment === 'declined' && <h2>{t('declined')}</h2>}
       {diagnostic && <p role="alert">
         {t(diagnostic.startsWith('token-') ? 'tokenError' : diagnostic.startsWith('workouts-') ? 'workoutError' : 'failed')}
         {' '}<code>{diagnostic}</code>
       </p>}
       {(fragment === 'failed' || failed) && <p role="alert">{t('failed')}</p>}
-      {(diagnostic || ['verified', 'failed'].includes(fragment)) && <p>{t('revoke')}</p>}
+      {(diagnostic || fragment === 'failed') && <p>{t('revoke')}</p>}
       <label>
         {t('language')}
         <select value={i18n.language} onChange={event => {

@@ -10,7 +10,7 @@
     "dev": "vite --host localhost --port 3000 --strictPort",
     "build": "vite build",
     "check": "tsc --noEmit && vitest run && npm run build && wrangler deploy --dry-run",
-    "test:e2e": "playwright test"
+    "test:e2e": "wrangler d1 migrations apply DB --local && playwright test"
   },
   "dependencies": {
     "hono": "5.0.5",
