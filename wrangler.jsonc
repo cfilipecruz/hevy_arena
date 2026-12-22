@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "hevy-arena",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hevy-arena",
+      "database_id": "a9d132b1-29ca-4921-ae5e-df02ccf50552"
+    }
+  ],
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  "assets": { "directory": "./dist", "run_worker_first": ["/api", "/api/*"] }
+}

@@ -1,0 +1,16 @@
+import { Hono } from 'hono'
+
+const app = new Hono()
+
+app.use('*', async (c, next) => {
+  await next()
+  c.header('Cache-Control', 'no-store')
+  c.header('X-Content-Type-Options', 'nosniff')
+  c.header('Referrer-Policy', 'no-referrer')
+})
+
+app.get('/api/health', c => c.json({ service: 'hevy-arena', status: 'ok' }))
+app.notFound(c => c.json({ error: 'not_found' }, 404))
+app.onError((_error, c) => c.json({ error: 'internal_error' }, 500))
+
+export default app
