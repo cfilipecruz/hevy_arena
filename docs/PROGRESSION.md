@@ -2,7 +2,7 @@
 
 Hevy records your workouts. Arena discovers what kind of gym person you've become.
 
-Run `node scripts/simulate.mjs` with project Node 24 for weeks 1, 12 and 52. Add `--json` for evidence, rewards and progress. This experiment runs on invented inputs only. No production imports, migration or new permissions.
+Run `node scripts/simulate.mjs` with project Node 24 for weeks 1, 12 and 52. Add `--json` for evidence, rewards and progress. The simulator uses invented inputs. The first reveal now shares its scoring function. See [First reveal](FIRST_REVEAL.md) for the private pilot and proposed local migration.
 
 ## Scoring proposal
 
@@ -11,7 +11,7 @@ Run `node scripts/simulate.mjs` with project Node 24 for weeks 1, 12 and 52. Add
 - Award 100, 25 and 10 XP for the first three distinct days each week. No further XP that week. No penalties for gaps, no volume or weight multipliers. Include eligible history, summarize backfill once and suppress old celebration queues. Recalculate for corrections. XP cannot be spent.
 - Level L starts at 25 × (L − 1) × (L + 2). Ranks begin at levels 1, 4, 8 and 13. Rank describes participation. Long histories can exhaust ranks immediately. Test longer curves before release.
 - Eight initial award IDs cover days 1/2/10/100, active weeks 4/12/52 and a return after at least 14 calendar days between starts. The return earns an Encore collectible once, with no XP bonus. Grow to 25–35 after tuning. Weekly mission templates count one, two or three distinct days. Present a single optional goal selected by the user. Extra goals never gate the weekly card.
-- A personality uses the last 12 active days. Before four, show a developing portrait. At two-thirds agreement select the strongest pattern, breaking ties in order of before 09:00, from 18:00, then weekend. Otherwise use Freestyle. Show the actual numerator and denominator. Rotate localized punchlines by active week and stable template ID. Never infer character from missing records. The engine returns facts and IDs. Copy rotation remains a presentation task.
+- A personality uses the last 12 active days. Before four, show a developing portrait. At two-thirds agreement select the strongest pattern, breaking ties in order of before 09:00, from 18:00, then weekend. Otherwise use Freestyle. Show the actual numerator and denominator. Rotate localized punchlines by active week and stable template ID. Never infer character from missing records. The engine returns facts and IDs. The reveal rotates between two lines per pattern by active week.
 
 ## What happens after 12 weeks
 
@@ -38,4 +38,4 @@ Test a dark enamel emblem with lime lettering against a cream and cobalt athleti
 
 ## Release boundary
 
-The current activity index cannot establish set eligibility. Before any real use, confirm Hevy permissions, privacy disclosures, timezone choice, minimal derived evidence and erasure. Reconcile edits and deletions before enabling awards. Profile bounded batches against the Worker CPU budget. Keep raw sets, notes, tokens and real histories out of the simulator.
+The production activity index cannot establish set eligibility. Migration 0005 is local only. Before any real use, confirm Hevy permissions, privacy disclosures, timezone choice, minimal derived evidence and erasure. Reconcile edits and deletions before enabling awards. Profile bounded batches against the Worker CPU budget. Keep raw sets, notes, tokens and real histories out of the simulator.

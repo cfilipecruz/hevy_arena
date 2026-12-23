@@ -13,18 +13,24 @@ for (const width of [320,390,768,1440]) {
       await page.getByRole('combobox').selectOption(locale)
       const click = (name:string) => page.getByRole('button',{name}).click()
       const fits = async () => expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
-      await click(copy.home)
+      if (locale==='pt-PT') {
+        await click(copy.home)
+        await click(copy.again)
+      }
+      await fits()
+      await click(copy.discover)
+      await expect(page.getByRole('heading',{level:1})).toHaveText(copy.dawn)
+      await fits()
+      await page.screenshot({path:'test-results/reveal-'+locale+width+'.png',fullPage:true})
+      await click(copy.enter)
       await expect(page.locator('.art svg')).toHaveCSS('animation-name','none')
       await fits()
       await page.screenshot({path:'test-results/home-'+locale+width+'.png',fullPage:true})
-      await click(copy.switchProfile)
-      await fits()
-      const reveal = page.getByRole('button',{name:copy.reveal})
-      await reveal.click()
+      await click(copy.viewAll)
+      await click(copy.crown)
       await expect(page.getByRole('dialog')).toHaveAccessibleName(copy.crown)
       await page.keyboard.press('Escape')
-      await expect(page.getByRole('button',{name:copy.replay})).toBeFocused()
-      await click(copy.collection)
+      await expect(page.getByRole('button',{name:copy.crown})).toBeFocused()
       await fits()
       await click(copy.bolt)
       await expect(page.getByRole('dialog')).toContainText(copy.boltInfo)
@@ -36,3 +42,34 @@ for (const width of [320,390,768,1440]) {
     expect(api).toEqual([])
   })
 }
+
+test('skip, change samples, sparse days and empty history',async ({page})=>{
+  await page.goto('/?demo')
+  const click=(name:string)=>page.getByRole('button',{name}).click()
+  await click(en.skip)
+  await expect(page.getByRole('heading',{level:1})).toHaveText(en.dawn)
+  for(const name of [en.night,en.weekend,en.freestyle]){
+    await click(en.switchProfile)
+    await click(en.discover)
+    await expect(page.getByRole('heading',{level:1})).toHaveText(name)
+  }
+  for(const name of [en.forming,en.empty]){
+    await click(en.switchProfile)
+    await expect(page.getByRole('heading',{level:1})).toHaveText(name)
+    await expect(page.getByText(en.discover)).toHaveCount(0)
+  }
+})
+
+test('verified session uses local days, skips repeats and never persists history', async ({page})=>{
+  const expires = Math.floor(Date.now()/1000)+3600
+  const portrait = [1,2,3,4,4].map(d=>new Date(2025,0,d,7).getTime())
+  await page.route('**/api/auth/hevy/session',r=>r.fulfill({json:{
+    portrait,connected:true,total:5,page:0,reconcile_due:0,expires,
+  }}))
+  await page.goto('/#connected')
+  await page.getByRole('button',{name:en.discover}).click()
+  await expect(page.locator('.record b').first()).toHaveText('4')
+  await page.reload()
+  await expect(page.getByRole('button',{name:en.again})).toBeVisible()
+  expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain(String(portrait[0]))
+})

@@ -49,6 +49,13 @@ function Status() {
       setBusy(false)
     }
   }
+  const landing = <div className="landing">
+        <div><small>{t('identity')}</small>
+          <h1>{t('tagline')}</h1>
+          {!fragment && <a className="action" href="?demo">{t('preview')} →</a>}
+        </div>
+        <div className="art"><Medal motif="dawn" legend={t('dawn')}/></div>
+      </div>
   return (
     <>
     <header><Mark/>
@@ -66,19 +73,13 @@ function Status() {
     </header>
     <main>
       {demo ? <Experience/> : <>
-      <div className="landing">
-        <div><small>{t('identity')}</small>
-          <h1>{t('tagline')}</h1>
-          {!fragment && <a className="action" href="?demo">{t('preview')} →</a>}
-        </div>
-        <div className="art"><Medal motif="dawn" legend={t('dawn')}/></div>
-      </div>
+      {ticket || location.protocol === 'file:' ? landing :
+        <Connection returning={fragment === 'connected'} landing={landing}/>}
       {ticket && !failed && <section>
         <h2>{t('test')}</h2>
         <p>{t('privacy')}</p>
         <button disabled={busy} onClick={connect}>{busy ? t('waiting') : t('connect')}</button>
       </section>}
-      {!ticket && location.protocol !== 'file:' && <Connection returning={fragment === 'connected'} />}
       {fragment === 'declined' && <h2>{t('declined')}</h2>}
       {diagnostic && <p role="alert">
         {t(diagnostic.startsWith('token-') ? 'tokenError' : diagnostic.startsWith('workouts-') ? 'workoutError' : 'failed')}

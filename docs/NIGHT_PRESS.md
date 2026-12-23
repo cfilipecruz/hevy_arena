@@ -7,7 +7,7 @@ Run the project check and then `arena.cmd exec -- wrangler dev --local` on Windo
 - Landing introduces the promise and offers a fictional profile. A private invitation shows the existing consent disclosure.
 - Overview leads with identity, the evidence for it and one joke. How it works explains the scoring proposal. Progression shows lifetime XP and the distance to the next level. A single action opens the newest medal.
 - Collection lets people reopen each earned medal and read the criteria. Missions shows weekly progress and explains that rest carries no penalty.
-- Language follows the existing preference. The sample switch changes the identity only. Both samples have the same progression snapshot. Refresh resets the demo.
+- Language follows the existing preference. The sample switch now cycles through six histories, including two with insufficient evidence. Refresh resets the demo.
 
 ## Component rules
 
@@ -19,4 +19,4 @@ A medal settles over 520 ms, the dialog rises over 220 ms and controls respond i
 
 ## Integration boundary
 
-No workout data enters this preview. The fixed examples illustrate the proposal in PR #4. Replace the sample facts with validated localized data before connecting real profiles. Require sync completeness, a minimal eligibility signal, empty and provisional states, and a reviewed privacy disclosure first. No additional storage, external fonts or tracking.
+The offline demo uses synthetic histories. See [First reveal](FIRST_REVEAL.md) for private session requirements and the rollout boundary.

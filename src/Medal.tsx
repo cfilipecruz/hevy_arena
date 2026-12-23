@@ -6,8 +6,11 @@ export function Mark() {
   </svg>ARENA</strong>
 }
 
-export type Motif = 'dawn' | 'night' | 'star' | 'summit' | 'bolt' | 'crown' | 'sun'
+export type Motif = 'dawn' | 'night' | 'star' | 'summit' | 'bolt' | 'crown' | 'sun' | 'encore' | 'century' | 'year'
 const glyphs = {
+  encore: 'M-70 -55V9L-4 -15 -31 -27A40 40 0 1 1 4 25L-6 49A65 65 0 1 0 -52 -38Z',
+  century: 'M-74 -50H-45V34H-74ZM-28 -50H15V34H-28ZM30 -50H73V34H30Z',
+  year: 'M0 -80 62 -15 0 49 -62 -15ZM0 -42 -26 -15 0 12 26 -15Z',
   star: 'M0 -83 22 -36 76 -27 36 10 46 58 0 33 -46 58 -36 10 -76 -27 -22 -36Z',
   bolt: 'M4 -85H64L18 -22H55L-45 68 -17 0H-58Z',
   crown: 'M-76 -49 -33 -14 0 -71 33 -14 76 -49 56 26H-56ZM-54 35H54V48H-54Z',

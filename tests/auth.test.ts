@@ -13,6 +13,7 @@ db.exec(readFileSync('migrations/0001_oauth_states.sql', 'utf8'))
 db.exec(readFileSync('migrations/0002_connections.sql', 'utf8'))
 db.exec(readFileSync('migrations/0003_workout_events.sql', 'utf8'))
 db.exec(readFileSync('migrations/0004_reconciliation.sql', 'utf8'))
+db.exec(readFileSync('migrations/0005_eligibility.sql', 'utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -102,9 +103,9 @@ async function connect() {
   expect(mock.mock.calls[0]?.[1].headers['Content-Type']).toBe('application/x-www-form-urlencoded')
   const cookie = response.headers.getSetCookie().find(s => s.startsWith('__Host-session='))!.split(';')[0]!
   const call = (action: string, from = origin) => app.request(base + '/' + action, {
-    method: action === 'session' ? 'GET' : 'POST', headers: { Cookie: cookie, Origin: from },
+    method: action === 'session' ? 'GET' : 'POST', headers: { Cookie: cookie, Origin: from, 'X-Arena-Portrait': '1' },
   }, env)
-  return { mock, call }
+  return { mock, call, plain: () => app.request(base+'/session',{headers:{Cookie:cookie}},env) }
 }
 
 test('encrypted connection, isolated pagination, deduplication and cascading deletion', async () => {
@@ -333,4 +334,25 @@ test('disconnect during reconciliation cannot restore history', async () => {
   await maintain(env)
   expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
   expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
+})
+
+test('only a complete private portrait returns eligible starts and reconciles effort edits', async () => {
+  const { call, mock, plain } = await connect()
+  const record = (reps:number) => ({...workout,exercises:[{sets:[{type:'normal',reps}]}]})
+  const portrait = async () => (await (await call('session')).json()).portrait
+  expect(await portrait()).toBeNull()
+  mock.mockResolvedValueOnce(Response.json({workouts:[record(3),{id:'empty',start_time:workout.start_time,exercises:[]}]}))
+  await call('sync')
+  expect(await portrait()).toBeNull()
+  for (const reps of [3,0,2]) {
+    db.exec('UPDATE connections SET checked_at=0, events_due=0')
+    mock.mockResolvedValueOnce(Response.json({page:1,page_count:1,events:[{type:'updated',workout:record(reps)}]}))
+    await call('sync')
+    expect(await portrait()).toEqual(reps ? [Date.parse(workout.start_time)] : [])
+  }
+  expect(await (await plain()).json()).toMatchObject({portrait:null})
+  db.exec('UPDATE activity SET eligible=NULL')
+  expect(await portrait()).toBeNull()
+  await call('disconnect')
+  expect(await portrait()).toBeUndefined()
 })

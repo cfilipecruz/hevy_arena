@@ -21,21 +21,33 @@ const patterns = [
   ['weekend', (_h: number, d: number) => d - week(d) * 7 + 3 >= 5],
 ] as const
 
-// Synthetic, ordered snapshots only. Day and hour are normalized to the same user timezone.
+// Ordered snapshots. Day and hour are normalized to the same user timezone.
 export function evaluate(events: Activity[], today: string) {
   const now = dateIndex(today)
   if (!Number.isFinite(now)) throw new Error('Invalid local day')
   const latest = new Map(events.map(event => [event.id, event]))
-  const days = new Map<number, number>()
-  let sessions = 0
+  const eligible = []
   for (const event of latest.values()) {
     const d = dateIndex(event.day)
     if (!event.id.trim() || event.deleted || !(d <= now) || !Number.isInteger(event.hour)
       || event.hour < 0 || event.hour > 23) continue
     if (!event.sets.some(set => !set.warmup && [set.reps, set.seconds, set.meters]
       .some(n => n !== undefined && Number.isFinite(n) && n > 0))) continue
+    eligible.push({day:event.day,hour:event.hour})
+  }
+  return score(eligible, today)
+}
+
+export function score(eligible: {day:string, hour:number}[], today:string) {
+  const now = dateIndex(today)
+  if (!Number.isFinite(now)) throw new Error('Invalid local day')
+  const days = new Map<number, number>()
+  let sessions = 0
+  for (const {day,hour} of eligible) {
+    const d = dateIndex(day)
+    if (!(d <= now) || !Number.isInteger(hour) || hour < 0 || hour > 23) continue
     sessions++
-    days.set(d, Math.min(event.hour, days.get(d) ?? 24))
+    days.set(d, Math.min(hour, days.get(d) ?? 24))
   }
   const sorted = [...days.keys()].sort((a,b) => a-b)
   const weeks = new Map<number, number>()
