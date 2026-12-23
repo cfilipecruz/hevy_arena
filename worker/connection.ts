@@ -170,7 +170,7 @@ async function readEvent(env: Bindings, row: Connection, token: string, event: P
   return row.page ? 'more' : 'complete'
 }
 
-export async function sync(env: Bindings, session: string) {
+export async function sync(env: Bindings, session: string, scheduled = false) {
   // D1 serializes the claim across scheduled and browser requests.
   const row = await env.DB.prepare(
     'UPDATE connections SET busy_until=unixepoch()+90,checked_at=unixepoch() WHERE session=? ' +
@@ -190,6 +190,8 @@ export async function sync(env: Bindings, session: string) {
         .bind(session, row.credentials).run()
       if (!claim.meta.changes) return 'ended'
       token = await rotate(env, row, saved.refresh_token)
+      // Let the next browser request or cron tick resume the pending page.
+      if (scheduled && token) return 'renewed'
     }
     if (!token) return 'ended'
     const pending = await env.DB.prepare(
@@ -215,5 +217,7 @@ export async function maintain(env: Bindings) {
     'OR EXISTS (SELECT 1 FROM workout_events e WHERE e.session=c.session AND due<=unixepoch())) ' +
     'ORDER BY checked_at LIMIT 2'
   ).all<{ session: string }>()
-  for (const row of rows.results) await sync(env, row.session)
+  for (const row of rows.results) {
+    if (await sync(env, row.session, true) === 'renewed') break
+  }
 }
