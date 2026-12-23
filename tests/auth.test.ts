@@ -334,3 +334,40 @@ test('disconnect during reconciliation cannot restore history', async () => {
   expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
   expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
 })
+
+test('scheduled renewal leaves the change cursor due for a separate invocation', async () => {
+  const { mock } = await history()
+  db.exec('UPDATE connections SET refresh_at=0')
+  mock.mockResolvedValueOnce(Response.json({ ...grant, access_token: 'fresh', refresh_token: 'rotated' }))
+  await maintain(env)
+  expect(mock).toHaveBeenCalledTimes(3)
+  expect(db.prepare('SELECT events_due FROM connections').get()).toMatchObject({ events_due: 0 })
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(changes([removed]))
+  await maintain(env)
+  expect(mock.mock.calls[3]?.[1].headers.Authorization).toBe('Bearer fresh')
+  expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
+})
+
+test('provider revocation during reconciliation removes both history and staged changes', async () => {
+  const { mock, call } = await history()
+  mock.mockResolvedValueOnce(changes([updated], 1, 2))
+  await maintain(env)
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(new Response(null, { status: 401 }))
+  await maintain(env)
+  expect(await (await call('session')).json()).toEqual({ connected: false })
+  expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
+  expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
+})
+
+test('a failed final write rolls back the deletion and leaves the checkpoint unchanged', async () => {
+  const { mock } = await history()
+  db.exec("CREATE TRIGGER reject_update BEFORE UPDATE OF events_since ON connections BEGIN SELECT RAISE(ABORT, 'fixture'); END")
+  try {
+    mock.mockResolvedValueOnce(changes([removed]))
+    await maintain(env)
+    expect(db.prepare('SELECT events_since FROM connections').get()).toMatchObject({ events_since: 0 })
+    expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(1)
+  } finally { db.exec('DROP TRIGGER reject_update') }
+})
