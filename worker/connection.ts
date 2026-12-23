@@ -1,3 +1,6 @@
+import { reconcile, type Cursor } from './reconcile'
+import { hash, now, lifetime } from './identity'
+export { hash, now, lifetime } from './identity'
 import type { D1Database } from '@cloudflare/workers-types'
 
 export type Bindings = {
@@ -7,17 +10,12 @@ export type Bindings = {
   ARENA_TOKEN_KEY: string
 }
 type Tokens = { access_token: string; refresh_token: string; expires_in: number }
-type Connection = {
-  account: string; session: string; credentials: string; refresh_at: number; page: number
+type Connection = Cursor & {
+  credentials: string; refresh_at: number; page: number
 }
-export const lifetime = 86400
-export const now = () => Math.floor(Date.now() / 1000)
 const bytes = new TextEncoder()
 const hex = (b: Uint8Array) => Array.from(b, n => n.toString(16).padStart(2, '0')).join('')
 export const random = () => hex(crypto.getRandomValues(new Uint8Array(32)))
-export async function hash(value: string) {
-  return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.encode(value))))
-}
 
 async function key(env: Bindings) {
   const raw = Uint8Array.from(atob(env.ARENA_TOKEN_KEY), c => c.charCodeAt(0))
@@ -198,7 +196,8 @@ export async function sync(env: Bindings, session: string) {
       'SELECT workout,encrypted_id,attempts FROM workout_events WHERE session=? AND due<=unixepoch() ORDER BY due LIMIT 1'
     ).bind(session).first<Pending>()
     if (pending) return await readEvent(env, row, token, pending)
-    return row.page ? await readPage(env, row, token) : 'complete'
+    if (row.page) return await readPage(env, row, token)
+    return row.events_due <= now() ? await reconcile(env, row, token) : 'complete'
   } catch {
     return 'retry'
   } finally {
@@ -212,7 +211,7 @@ export async function maintain(env: Bindings) {
     env.DB.prepare('DELETE FROM oauth_states WHERE expires_at<=unixepoch()'),
   ])
   const rows = await env.DB.prepare(
-    'SELECT session FROM connections c WHERE checked_at<unixepoch() AND (refresh_at<=unixepoch() OR page>0 ' +
+    'SELECT session FROM connections c WHERE checked_at<unixepoch() AND (refresh_at<=unixepoch() OR page>0 OR events_due<=unixepoch() ' +
     'OR EXISTS (SELECT 1 FROM workout_events e WHERE e.session=c.session AND due<=unixepoch())) ' +
     'ORDER BY checked_at LIMIT 2'
   ).all<{ session: string }>()

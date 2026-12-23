@@ -12,6 +12,7 @@ const db = new DatabaseSync(':memory:')
 db.exec(readFileSync('migrations/0001_oauth_states.sql', 'utf8'))
 db.exec(readFileSync('migrations/0002_connections.sql', 'utf8'))
 db.exec(readFileSync('migrations/0003_workout_events.sql', 'utf8'))
+db.exec(readFileSync('migrations/0004_reconciliation.sql', 'utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -28,7 +29,17 @@ const env = {
       }
       return bind()
     },
-    batch: (list: { run(): unknown }[]) => list.map(s => s.run()),
+    batch(list: { run(): unknown }[]) {
+      db.exec('BEGIN')
+      try {
+        const results = list.map(s => s.run())
+        db.exec('COMMIT')
+        return results
+      } catch (error) {
+        db.exec('ROLLBACK')
+        throw error
+      }
+    },
   },
 } as unknown as Bindings
 afterEach(() => {
@@ -245,4 +256,81 @@ test('mismatched workout is never saved and disconnect deletes queued data', asy
   await deliver()
   expect(pending()).toHaveLength(0)
   expect(mock).toHaveBeenCalledTimes(2)
+})
+
+async function history() {
+  const client = await connect()
+  client.mock.mockResolvedValueOnce(Response.json({ workouts: [workout] }))
+  await client.call('sync')
+  db.exec('UPDATE connections SET checked_at=0')
+  return client
+}
+const removed = { type: 'deleted', id: workout.id, deleted_at: '2026-10-13T10:00:00Z' }
+const updated = { type: 'updated', workout }
+const changes = (events: unknown[], page = 1, page_count = 1) => Response.json({ events, page, page_count })
+
+test('scheduled reconciliation removes a deleted workout and its queued retry exactly once', async () => {
+  const { call, mock } = await history()
+  db.exec("INSERT INTO workout_events(session,workout,encrypted_id,due) SELECT session,workout,'fixture',unixepoch()+600 FROM activity")
+  mock.mockResolvedValueOnce(changes([removed]))
+  await maintain(env)
+  expect(await (await call('session')).json()).toMatchObject({ total: 0 })
+  expect(pending()).toHaveLength(0)
+  const url = new URL(mock.mock.calls[2]?.[0])
+  expect(url.pathname).toBe('/v1/workouts/events')
+  expect(url.searchParams.get('since')).toMatch(/Z$/)
+  db.exec('UPDATE connections SET checked_at=0, events_due=0')
+  mock.mockResolvedValueOnce(changes([removed]))
+  await maintain(env)
+  expect(await (await call('session')).json()).toMatchObject({ total: 0 })
+})
+
+test('incomplete pages stay private until retry and older events cannot resurrect a deletion', async () => {
+  const { call, mock } = await history()
+  mock.mockResolvedValueOnce(changes([removed], 1, 2))
+  await maintain(env)
+  expect(await (await call('session')).json()).toMatchObject({ total: 1 })
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(new Response(null, { status: 503 }))
+  await maintain(env)
+  expect(db.prepare('SELECT events_since,events_page FROM connections').get()).toMatchObject({ events_since: 0, events_page: 2 })
+  db.exec('UPDATE connections SET checked_at=0,events_due=0')
+  mock.mockResolvedValueOnce(changes([updated], 2, 2))
+  await maintain(env)
+  expect(await (await call('session')).json()).toMatchObject({ total: 0 })
+  expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
+})
+
+test('updates correct start times and recover missed workouts', async () => {
+  const { mock, call } = await history()
+  const changed = '2026-10-14T11:00:00Z'
+  mock.mockResolvedValueOnce(changes([
+    { type: 'updated', workout: { ...workout, start_time: changed } },
+    { type: 'updated', workout: { ...workout, id: 'missed' } },
+  ]))
+  await maintain(env)
+  expect(await (await call('session')).json()).toMatchObject({ total: 2 })
+  expect(db.prepare('SELECT started FROM activity WHERE started=?').get(Date.parse(changed))).toBeTruthy()
+})
+
+test('malformed events and an empty stream never imply deletion', async () => {
+  const { call, mock } = await history()
+  mock.mockResolvedValueOnce(changes([removed, { type: 'unexpected' }]))
+  await maintain(env)
+  expect(db.prepare('SELECT events_since FROM connections').get()).toMatchObject({ events_since: 0 })
+  db.exec('UPDATE connections SET checked_at=0,events_due=0')
+  mock.mockResolvedValueOnce(changes([], 1, 0))
+  await maintain(env)
+  expect(await (await call('session')).json()).toMatchObject({ total: 1 })
+})
+
+test('disconnect during reconciliation cannot restore history', async () => {
+  const { call, mock } = await history()
+  mock.mockImplementationOnce(async () => {
+    await call('disconnect')
+    return changes([updated])
+  })
+  await maintain(env)
+  expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
+  expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
 })

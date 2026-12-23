@@ -92,9 +92,9 @@ auth.get('/session', async c => {
   const cookie = getCookie(c, sessionName(new URL(c.req.url).origin === production)) ?? ''
   if (!valid.test(cookie)) return c.json({ connected: false })
   const info = await c.env.DB.prepare(
-    'SELECT page,expires,(SELECT count(*) FROM activity WHERE session=connections.session) AS total ' +
+    'SELECT page,expires,events_due<=unixepoch() AS reconcile_due,(SELECT count(*) FROM activity WHERE session=connections.session) AS total ' +
     'FROM connections WHERE session=? AND expires>unixepoch()'
-  ).bind(await hash(cookie)).first<{ page: number; total: number; expires: number }>()
+  ).bind(await hash(cookie)).first<{ page: number; total: number; expires: number; reconcile_due: number }>()
   return c.json(info ? { connected: true, ...info } : { connected: false })
 })
 
