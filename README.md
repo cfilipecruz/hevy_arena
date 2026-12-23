@@ -6,14 +6,20 @@ Independent companion for Hevy. The public page is a temporary bilingual status 
 
 ## Private 24-hour test
 
-The registered app grants read-workout, read-exercise and read-profile. Only workout history is requested. The earlier one-shot developer check confirmed live OAuth access. The persistent test requires a fresh invitation and authorization. Keep it restricted to the developer. The public page has no sign-up.
+The registered app grants read-workout, read-exercise and read-profile. The integration reads workout history and individual workouts. The earlier one-shot developer check confirmed live OAuth access. The persistent test requires a fresh invitation and authorization. Keep it restricted to the developer. The public page has no sign-up.
 
 With project Node and authenticated Wrangler, run `node scripts/invite.mjs --smoke` for a synthetic production denial and replay check. Run `node scripts/invite.mjs` to create a private one-use Windows shortcut in .tools. Both commands write invitation digests to remote D1 and clear expired digests. Never share the shortcut. It expires in one hour. The invitation is exchanged for a ten-minute browser-bound state. Result fragments are informational. Only an opaque HttpOnly cookie checked against D1 opens a session.
 
-- Store ARENA_TOKEN_KEY as a separate Worker secret containing 32 random bytes encoded in base64. AES-GCM binds each token pair to its session digest. Never replace this key while sessions exist. Store only digests of account and workout IDs and workout start times. No notes, exercises or raw responses are retained.
+- Store ARENA_TOKEN_KEY as a separate Worker secret containing 32 random bytes encoded in base64. AES-GCM binds each token pair to its session digest. Never replace this key while sessions exist. Store digests of account and workout IDs and workout start times. Pending webhook IDs are temporarily encrypted. No notes, exercises or raw responses are retained.
 - Browser requests advance the initial history by five records per page. D1 batches update the cursor and deduplicate activity together. A ten-minute cron resumes incomplete history and refreshes expiring grants for up to two sessions per run. This first pass does not reconcile changes during pagination. A failed or ambiguous refresh ends the connection to avoid reusing a spent token. Retry via a new invitation.
 - Disconnect in Arena first to erase the connection and associated rows in one cascading delete. Also remove the authorization in Hevy under Settings → Apps and AI plugins. Remote revocation is detected on rejected access or refresh. Scheduled cleanup purges expired connections after 24 hours at its next successful run. After restoring backups, reapply deletions before enabling access.
 - Before wider testing, validate actual refresh, revocation and CPU use, confirm minimal permissions, provider arrangements and privacy disclosures, and obtain Hevy review. No webhook registered yet.
+
+## Signed workout notifications
+
+The webhook endpoint accepts POST requests at `https://hevy-arena.fromfilipecruz.workers.dev/api/webhooks/hevy`. Hevy must send its HMAC-SHA256 signature over the exact request bytes. A valid workout.created event for an active session is queued in D1 before HTTP 200. Only the encrypted workout ID and queue metadata are retained. The Worker requests that workout using the connected account's authorization. Existing session locks, refresh handling and activity uniqueness apply. Disconnect deletes queued work. The ten-minute scheduled job recovers pending deliveries with backoff. Missing workouts are dropped after four 404 responses. This covers creation only. Edited, deleted or missed workouts still require reconciliation.
+
+Keep the portal webhook empty during branch review. After release approval, apply 0003 to production before merging, verify the deployed revision and unauthenticated rejection, then register the final HTTPS URL and validate a real event. Never use production bindings or secrets in preview builds.
 
 ## Local development
 
@@ -34,7 +40,7 @@ Cloudflare builds include the first 12 characters of the Git commit in the page'
 
 The DB binding targets the hevy-arena D1 database in Western Europe. Apply versioned SQL with `npx wrangler d1 migrations apply DB --local` for local tests. Review and apply pending migrations separately with `--remote` before deploying dependent code. The initial table is reserved for short-lived OAuth state digests. No raw state values should be persisted.
 
-Use the existing Worker `hevy-arena` at https://hevy-arena.fromfilipecruz.workers.dev. In Settings → Build connect cfilipecruz/hevy_arena, root /, production main, build `npm run check`, deploy `npx wrangler deploy`. Set build variable NODE_VERSION to 24.24.0. Keep non-production builds and preview URLs disabled until isolated. Verify the deployed revision, page, health and binding names after changes.
+Use the existing Worker `hevy-arena` at https://hevy-arena.fromfilipecruz.workers.dev. In Settings → Builds → Production connect cfilipecruz/hevy_arena, root /, production main, build `npm run check`, deploy `npx wrangler deploy`. Set build variable NODE_VERSION to 24.24.0. Under Settings → Builds → Previews Base, turn off **Builds for Preview branches**. Disabling preview URLs alone still allows branch builds to run. Leave preview URLs disabled and never reuse the production D1 database for previews. Run `npm run check` and `npm run test:e2e` locally on every feature branch before merging through a pull request. Verify the deployed revision, page, health and binding names after changes.
 
 Keep HEVY_CLIENT_ID as dashboard text and HEVY_CLIENT_SECRET as a runtime secret. Wrangler keeps dashboard variables. Never duplicate either in build variables. For future local authentication enter development values manually in ignored `.dev.vars`. Never use the VITE_ prefix for credentials.
 
@@ -42,5 +48,5 @@ Keep HEVY_CLIENT_ID as dashboard text and HEVY_CLIENT_SECRET as a runtime secret
 
 - Validate webhook signatures, retries, edits, deletions and revocation. Keep refresh rotation serialized and tokens encrypted.
 - Request Hevy review early for the private flow. Public verification and multiplayer remain conditional.
-- Measure deployed CPU in Cloudflare Workers Metrics for isolated authentication and paginated historical sync runs. Record sample counts, batch sizes and CPU percentiles against the free 10 ms request budget. Do not substitute browser elapsed time or log identifiers. No measurements yet.
+- Measure deployed CPU in Cloudflare Workers Metrics for isolated authentication and paginated historical sync runs. Record sample counts, batch sizes and CPU percentiles against the free 10 ms request budget. Do not substitute browser elapsed time or log identifiers. During the December 22, 2026 sign-in and initial sync window (23:30–23:36 UTC), Cloudflare reported 135 requests and zero Worker errors, with CPU P50 of 3.666 ms, P90 of 6.115 ms and P99 of 9.640 ms. These measurements combine routes and predate the webhook release.
 - Target Funniest Idea with a personalized first reveal, permanent progression while connected, collectible rewards, missions, self-challenges and weekly cards. Target feature freeze January 11 and submission January 15, 2027.
