@@ -1,10 +1,12 @@
+import { Experience } from './Experience'
+import { portrait } from './portrait'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const base = '/api/auth/hevy/'
-type Session = { connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
+type Session = { portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
 
-export function Connection({ returning }: { returning: boolean }) {
+export function Connection({ returning, landing }: { returning: boolean, landing: React.ReactNode }) {
   const { t, i18n } = useTranslation()
   const [session, setSession] = useState<Session>()
   const [problem, setProblem] = useState(false)
@@ -19,7 +21,7 @@ export function Connection({ returning }: { returning: boolean }) {
     let timer: number
     async function update() {
       try {
-        const response = await fetch(base + 'session', { signal })
+        const response = await fetch(base + 'session', { signal, headers: { 'X-Arena-Portrait': '1' } })
         if (!response.ok) throw new Error()
         const info: Session = await response.json()
         if (signal.aborted) return
@@ -51,9 +53,18 @@ export function Connection({ returning }: { returning: boolean }) {
     finally { setDeleting(false) }
   }
 
+  useEffect(() => {
+    if (!session?.connected) return
+    const expiration = window.setTimeout(()=>setSession({ ...session, portrait:null, connected:false }), Math.min(2147483647, Math.max(0, session.expires*1000-Date.now())))
+    return ()=>clearTimeout(expiration)
+  }, [session])
   if (erased) return <p role="status">{t('deleted')} {t('revoke')}</p>
-  if (!returning && !session?.connected && !problem) return null
-  return <section>
+  if (!returning && !session?.connected && !problem) return <>{landing}</>
+  return <>
+    {session?.connected && !session.page && !session.reconcile_due && !problem && !deleting &&
+      (Array.isArray(session.portrait) ? <Experience key={session.expires} expiry={session.expires} result={portrait(session.portrait)}/> :
+        <p>{t('pending')}</p>)}
+    <section>
     {session?.connected && <>
       <h2>{t('connected')}</h2>
       <p role="status">{t(session.page || session.reconcile_due ? 'syncing' : 'complete')} {new Intl.NumberFormat(i18n.language).format(session.total)}</p>
@@ -65,5 +76,6 @@ export function Connection({ returning }: { returning: boolean }) {
     </>}
     {session && !session.connected && <p>{t('revoke')}</p>}
     {(session?.connected || problem) && <button disabled={deleting} onClick={disconnect}>{t('disconnect')}</button>}
-  </section>
+    </section>
+  </>
 }

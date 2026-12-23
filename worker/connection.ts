@@ -1,3 +1,4 @@
+import { eligibility } from './eligibility'
 import { reconcile, type Cursor } from './reconcile'
 import { hash, now, lifetime } from './identity'
 export { hash, now, lifetime } from './identity'
@@ -119,9 +120,9 @@ async function readPage(env: Bindings, row: Connection, token: string) {
     const time = Date.parse(item?.start_time)
     if (typeof item?.id !== 'string' || !item.id || !Number.isFinite(time)) return 'retry'
     batch.push(env.DB.prepare(
-      'INSERT INTO activity(session,workout,started) SELECT session,?,? FROM connections WHERE session=? AND page=? ' +
-      'ON CONFLICT(session,workout) DO UPDATE SET started=excluded.started'
-    ).bind(await hash(row.account + ':' + item.id), time, row.session, row.page))
+      'INSERT INTO activity(session,workout,started,eligible) SELECT session,?,?,? FROM connections WHERE session=? AND page=? ' +
+      'ON CONFLICT(session,workout) DO UPDATE SET started=excluded.started,eligible=excluded.eligible'
+    ).bind(await hash(row.account + ':' + item.id), time, eligibility(item), row.session, row.page))
   }
   const more = list.length > 0 && (typeof body.page_count === 'number' ? row.page < body.page_count : list.length === 5)
   batch.push(env.DB.prepare('UPDATE connections SET page=? WHERE session=? AND page=?')
@@ -162,9 +163,9 @@ async function readEvent(env: Bindings, row: Connection, token: string, event: P
   if (item?.id !== id || !Number.isFinite(time)) return 'retry'
   await env.DB.batch([
     env.DB.prepare(
-      'INSERT INTO activity(session,workout,started) SELECT session,?,? FROM connections ' +
+      'INSERT INTO activity(session,workout,started,eligible) SELECT session,?,?,? FROM connections ' +
       'WHERE session=? AND expires>unixepoch() ON CONFLICT(session,workout) DO NOTHING'
-    ).bind(event.workout, time, row.session),
+    ).bind(event.workout, time, eligibility(item), row.session),
     remove,
   ])
   return row.page ? 'more' : 'complete'
