@@ -1,0 +1,66 @@
+type Effort = { warmup?: boolean, reps?: number, seconds?: number, meters?: number }
+export type Activity = { id: string, day: string, hour: number, sets: Effort[], deleted?: boolean }
+
+const dateIndex = (day: string) => {
+  const ms = Date.parse(day + 'T00:00:00Z')
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === day ? ms / 86400000 : NaN
+}
+const week = (index: number) => Math.floor((index + 3) / 7)
+const scores = [100, 25, 10]
+export const threshold = (level: number) => 25 * (level - 1) * (level + 2)
+const ranks = ['rookie', 'regular', 'veteran', 'icon']
+const milestones = [
+  ['debut', 'days', 1], ['double', 'days', 2], ['ten', 'days', 10],
+  ['month', 'weeks', 4], ['season', 'weeks', 12], ['encore', 'returns', 1],
+  ['year', 'weeks', 52], ['century', 'days', 100],
+] as const
+const missions = [['check-in', 1], ['second-act', 2], ['triple', 3]] as const
+const patterns = [
+  ['dawn', (h: number, _d: number) => h < 9],
+  ['night', (h: number, _d: number) => h >= 18],
+  ['weekend', (_h: number, d: number) => d - week(d) * 7 + 3 >= 5],
+] as const
+
+// Synthetic, ordered snapshots only. Day and hour are normalized to the same user timezone.
+export function evaluate(events: Activity[], today: string) {
+  const now = dateIndex(today)
+  if (!Number.isFinite(now)) throw new Error('Invalid local day')
+  const latest = new Map(events.map(event => [event.id, event]))
+  const days = new Map<number, number>()
+  let sessions = 0
+  for (const event of latest.values()) {
+    const d = dateIndex(event.day)
+    if (!event.id.trim() || event.deleted || !(d <= now) || !Number.isInteger(event.hour)
+      || event.hour < 0 || event.hour > 23) continue
+    if (!event.sets.some(set => !set.warmup && [set.reps, set.seconds, set.meters]
+      .some(n => n !== undefined && Number.isFinite(n) && n > 0))) continue
+    sessions++
+    days.set(d, Math.min(event.hour, days.get(d) ?? 24))
+  }
+  const sorted = [...days.keys()].sort((a,b) => a-b)
+  const weeks = new Map<number, number>()
+  let xp = 0, returns = 0
+  for (const [i, d] of sorted.entries()) {
+    const count = weeks.get(week(d)) ?? 0
+    xp += scores[count] ?? 0
+    weeks.set(week(d), count + 1)
+    if (i && d - sorted[i-1]! >= 14) returns++
+  }
+  let level = 1
+  while (xp >= threshold(level + 1)) level++
+  const facts = { days: days.size, weeks: weeks.size, returns }
+  const recent = sorted.slice(-12)
+  const best = patterns.map(([id, test]) => ({
+    id, matches: recent.filter(d => test(days.get(d)!, d)).length,
+  })).sort((a,b) => b.matches - a.matches)[0]!
+  const personality = recent.length < 4 ? 'forming' :
+    best.matches * 3 >= recent.length * 2 ? best.id : 'freestyle'
+  const thisWeek = weeks.get(week(now)) ?? 0
+  return {
+    ...facts, sessions, xp, level, floor: threshold(level), next: threshold(level+1),
+    rank: ranks[Number(level >= 4) + Number(level >= 8) + Number(level >= 13)]!,
+    personality, sample: recent.length, matches: personality === best.id ? best.matches : 0,
+    achievements: milestones.filter(([,key,target]) => facts[key] >= target).map(([id]) => id),
+    missions: missions.map(([id,target]) => ({id,target,progress: Math.min(target,thisWeek)})),
+  }
+}
