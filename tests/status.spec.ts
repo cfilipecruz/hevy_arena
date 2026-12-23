@@ -80,3 +80,17 @@ test('local Worker rejects unsigned webhook requests', async ({ request }) => {
   expect(response.status()).toBe(401)
   expect(response.headers()['cache-control']).toBe('no-store')
 })
+
+test('a completed backfill still checks due events and updates the total', async ({ page }) => {
+  let checks = 0
+  await page.route('**/api/auth/hevy/session', route => route.fulfill({ json: {
+    connected: true, page: 0, reconcile_due: checks ? 0 : 1, total: checks ? 1 : 2, expires: 1900000000,
+  } }))
+  await page.route('**/api/auth/hevy/sync', route => {
+    checks++
+    return route.fulfill({ json: { status: 'complete' } })
+  })
+  await page.goto('/')
+  await expect(page.getByRole('status')).toHaveText(en.complete + ' 1')
+  expect(checks).toBe(1)
+})

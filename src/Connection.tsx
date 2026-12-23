@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const base = '/api/auth/hevy/'
-type Session = { connected: boolean; total: number; page: number; expires: number }
+type Session = { connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
 
 export function Connection({ returning }: { returning: boolean }) {
   const { t, i18n } = useTranslation()
@@ -25,7 +25,7 @@ export function Connection({ returning }: { returning: boolean }) {
         if (signal.aborted) return
         setSession(info)
         if (!info.connected) return
-        if (!info.page) {
+        if (!info.page && !info.reconcile_due) {
           timer = window.setTimeout(update, 60000)
           return
         }
@@ -56,7 +56,7 @@ export function Connection({ returning }: { returning: boolean }) {
   return <section>
     {session?.connected && <>
       <h2>{t('connected')}</h2>
-      <p role="status">{t(session.page ? 'syncing' : 'complete')} {new Intl.NumberFormat(i18n.language).format(session.total)}</p>
+      <p role="status">{t(session.page || session.reconcile_due ? 'syncing' : 'complete')} {new Intl.NumberFormat(i18n.language).format(session.total)}</p>
       <p>{t('expiry')} {new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(session.expires * 1000)}</p>
     </>}
     {problem && <>
