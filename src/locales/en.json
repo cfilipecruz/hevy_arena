@@ -458,7 +458,6 @@
   "teamLimit": "Select up to six friends",
   "requestSent": "Invite",
   "replySent": "Reply",
-<<<<<<< HEAD
   "tryHistory": "Try 5 years of history",
   "threeYears": "Also span at least three years.",
   "quarters": "Seasons",
@@ -557,8 +556,7 @@
   "fireflyQuip": "The street lamps know you by name.",
   "anchor": "Home port",
   "anchorInfo": "Repeat one weekday in 24 separate weeks.",
-  "anchorQuip": "Reserved parking on the calendar."
-=======
+  "anchorQuip": "Reserved parking on the calendar.",
   "navName": "Arena destinations",
   "togetherQuest": "Team up",
   "questInvite": "Private challenges",
@@ -575,5 +573,4 @@
   "showSample": "Example",
   "questDays_one": "One training day this week",
   "questDays_other": "{{count}} different training days this week"
->>>>>>> feature/arena-navigation
 }
