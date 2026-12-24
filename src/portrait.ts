@@ -10,9 +10,11 @@ export function portrait(times:number[], now = new Date()) {
   return score(starts.map(ms=>local(new Date(ms))),local(now).day)
 }
 
-export const examples = ['dawn','night','weekend','freestyle','new','empty','daylight'] as const
+export const examples = ['dawn','night','weekend','freestyle','new','empty','daylight','veteran'] as const
 export function sample(index:number) {
   const name = examples[index]
+  if(name==='veteran') return portrait(Array.from({length:224},(_,i)=>
+    new Date(2026,2,23-7*i,[7,12,19][i%3]).getTime()),new Date(2026,2,29,23))
   const starts:number[] = []
   const count = name==='empty'?0:name==='new'?2:24
   for(let i=0;i<count;i++) {

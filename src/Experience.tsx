@@ -21,8 +21,9 @@ export function Experience({result,expiry}:{result?:Result,expiry?:number}) {
   const [index,setIndex] = useState(0)
   const snapshot=useMemo(()=>result??sample(index),[index,result])
   return <>
-    <div className="strip"><small>{result?t('personal'):t('example')+' / '+(snapshot.days>=4?t('week'):t('starting'))}</small>
+    <div className="strip"><small>{result?t('personal'):t('example')+' / '+(snapshot.days>=4?t('weeksAgo',{count:snapshot.weeks}):t('starting'))}</small>
       {!result && <button className="link" onClick={()=>setIndex((index+1)%examples.length)}>{t('switchProfile')} ↻</button>}
+      {!result && index!==examples.indexOf('veteran') && <button className="link" onClick={()=>setIndex(examples.indexOf('veteran'))}>{t('veteran')}</button>}
     </div>
     <Journey key={index} personal={!!result} data={snapshot} expiry={expiry}/>
   </>
@@ -149,7 +150,7 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
           <p>{t('saved',{count:medals.length})}</p>
           {medals[0] && <div className="mini"><Medal motif={medals[0].motif} tier={medals[0].tier}/><div>
             <small>{t('recentMedal')}</small><div>{t(medals[0].motif)}</div><p>{formatted(medals[0].date!,i18n.language)}</p></div></div>}
-          {book.upcoming[0] && <div className="nextPin"><small>{t('nextUnlock')} · {book.upcoming[0].value}/{book.upcoming[0].goal}</small>
+          {book.upcoming[0] && <div className="nextPin"><small>{t('nextUnlock')} · {Math.min(book.upcoming[0].goal,book.upcoming[0].value)}/{book.upcoming[0].goal}</small>
             <b>{t(book.upcoming[0].motif)}</b><p>{t(book.upcoming[0].motif+'Info')}</p></div>}
           <button onClick={()=>{guide('off');go('collection')}}>{t('viewAll')} →</button>
         </section>

@@ -31,6 +31,14 @@ const catalog = [
   ['monday','flag','rhythm',10,0],
   ['pairs','link','rhythm',6,1],
   ['improve','steps','rhythm',1,1],
+  ['keeper','tortoise','career',156,3],
+  ['split','toast','secret',1,0],
+  ['turn','rocket','secret',1,0],
+  ['nap','bear','secret',1,1],
+  ['round','planet','secret',3,1],
+  ['ticket','ghost','secret',1,2],
+  ['rerun','cassette','secret',3,2],
+  ['dynasty','dragon','secret',4,3],
   ['leap','frog','secret',1,2],
   ['bookend','doors','secret',1,1],
   ['bingo','grid','secret',12,2],
@@ -48,6 +56,11 @@ export function journal(data:Snapshot) {
   const openings = new Set<number>(), shifts = new Map<number,Set<string>>()
   const records = data.calendar
   const first = records[0]?.day
+  const periods=new Map<number,number>()
+  const years=new Map<number,number>(), birthdays=new Map<number,number>()
+  const anniversary3=stamp(first??0)
+  anniversary3.setUTCFullYear(anniversary3.getUTCFullYear()+3)
+  let early=false,late=false,returnWeek:number|undefined
   let previous:number|undefined, comeback:number|undefined, total=0
   for (const [i,{day,hour,identity}] of records.entries()) {
     const start = monday(day)
@@ -87,6 +100,30 @@ export function journal(data:Snapshot) {
     shifts.set(start,times)
     if(w.days.length===2) mark('pairs')
     const date=stamp(day)
+    const year=date.getUTCFullYear()
+    const slot=date.getUTCMonth()*100+date.getUTCDate()
+    birthdays.set(slot,(birthdays.get(slot)??0)+1)
+    mark('rerun',birthdays.get(slot))
+    early ||= hour<9
+    late ||= hour>=18
+    if(early && late) mark('split',1)
+    if(previous!==undefined && stamp(previous).getUTCFullYear()!==year && day-previous<=14) mark('turn',1)
+    if(w.days.length===1) {
+      // Credit each week to the year of its first eligible day.
+      years.set(year,(years.get(year)??0)+1)
+      if(returnWeek!==undefined && start===returnWeek+7) mark('nap',1)
+      periods.set(start,hour<9?0:hour>=18?2:1)
+      if([0,7,14].every(offset=>history.has(start-offset))) {
+        const phases=[0,7,14].map(offset=>periods.get(start-offset))
+        if(new Set(phases).size===3) mark('round',3)
+      }
+    }
+    if(date>=anniversary3) {
+      mark('keeper',history.size)
+      mark('dynasty',[...years.values()].filter(count=>count>=36).length)
+    } else {
+      prizes.get('keeper')!.value=history.size
+    }
     months.add(date.getUTCMonth())
     mark('bingo',months.size)
     if(date.getUTCMonth()===1 && date.getUTCDate()===29) mark('leap')
@@ -104,6 +141,8 @@ export function journal(data:Snapshot) {
     if(comeback!==undefined && day-comeback<=14) mark('reunion',1)
     comeback=undefined
     if(previous!==undefined && day-previous>=14) {
+      returnWeek=start
+      if(day-previous>=180 && date.getUTCDay()===stamp(previous).getUTCDay()) mark('ticket',1)
       mark('encore')
       comeback=day
       if(day-previous>=90) mark('archivist')

@@ -12,6 +12,12 @@ Personality creates curiosity. Progression creates commitment. Rewards encourage
 4. **12–15 January** — Test both languages, narrow screens, keyboard, reduced motion, denial and disconnect. Rehearse judge access with separate accounts. Prepare a short synthetic walkthrough and accurate submission description. Target 15 January. [Rules](https://www.hevyapp.com/labs/rules/) close entries 17 January 2027 at 07:59 UTC. Do not claim eligibility without the required working connection and access.
 5. **Following clearance** — Credentials and richer private evidence, then friends and private challenges, teams, seasons and community. Recheck approval per audience. New architecture, paid resources and sensitive collection need owner review. No external feature depends on a promised approval date.
 
+## Collector edition
+
+The four-year sample has one eligible day per week. The long haul requires 156 active weeks plus a visit on or after the third anniversary. Keeper of the keys needs that anniversary and four calendar years with at least 36 active weeks each. Assign a week to its first eligible day. Breaks never reset these totals. Tiers express the design difficulty of the rule. No population estimates or extra XP. Three locked secrets hint at timing, dates and a comeback. Seven keep the rule concealed until discovery.
+
+Reserve a shared secret for two consenting challengers completing their own sustainable weekly goals during the same challenge. Keep it outside the individual catalog until written authorization, opt-in and withdrawal handling are available.
+
 ## Inventory
 
 P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3 = long term. S = contained component, M = multi-view or data rule, L = lifecycle across systems, XL = new service or trust boundary. Tests listed are evidence already obtained. A dash means untested. Pilot means developer-only read-workout access with disclosure. Shared means written Hevy authorization and separate participant opt-in. See [technical findings](INVENTORY.md) for API limits.
@@ -24,7 +30,7 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 | Evolving personality | Completed | P0 M | Latest 12 active days | Pilot | Explain matches, alternatives and sustained prior identities | Unit and browser | Time-based only |
 | Permanent XP, levels and humorous ranks | Completed | P0 M | Distinct days | Pilot | Credits reconcile, no spending, rank titles and next threshold | Unit and replay | Rebuilt from available history |
 | Progression ledger | Completed | P1 M | Weekly journal | Pilot | Audit day, points, cumulative XP, level and rank changes | Unit, replay | Limited to eligible starts |
-| Copper, bronze, gold, secret medals and animated unlocks | Completed | P0 M | Dated rules | Pilot | 26 rules, locked states, details, filter, pin and replay | Unit and browser | Exercise rules excluded |
+| Bronze, silver, gold, legendary purple and secret medals and animated unlocks | Completed | P0 M | Dated rules | Pilot | 34 rules including 10 secrets, locked states, details, filter, pin and replay | Unit and browser | Exercise rules excluded |
 | Weekly missions | Completed | P0 M | Prior four weeks | Pilot | Show timing, reasons, status, remaining work, reward, archive and preview | Browser | Limited rotations |
 | Historical self-challenge | Completed | P1 M | Eight full weeks | Pilot | Compare equal four-week periods and open source cards | Browser | Consistency only |
 | Weekly themed solo events | Completed | P1 M | Week boundaries | Pilot | Current, history, preview and capped cosmetic rewards | Unit replay and correction | Active-week archive only |

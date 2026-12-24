@@ -38,9 +38,9 @@ const glyphs = {
   dawn:'M-36 1A36 36 0 0 1 36 1ZM-57 8H57V17H-57ZM-32 24H32V34H-32ZM-5 -56H5V-41H-5ZM-45 -39 -33 -28 -39 -22 -51 -33ZM45 -39 33 -28 39 -22 51 -33Z',
   night:'M8 -50A48 48 0 1 0 49 7Q-8 26 8 -50ZM33 -40 37 -28 50 -24 37 -20 33 -7 29 -20 16 -24 29 -28Z',
 }
-export type Motif = keyof typeof glyphs | 'daylight' | 'bag' | 'locker'
+export type Motif = keyof typeof glyphs | 'daylight' | 'bag' | 'locker' | 'dragon' | 'tortoise' | 'toast' | 'rocket' | 'bear' | 'planet' | 'ghost' | 'cassette'
 const ink='#201923', cream='#fff4d8', peach='#ff815c', mint='#bafa62', lilac='#b7a3ff', sky='#79d9ee'
-const metals=['#ff946b','#d6a165','#ffd451']
+const metals=['#ef965f','#b9d8fa','#ffd451','#b47aff']
 
 function Face({mood='happy',y=0}:{mood?:string,y?:number}){
   return <g transform={'translate(0 '+y+')'} strokeWidth="4">
@@ -58,6 +58,54 @@ function Letter(){
   return <g fill={cream}><rect x="-32" y="-19" width="64" height="40" rx="4"/><path d="M-31 -16L0 6 31 -16" fill="none" strokeWidth="4"/><circle cy="6" r="6" fill={peach} strokeWidth="3"/></g>
 }
 function Drawing({m,c}:{m:Motif,c:string}){
+  if(m==='tortoise')return <>
+    <path d="M-83 33Q-78 -75 -14 -66Q45 -64 49 36Z" fill={lilac}/>
+    <path d="M-82 14L-41 -8 -29 -60M-41 -8L-22 31M-41 -8L12 -22 38 5" fill="none"/>
+    <path d="M-68 30V61H-33L-39 34M-16 33V64H19L15 34" fill={mint}/>
+    <rect x="-89" y="21" width="132" height="22" rx="11" fill={cream}/>
+    <g transform="translate(38 1)"><circle r="45" fill={mint}/><Face/>
+      <path d="M-44 -19Q0 -33 42 -19V-33Q3 -50 -42 -33Z" fill={peach}/></g>
+  </>
+  if(m==='dragon')return <>
+    {[-1,1].map(i=><g key={i} transform={'scale('+i+' 1)'}>
+      <path d="M20 24Q63 -62 92 -42L79 -12 90 10 54 13 39 44Z" fill={peach}/>
+      <path d="M15 -38L53 -78 48 -22Z" fill={cream}/></g>)}
+    <path d="M-56 12Q-53 -55 0 -49Q57 -48 55 18L44 46Q0 77 -46 47Z" fill={lilac}/>
+    <Face y={-6} mood="mad"/><rect x="-40" y="14" width="80" height="37" rx="16" fill={mint}/>
+    <path d="M-14 25V31M14 25V31M-18 -53L-26 -80 -7 -71 0 -88 10 -71 27 -80 18 -53Z" fill="#ffcf52"/>
+    <path d="M-58 52H51M-49 37V65M-63 42V59M48 38V66" strokeWidth="12" stroke={cream}/>
+  </>
+  if(m==='toast')return <>
+    <path d="M-52 -7C-109 -82 94 -94 55 -9V60H-52Z" fill={peach}/>
+    <path d="M-40 -9C-84 -61 77 -74 40 -9V46H-40Z" fill={cream}/>
+    <Face/><path d="M-8 -44L34 -54 39 -32 -3 -23Z" fill="#ffcd41"/>
+    <path d="M-74 17L-54 2M55 8L74 -11" fill="none"/>
+  </>
+  if(m==='bear')return <>
+    {[-41,41].map(x=><circle key={x} cx={x} cy="-41" r="24" fill={peach}/>)}
+    <circle r="59" fill={peach}/><Face y={-3} mood="wow"/>
+    <path d="M-63 -15Q0 -30 62 -15V-37Q0 -55 -63 -37Z" fill={sky}/>
+    <path d="M-77 42Q-31 13 9 44L66 34 47 68H-64Z" fill={lilac}/>
+  </>
+  if(m==='ghost')return <>
+    <path d="M-77 45Q-52 23 -56 -15C-54 -90 62 -89 61 -4L74 60 41 45 12 67 -19 44 -49 63Z" fill={cream}/>
+    <Face mood="wow"/><path d="M-55 -23Q0 -35 58 -19L54 -39Q0 -54 -53 -42Z" fill={mint}/>
+    <path d="M-70 -28L-88 -10M-69 -30L-87 -51" stroke={mint} strokeWidth="12"/>
+  </>
+  if(m==='rocket')return <g transform="rotate(32)">
+    <path d="M-23 42L0 90 24 42Z" fill={peach}/><path d="M-64 58Q-58 -37 0 7Q56 -37 67 58Z" fill={sky}/>
+    <path d="M-35 42Q-54 -33 0 -88Q54 -33 35 42Z" fill={cream}/><path d="M-30 -44L0 -88 30 -44Z" fill={peach}/><Face/>
+  </g>
+  if(m==='planet')return <>
+    <circle r="61" fill={sky}/><path d="M-49 -30L-17 -55 4 -39 -16 -22Z" fill={mint}/><Face y={-5}/>
+    <path d="M-62 -14Q-119 25 -42 23Q44 21 65 -9L58 -20C168 3 -125 107 -84 3Z" fill={peach}/>
+  </>
+  if(m==='cassette')return <>
+    <rect x="-78" y="-55" width="156" height="113" rx="13" fill={peach}/>
+    <rect x="-65" y="-42" width="130" height="69" rx="9" fill={cream}/>
+    <g transform="translate(0 -10) scale(1.55 1.15)"><Face/></g>
+    <path d="M-50 57L-42 34H41L49 57Z" fill={lilac}/><path d="M-20 45H20"/>
+  </>
   if(m==='dawn'||m==='rise'||m==='cup')return <>
     <path d="M-26 -45C-54 -64 -10 -60 -26 -84M5 -49C-13 -70 27 -61 14 -81" stroke={cream} strokeWidth="8" fill="none"/>
     <path d="M38 -21C103 -45 92 42 39 36" strokeWidth="24" fill="none"/>
@@ -115,13 +163,17 @@ function Drawing({m,c}:{m:Motif,c:string}){
 }
 export function Medal({motif,tier=2,locked=false}:{motif:Motif,legend?:string,tier?:number,locked?:boolean}){
   const c=metals[tier]!
-  return <svg className={'medal pin '+(locked?'dormant':'')} viewBox="-110 -110 220 225" aria-hidden="true">
+  return <svg className={'medal pin tier'+tier+' '+(locked?'dormant':'')} viewBox="-110 -110 220 225" aria-hidden="true">
     <g stroke={ink} strokeWidth="6" fill={ink} strokeLinejoin="round" strokeLinecap="round">
-      <g transform="rotate(-7)"><Drawing m={motif} c={c}/></g>
+      {tier===3&&<g className="orbit">
+        <path d="M0 -105L50 -75 91 -62 87 4 100 48 0 105 -100 48 -87 4 -91 -62 -50 -75Z" fill="#532ba2" stroke={c}/>
+        {[-1,1].map(i=><path key={i} transform={'scale('+i+' 1)'} d="M72 -85L79 -67 96 -61 79 -54 72 -35 65 -54 48 -61 65 -67Z" fill="#fff2b0" strokeWidth="3"/>)}
+      </g>}
+      <g transform={tier===3?'scale(.85)':'rotate(-7)'}><Drawing m={motif} c={c}/></g>
       <g transform="translate(52 64)">
-        <path d="M-29 -13L0 -23 29 -13 25 11 0 27 -25 11Z" fill={locked?'#8a949e':c} strokeWidth="5"/>
+        <path d={['M-23 0A23 23 0 1 0 23 0A23 23 0 1 0 -23 0','M-27 -12L0 -25 27 -12 22 13 0 26 -22 13Z','M-29 -19L-12 -10 0 -27 12 -10 29 -19 21 20H-21Z','M0 -31L33 0 0 32 -33 0Z'][tier]} fill={c} strokeWidth="5"/>
         {locked?<><rect x="-9" y="-1" width="18" height="11" rx="2"/><path d="M-6 -2V-8A6 6 0 0 1 6 -8V-2" fill="none" strokeWidth="4"/></>:
-          Array.from({length:tier+1},(_,i)=><path key={i} transform={'translate('+((i-tier/2)*12)+' 0)'} d="M0 -6V7" strokeWidth="6"/>)}
+          tier===3?<path d="M0 -17L5 -5 16 0 5 5 0 17 -5 5 -16 0 -5 -5Z" fill={cream} strokeWidth="3"/>:Array.from({length:tier+1},(_,i)=><path key={i} transform={'translate('+((i-tier/2)*12)+' 0)'} d="M0 -6V7" strokeWidth="6"/>)}
       </g>
     </g>
   </svg>
