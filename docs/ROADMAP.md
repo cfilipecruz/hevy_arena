@@ -14,9 +14,11 @@ Personality creates curiosity. Progression creates commitment. Rewards encourage
 
 ## Collector edition
 
-The four-year sample has one eligible day per week. The long haul requires 156 active weeks plus a visit on or after the third anniversary. Keeper of the keys needs that anniversary and four calendar years with at least 36 active weeks each. Assign a week to its first eligible day. Breaks never reset these totals. Tiers express the design difficulty of the rule. No population estimates or extra XP. Three locked secrets hint at timing, dates and a comeback. Seven keep the rule concealed until discovery.
+The five-year sample has one eligible day per week. The long haul requires 156 active weeks plus a visit on or after the third anniversary. Keeper of the keys needs that anniversary and four calendar years with at least 36 active weeks each. Assign a week to its first eligible day. Breaks never reset these totals. Tiers express the design difficulty of the rule. No population estimates or extra XP. Three locked secrets hint at timing, dates and a comeback. Nine keep the rule concealed until discovery.
 
 Reserve a shared secret for two consenting challengers completing their own sustainable weekly goals during the same challenge. Keep it outside the individual catalog until written authorization, opt-in and withdrawal handling are available.
+
+Museum piece requires 48 distinct active months across at least five years. Turn a card with Enter, Space or tap. The enlarged reverse shows the first unlock and its active week count. Turn it back with the same controls or Escape.
 
 ## Past self
 
@@ -34,7 +36,7 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 | Evolving personality | Completed | P0 M | Latest 12 active days | Pilot | Explain matches, alternatives and sustained prior identities | Unit and browser | Time-based only |
 | Permanent XP, levels and humorous ranks | Completed | P0 M | Distinct days | Pilot | Credits reconcile, no spending, rank titles and next threshold | Unit and replay | Rebuilt from available history |
 | Progression ledger | Completed | P1 M | Weekly journal | Pilot | Audit day, points, cumulative XP, level and rank changes | Unit, replay | Limited to eligible starts |
-| Bronze, silver, gold, legendary purple and secret medals and animated unlocks | Completed | P0 M | Dated rules | Pilot | 34 rules including 10 secrets, locked states, details, filter, pin and replay | Unit and browser | Exercise rules excluded |
+| Bronze, silver, gold, legendary purple and secret medals and animated unlocks | Completed | P0 M | Dated rules | Pilot | 36 rules including 12 secrets, locked states, details, filter, pin and replay | Unit and browser | Exercise rules excluded |
 | Weekly missions | Completed | P0 M | Prior four weeks | Pilot | Show timing, reasons, status, remaining work, reward, archive and preview | Browser | Limited rotations |
 | Historical self-challenge | Completed | P1 M | Four or more completed weeks | Pilot | Compare equal 2, 4 or 8 week periods and open source cards. A four-week match stamps the last active closing week | Unit and browser | Consistency only |
 | Weekly themed solo events | Completed | P1 M | Week boundaries | Pilot | Current, history, preview and capped cosmetic rewards | Unit replay and correction | Active-week archive only |

@@ -32,6 +32,8 @@ const catalog = [
   ['pairs','link','rhythm',6,1],
   ['improve','steps','rhythm',1,1],
   ['keeper','tortoise','career',156,3],
+  ['museum','mammoth','secret',48,3],
+  ['weekendReturn','slipper','secret',1,1],
   ['split','toast','secret',1,0],
   ['turn','rocket','secret',1,0],
   ['nap','bear','secret',1,1],
@@ -60,6 +62,9 @@ export function journal(data:Snapshot) {
   const years=new Map<number,number>(), birthdays=new Map<number,number>()
   const anniversary3=stamp(first??0)
   anniversary3.setUTCFullYear(anniversary3.getUTCFullYear()+3)
+  const activeMonths=new Set<number>()
+  const anniversary5=stamp(first??0)
+  anniversary5.setUTCFullYear(anniversary5.getUTCFullYear()+5)
   let early=false,late=false,returnWeek:number|undefined
   let previous:number|undefined, comeback:number|undefined, total=0
   for (const [i,{day,hour,identity}] of records.entries()) {
@@ -101,6 +106,8 @@ export function journal(data:Snapshot) {
     if(w.days.length===2) mark('pairs')
     const date=stamp(day)
     const year=date.getUTCFullYear()
+    activeMonths.add(year*12+date.getUTCMonth())
+    if(date>=anniversary5) mark('museum',activeMonths.size)
     const slot=date.getUTCMonth()*100+date.getUTCDate()
     birthdays.set(slot,(birthdays.get(slot)??0)+1)
     mark('rerun',birthdays.get(slot))
@@ -141,6 +148,7 @@ export function journal(data:Snapshot) {
     if(comeback!==undefined && day-comeback<=14) mark('reunion',1)
     comeback=undefined
     if(previous!==undefined && day-previous>=14) {
+      if(day-start>=5 && previous-monday(previous)<5) mark('weekendReturn',1)
       returnWeek=start
       if(day-previous>=180 && date.getUTCDay()===stamp(previous).getUTCDay()) mark('ticket',1)
       mark('encore')

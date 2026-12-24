@@ -16,7 +16,7 @@ test('calendar conserves XP and awards on every sample',()=>{
   for(let i=0;i<8;i++) {
     const data=sample(i),book=journal(data)
     expect([...book.history.values()].reduce((s,w)=>s+w.xp,0)).toEqual(data.xp)
-    expect(book.awards).toHaveLength(34)
+    expect(book.awards).toHaveLength(36)
     expect([...book.history.values()].flatMap(w=>w.awards).length).toBe(book.earned.length)
   }
 })
@@ -47,7 +47,7 @@ test('purple requires elapsed anniversaries and distributed weeks, even with dup
   const base=(n:number,step:number)=>Array.from({length:n},(_,i)=>new Date(2020,0,6+i*step,8).getTime())
   const purple=(times:number[])=>journal(portrait(times,new Date(2026,4,1))).earned.filter(x=>x.tier===3).map(x=>x.id)
   expect(purple(base(1095,1))).toEqual([])
-  expect(purple(base(150,14))).toEqual([])
+  expect(purple(base(150,14))).toEqual(['museum'])
   expect(purple(base(158,7))).toEqual(['keeper'])
   const long=base(211,7)
   expect(purple([...long,...long])).toEqual(['dynasty','keeper'])
@@ -69,4 +69,11 @@ test('personal comparisons exclude the open week, prevent overlap and respect mi
   expect(comparison(journal(sample(5)),2,2).ready).toBe(false)
   book.history.delete(book.current-7)
   expect(comparison(book,2,2)).toMatchObject({matched:false,before:2,after:1})
+})
+test('museum needs both a fifth anniversary and 48 separate active months',()=>{
+  const months=Array.from({length:61},(_,i)=>new Date(2020,i,1,10).getTime())
+  const earned=(times:number[])=>journal(portrait(times,new Date(2026,1,1))).earned.some(a=>a.id==='museum')
+  expect(earned(months.slice(0,60))).toBe(false)
+  expect(earned([...months.slice(0,46),months[60]!])).toBe(false)
+  expect(earned([...months.slice(0,47),months[60]!])).toBe(true)
 })

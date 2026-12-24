@@ -90,7 +90,7 @@
   "until": "Faltam {{xp}} XP para o nível {{level}}",
   "rookie": "Aprendiz do cacifo",
   "regular": "Diplomata da barra",
-  "veteran": "Ver 4 anos de histórico",
+  "veteran": "Ver 5 anos de histórico",
   "icon": "Presidente dos pesos",
   "saved_one": "Uma medalha do teu histórico.",
   "saved_other": "{{count}} medalhas do teu histórico.",
@@ -382,5 +382,15 @@
   "backCompare": "Voltar à comparação",
   "recordCount": "Emblemas novos · {{count}}",
   "sealHint": "Igualar o bloco de quatro semanas anterior dá um selo no cartão da última semana se essa semana for ativa.",
-  "beginCompare": "Encontra o teu ponto de partida"
+  "beginCompare": "Encontra o teu ponto de partida",
+  "mammoth": "Peça de museu",
+  "mammothInfo": "Treina em 48 meses distintos e regressa pelo menos cinco anos após o primeiro treino.",
+  "mammothQuip": "Já trocaram os tapetes todos duas vezes. Ainda sabes qual é que chia.",
+  "slipper": "Migração de fim de semana",
+  "slipperInfo": "Após um treino em dia útil e uma pausa de pelo menos 14 dias, volta ao fim de semana.",
+  "slipperQuip": "Os teus ténis conheceram a malta de sábado.",
+  "flip": "Virar cartão",
+  "flipBack": "Voltar à frente",
+  "sinceStart": "Primeira visita",
+  "earnedWeek": "Semanas ativas na conquista"
 }

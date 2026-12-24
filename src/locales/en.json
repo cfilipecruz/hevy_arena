@@ -90,7 +90,7 @@
   "until": "{{xp}} XP to level {{level}}",
   "rookie": "Locker Apprentice",
   "regular": "Rack Diplomat",
-  "veteran": "Try 4 years of history",
+  "veteran": "Try 5 years of history",
   "icon": "Chair of Heavy Affairs",
   "saved_one": "One medal from your history.",
   "saved_other": "{{count}} medals from your history.",
@@ -382,5 +382,15 @@
   "backCompare": "Back to comparison",
   "recordCount": "New pins · {{count}}",
   "sealHint": "The four-week match earns a stamp on the final week’s card when that week is active.",
-  "beginCompare": "Find your baseline"
+  "beginCompare": "Find your baseline",
+  "mammoth": "Museum piece",
+  "mammothInfo": "Train in 48 distinct months and return at least five years after your first session.",
+  "mammothQuip": "The gym has replaced every mat twice. You still know which one squeaks.",
+  "slipper": "Weekend migration",
+  "slipperInfo": "After a weekday session and a gap of at least 14 days, return on a weekend.",
+  "slipperQuip": "Your trainers finally met the Saturday crowd.",
+  "flip": "Turn card over",
+  "flipBack": "Return to front",
+  "sinceStart": "First visit",
+  "earnedWeek": "Active weeks at unlock"
 }

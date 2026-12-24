@@ -38,7 +38,7 @@ const glyphs = {
   dawn:'M-36 1A36 36 0 0 1 36 1ZM-57 8H57V17H-57ZM-32 24H32V34H-32ZM-5 -56H5V-41H-5ZM-45 -39 -33 -28 -39 -22 -51 -33ZM45 -39 33 -28 39 -22 51 -33Z',
   night:'M8 -50A48 48 0 1 0 49 7Q-8 26 8 -50ZM33 -40 37 -28 50 -24 37 -20 33 -7 29 -20 16 -24 29 -28Z',
 }
-export type Motif = keyof typeof glyphs | 'daylight' | 'bag' | 'locker' | 'dragon' | 'tortoise' | 'toast' | 'rocket' | 'bear' | 'planet' | 'ghost' | 'cassette'
+export type Motif = keyof typeof glyphs | 'daylight' | 'bag' | 'locker' | 'dragon' | 'tortoise' | 'toast' | 'rocket' | 'bear' | 'planet' | 'ghost' | 'cassette' | 'mammoth' | 'slipper'
 const ink='#201923', cream='#fff4d8', peach='#ff815c', mint='#bafa62', lilac='#b7a3ff', sky='#79d9ee'
 const metals=['#ef965f','#b9d8fa','#ffd451','#b47aff']
 
@@ -58,6 +58,20 @@ function Letter(){
   return <g fill={cream}><rect x="-32" y="-19" width="64" height="40" rx="4"/><path d="M-31 -16L0 6 31 -16" fill="none" strokeWidth="4"/><circle cy="6" r="6" fill={peach} strokeWidth="3"/></g>
 }
 function Drawing({m,c}:{m:Motif,c:string}){
+  if(m==='mammoth')return <>
+    {[-1,1].map(i=><g key={i} transform={'scale('+i+' 1)'}>
+      <ellipse cx="57" cy="-8" rx="29" ry="43" fill={peach}/>
+      <path d="M22 18Q71 72 83 11Q88 84 21 51Z" fill={cream}/></g>)}
+    <circle r="57" fill={lilac}/><Face y={-9}/>
+    <path d="M-19 8Q0 -7 18 7L15 43Q42 29 44 57Q42 79 9 77Q-24 77 -19 8Z" fill={lilac}/>
+    <path d="M-17 20H-4M-16 36H-2M-52 -29L-63 -65 -27 -50 -17 -83 9 -55 49 -68 43 -29Z" fill={mint}/>
+  </>
+  if(m==='slipper')return <>
+    <path d="M-75 34L-50 -54 0 -43 4 -14Q83 -16 74 40Z" fill={sky}/>
+    <path d="M-75 28L73 29 72 55 -78 51Z" fill={cream}/>
+    <path d="M-25 -23L-6 -30M-17 -10L5 -18" stroke={cream} strokeWidth="9"/>
+    <g transform="translate(36 4) scale(.67)"><Face/></g>
+  </>
   if(m==='tortoise')return <>
     <path d="M-83 33Q-78 -75 -14 -66Q45 -64 49 36Z" fill={lilac}/>
     <path d="M-82 14L-41 -8 -29 -60M-41 -8L-22 31M-41 -8L12 -22 38 5" fill="none"/>
