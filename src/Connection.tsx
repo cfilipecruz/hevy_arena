@@ -68,12 +68,16 @@ export function Connection({ returning, landing }: { returning: boolean, landing
     return ()=>clearTimeout(expiration)
   }, [session])
   if (erased) return <p role="status">{t('deleted')} {t('revoke')}</p>
+  if (!returning && !session && !problem) return <p role="status">{t('sessionLoading')}</p>
   if (!returning && !session?.connected && !problem) return <>{landing}</>
+  const active=session?.connected&&!session.page&&!session.reconcile_due&&!problem&&!deleting
   return <>
-    {session?.connected && !session.page && !session.reconcile_due && !problem && !deleting &&
+    {active &&
       (snapshot ? <Experience key={session.expires} expiry={session.expires} result={snapshot}/> :
         <p>{t('pending')}</p>)}
     <section id="account" tabIndex={-1}>
+    <details key={active&&snapshot?'compact':'full'} open={!active||!snapshot}>
+    <summary>{t('sessionPrivacy')}</summary>
     {returning && !session && !problem && <p>{t('sessionLoading')}</p>}
     {session?.connected && <>
       <h2>{t('connected')}</h2>
@@ -87,6 +91,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
     </>}
     {session && !session.connected && <p>{t('revoke')}</p>}
     {(session?.connected || problem) && <button disabled={deleting} onClick={disconnect}>{t('disconnect')}</button>}
+    </details>
     </section>
   </>
 }

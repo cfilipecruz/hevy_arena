@@ -22,8 +22,8 @@
   "deleted": "Dados do teste apagados da Arena.",
   "preview": "Explorar um perfil de exemplo",
   "example": "Perfil de exemplo",
-  "home": "Resumo",
-  "collection": "Coleção",
+  "home": "Início",
+  "collection": "Medalhas",
   "missions": "Missões",
   "exit": "Sair da demo",
   "identity": "Personalidade no ginásio",
@@ -324,7 +324,7 @@
   "daylightHumor1": "A barra de agachamento marcou-te entre reuniões.",
   "welcome": "Os teus treinos no Hevy revelam hábitos. Descobre a tua personalidade, coleciona emblemas e escolhe um objetivo para a próxima visita.",
   "guideLabel": "Começa por investigar",
-  "guideXP": "Cada dia de treino dá XP para o próximo escalão.",
+  "guideXP": "Os primeiros três dias de treino de cada semana dão XP para o próximo escalão.",
   "firstPin": "Abrir o primeiro emblema",
   "guideMission": "Já tens o primeiro emblema. Experimenta uma missão.",
   "firstMission": "Ver o próximo objetivo",
@@ -458,6 +458,7 @@
   "teamLimit": "Seleciona até seis amigos",
   "requestSent": "Convite",
   "replySent": "Resposta",
+<<<<<<< HEAD
   "tryHistory": "Ver 5 anos de histórico",
   "threeYears": "Requer também pelo menos três anos de histórico.",
   "quarters": "Épocas",
@@ -557,4 +558,22 @@
   "anchor": "Porto de abrigo",
   "anchorInfo": "Repete um dia da semana em 24 semanas distintas.",
   "anchorQuip": "Lugar reservado no calendário."
+=======
+  "navName": "Destinos Arena",
+  "togetherQuest": "Em equipa",
+  "questInvite": "Desafios privados",
+  "questTeaser": "Joga com um amigo ou em grupo. A tua atividade no Hevy continua privada.",
+  "openGroup": "Abrir Amigos",
+  "questPlanned": "A minha meta",
+  "pickAim": "Escolher como meta",
+  "aimSaved": "A tua escolha para esta semana. A meta é opcional e dá os mesmos XP.",
+  "questsStatus": "{{count}} / 3 concluídas",
+  "timeWindow": "Escolhe a semana",
+  "soloQuests": "Metas semanais",
+  "privacyConnected": "A tua atividade no Hevy e o teu progresso na Arena continuam privados. As datas seguem o fuso horário do dispositivo.",
+  "sessionPrivacy": "Ligação ao Hevy",
+  "showSample": "Exemplo",
+  "questDays_one": "Um dia de treino nesta semana",
+  "questDays_other": "{{count}} dias de treino distintos nesta semana"
+>>>>>>> feature/arena-navigation
 }

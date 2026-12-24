@@ -22,9 +22,9 @@
   "deleted": "Test data removed from Arena.",
   "preview": "Explore a sample profile",
   "example": "Sample profile",
-  "home": "Overview",
-  "collection": "Collection",
-  "missions": "Missions",
+  "home": "Home",
+  "collection": "Medals",
+  "missions": "Quests",
   "exit": "Exit demo",
   "identity": "Gym personality",
   "dawn": "Dawn Patrol",
@@ -324,7 +324,7 @@
   "daylightHumor1": "The squat rack pencilled you in between meetings.",
   "welcome": "Your Hevy workouts hide a few habits. Uncover your gym personality, collect illustrated pins and find one small goal for your next visit.",
   "guideLabel": "Start with a little detective work",
-  "guideXP": "Each training day earns XP towards your next rank.",
+  "guideXP": "Your first three training days each week earn XP towards your next rank.",
   "firstPin": "Unwrap my first pin",
   "guideMission": "Your first pin is yours. Try a weekly goal.",
   "firstMission": "Find my next goal",
@@ -458,6 +458,7 @@
   "teamLimit": "Select up to six friends",
   "requestSent": "Invite",
   "replySent": "Reply",
+<<<<<<< HEAD
   "tryHistory": "Try 5 years of history",
   "threeYears": "Also span at least three years.",
   "quarters": "Seasons",
@@ -557,4 +558,22 @@
   "anchor": "Home port",
   "anchorInfo": "Repeat one weekday in 24 separate weeks.",
   "anchorQuip": "Reserved parking on the calendar."
+=======
+  "navName": "Arena destinations",
+  "togetherQuest": "Team up",
+  "questInvite": "Private challenges",
+  "questTeaser": "Play together with one friend or a group. Your Hevy activity stays private.",
+  "openGroup": "Open Friends",
+  "questPlanned": "My aim",
+  "pickAim": "Choose as my aim",
+  "aimSaved": "Your pick for this week. A goal is optional and earns the same XP.",
+  "questsStatus": "{{count}} / 3 complete",
+  "timeWindow": "Week to explore",
+  "soloQuests": "Weekly goals",
+  "privacyConnected": "Your Hevy activity and Arena progress stay private. Dates follow this device’s time zone.",
+  "sessionPrivacy": "Hevy connection",
+  "showSample": "Example",
+  "questDays_one": "One training day this week",
+  "questDays_other": "{{count}} different training days this week"
+>>>>>>> feature/arena-navigation
 }

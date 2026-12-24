@@ -1,10 +1,11 @@
+import { Friends } from './Friends'
 import { Ledger } from './Ledger'
 import { scores } from './lab/progression'
 import { Profile, RankHint, Story } from './Profile'
 import { Weeks, missionKey } from './Weeks'
 import { Collection } from './Collection'
 import { journal } from './journal'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Medal, type Motif } from './Medal'
 import { examples, sample, type portrait } from './portrait'
@@ -12,19 +13,38 @@ import './reveal.css'
 
 import './studio.css'
 import './journey.css'
+import './navigation.css'
 const icons:Record<string,Motif> = { daylight:'daylight',dawn:'dawn',night:'night',weekend:'calendar',freestyle:'bolt' }
 type Result = ReturnType<typeof portrait>
-type Page = 'intro'|'reveal'|'home'|'collection'|'missions'|'profile'
+const destinations=['home','collection','missions','friends','profile'] as const
+type Destination=typeof destinations[number]
+type Page = 'intro'|'reveal'|Destination
+const paths:Record<Destination,string>={
+  home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',
+  collection:'M5 3H10L14 10H9ZM14 6 16 3H21L16 10M18 15a6 6 0 1 1-12 0 6 6 0 1 1 12 0M12 13V17M10 15H14',
+  missions:'M5 22V3M5 4Q9 1 13 4T21 4V14Q17 17 13 14T5 14',
+  friends:'M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 21V19A7 5 0 0 1 16 19V21M16 5a3 3 0 0 1 0 6M18 15Q22 16 22 21',
+  profile:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21V19A8 5 0 0 1 20 19V21Z',
+}
+function Navigation({page,visit}:{page:Destination,visit:(page:Destination)=>void}){
+  const {t}=useTranslation()
+  return <nav className="dock" aria-label={t('navName')}>{destinations.map(key=>
+    <button type="button" key={key} aria-current={page===key?'page':undefined} onClick={()=>visit(key)}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+        <path d={paths[key]}/>
+      </svg>{t(key)}
+    </button>)}</nav>
+}
 
 export function Experience({result,expiry}:{result?:Result,expiry?:number}) {
   const { t } = useTranslation()
   const [index,setIndex] = useState(0)
   const snapshot=useMemo(()=>result??sample(index),[index,result])
   return <>
-    <div className="strip"><small>{result?t('personal'):t('example')+' / '+(snapshot.days>=4?t('weeksAgo',{count:snapshot.weeks}):t('starting'))}</small>
-      {!result && <button className="link" onClick={()=>setIndex((index+1)%examples.length)}>{t('switchProfile')} ↻</button>}
-      {!result && index!==examples.indexOf('veteran') && <button className="link" onClick={()=>setIndex(examples.indexOf('veteran'))}>{t('veteran')}</button>}
-    </div>
+    {!result&&<div className="strip samples"><small>{t('showSample')}</small>
+      <button className="link" onClick={()=>setIndex((index+1)%examples.length)}>{t('switchProfile')} ↻</button>
+      {index!==examples.indexOf('veteran') && <button className="link" onClick={()=>setIndex(examples.indexOf('veteran'))}>{t('tryHistory',{defaultValue:'5Y'})}</button>}
+    </div>}
     <Journey key={index} personal={!!result} data={snapshot} expiry={expiry}/>
   </>
 }
@@ -55,15 +75,33 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
   })
   const [step,guide]=useState<'off'|'points'|'pin'|'mission'>('off')
   const focus = useRef<HTMLHeadingElement>(null)
+  const friendsFocus = useRef<HTMLDivElement>(null)
+  const [picked,pick]=useState<{week:number,goal:number}>()
+  useEffect(()=>{
+    // Only the destination is stored. History never contains an identity or training evidence.
+    function restore(event:PopStateEvent){
+      const key=event.state?.arenaPage
+      if(!destinations.includes(key))return
+      guide('off');setPage(key)
+      requestAnimationFrame(()=>{(focus.current??friendsFocus.current)?.focus({preventScroll:true});window.scrollTo(0,0)})
+    }
+    window.addEventListener('popstate',restore)
+    return ()=>window.removeEventListener('popstate',restore)
+  },[])
   function go(to:Page) {
     if (expiry && to!=='intro' && ready) {
       try { sessionStorage.setItem('arena.seen',String(expiry)) } catch { /* optional */ }
     }
     if(to==='intro'||(to==='home'&&page!=='reveal')||to==='profile')guide('off')
+    if(to!=='intro'&&to!=='reveal'&&page!==to){
+      const method=page==='intro'||page==='reveal'?'replaceState':'pushState'
+      if(method==='pushState'&&!history.state?.arenaPage)history.replaceState({arenaPage:page},'')
+      history[method]({arenaPage:to},'')
+    }
     setPage(to)
     requestAnimationFrame(()=>{
       if(document.querySelector("dialog[open]"))return
-      focus.current?.focus({preventScroll:true})
+      ;(focus.current??friendsFocus.current)?.focus({preventScroll:true})
       window.scrollTo(0,0)
     })
   }
@@ -116,11 +154,11 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
       <button onClick={()=>go('home')}>{t('enter')} →</button>
     </div>
   </section>
-  const target=missions.find(m=>m.progress<m.target)
-  const reason = !ready?next:target?t('return',{xp:scores[target.target-1]}):t('rest')
+  const aim=picked?.week===book.current?picked.goal:undefined
+  const target=missions.find(m=>m.target===aim&&m.progress<m.target)??missions.find(m=>m.progress<m.target)
+  const reason = !ready?next:target?t('return',{xp:scores[Math.min(missions.filter(m=>m.progress>=m.target).length,2)]}):t('rest')
   return <>
-    <nav>{(['home','collection','missions','profile'] as const).map(key=><button key={key} aria-current={(page==='intro'?'home':page)===key?'page':undefined}
-      onClick={()=>{guide('off');go(key)}}>{t(key)}</button>)}</nav>
+    <Navigation page={page==='intro'||page==='reveal'?'home':page} visit={key=>{guide('off');go(key)}}/>
     {step!=='off'&&<aside className="coach">
       <div><small>{t(step==='points'?'rank':step==='pin'?'collection':'weekly')}</small>
       <p>{t(step==='points'?'guideXP':step==='pin'?'guideMission':'guideEnd')}</p></div>
@@ -128,11 +166,11 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
       {step==='pin'&&<button onClick={()=>{guide('mission');go('missions')}}>{t('firstMission')} →</button>}
       <button className="link" onClick={()=>guide('off')}>{t('dismiss')}</button>
     </aside>}
-    {page==='profile'?<section><h1 {...heading}>{t('profile')}</h1>
+    {page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
       <Profile guided={guided} preference={v=>note(v?'guided':'direct')} seen={tips} note={note} data={data} book={book} pin={pin} wear={wear} personal={personal} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection key={step==='pin'?'first':'browse'} first={step==='pin'} book={book} pin={pin} wear={wear}/>
-    </section> : page==='missions' ? <section><h1 {...heading}>{t('weekly')}</h1><Weeks guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
+    </section> : page==='missions' ? <section className="quests"><h1 {...heading}>{t('missions')}</h1><Weeks aim={aim} choose={goal=>pick(goal?{week:book.current,goal}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
     </section> : <>
       <section className="hero portrait">
         <div className="art">{medal}</div>
