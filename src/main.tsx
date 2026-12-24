@@ -1,12 +1,17 @@
+import './night.css'
+import { preferences } from './Profile'
 import { Connection } from './Connection'
 import { createRoot } from 'react-dom/client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import i18n from 'i18next'
 import { initReactI18next, useTranslation } from 'react-i18next'
 import en from './locales/en.json'
 import pt from './locales/pt-PT.json'
-import styles from './Status.module.css'
+import { Mark, Medal } from './Medal'
+import { portrait } from './portrait'
+import { Experience } from './Experience'
 
+preferences()
 const fragment = location.hash.slice(1)
 const diagnostic = /^failed-(code|internal|(?:token|workouts)-(?:[1-5]\d\d|format|network|client|grant))$/.exec(fragment)?.[1]
 if (fragment) history.replaceState(null, '', location.pathname)
@@ -27,6 +32,30 @@ await i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 })
 
+const demo = !fragment && new URLSearchParams(location.search).has('demo')
+// Compiled only for the one-shot loopback runner. Never an OAuth session.
+function PrivateReview() {
+  const { t } = useTranslation()
+  const [snapshot, setSnapshot] = useState<ReturnType<typeof portrait> | null>()
+  useEffect(()=>{
+    const controller = new AbortController()
+    const finish = () => { controller.abort(); setSnapshot(null) }
+    const timer = window.setTimeout(finish, 86400000)
+    window.addEventListener('pagehide', finish)
+    void fetch('/snapshot', {method:'POST', headers:{'X-Review':fragment}, signal:controller.signal})
+      .then(async r=>{
+        if (!r.ok) throw new Error()
+        const times:number[] = await r.json()
+        if (!controller.signal.aborted) setSnapshot(portrait(times))
+      }).catch(finish)
+    return ()=>{ controller.abort(); clearTimeout(timer); window.removeEventListener('pagehide',finish) }
+  },[])
+  if (!snapshot) return <p role="status">{snapshot===null?t('over'):t('waiting')}</p>
+  return <><Experience result={snapshot}/>
+    <footer><span>{t('localNote')}</span><button className="link" onClick={()=>setSnapshot(null)}>{t('finish')}</button></footer>
+  </>
+}
+
 function Status() {
   const { t, i18n } = useTranslation()
   const [busy, setBusy] = useState(false)
@@ -46,17 +75,37 @@ function Status() {
       setBusy(false)
     }
   }
+  const landing = <div className="landing">
+        <div><small>{t('identity')}</small>
+          <h1>{t('tagline')}</h1>
+          {!fragment && <a className="action" href="?demo">{t('preview')} →</a>}
+        </div>
+        <div className="art"><Medal motif="dawn" legend={t('dawn')}/></div>
+      </div>
   return (
-    <main className={styles.page}>
-      <strong>Hevy Arena</strong>
-      <h1>{t('tagline')}</h1>
-      <p>{t('status')}</p>
+    <>
+    <header><Mark/>
+      <label>
+        <span>{t('language')}</span>
+        <select value={i18n.language} onChange={event => {
+          const language = event.currentTarget.value
+          void i18n.changeLanguage(language)
+          try { localStorage.setItem(key, language) } catch { /* Session only. */ }
+        }}>
+          <option value="en" lang="en">EN</option>
+          <option value="pt-PT" lang="pt-PT">PT-PT</option>
+        </select>
+      </label>
+    </header>
+    <main>
+      {import.meta.env.MODE === 'private-review' ? <PrivateReview/> : demo ? <Experience/> : <>
+      {ticket || location.protocol === 'file:' ? landing :
+        <Connection returning={fragment === 'connected'} landing={landing}/>}
       {ticket && !failed && <section>
         <h2>{t('test')}</h2>
         <p>{t('privacy')}</p>
         <button disabled={busy} onClick={connect}>{busy ? t('waiting') : t('connect')}</button>
       </section>}
-      {!ticket && <Connection returning={fragment === 'connected'} />}
       {fragment === 'declined' && <h2>{t('declined')}</h2>}
       {diagnostic && <p role="alert">
         {t(diagnostic.startsWith('token-') ? 'tokenError' : diagnostic.startsWith('workouts-') ? 'workoutError' : 'failed')}
@@ -64,18 +113,10 @@ function Status() {
       </p>}
       {(fragment === 'failed' || failed) && <p role="alert">{t('failed')}</p>}
       {(diagnostic || fragment === 'failed') && <p>{t('revoke')}</p>}
-      <label>
-        {t('language')}
-        <select value={i18n.language} onChange={event => {
-          const language = event.currentTarget.value
-          void i18n.changeLanguage(language)
-          try { localStorage.setItem(key, language) } catch { /* Session only. */ }
-        }}>
-          <option value="en" lang="en">English</option>
-          <option value="pt-PT" lang="pt-PT">Português (Portugal)</option>
-        </select>
-      </label>
+      </>}
     </main>
+    {import.meta.env.MODE !== 'private-review' && <footer>{demo ? <><span>{t('sampleNote')}</span><a href="?">{t('exit')}</a></> : t('status')}</footer>}
+    </>
   )
 }
 
