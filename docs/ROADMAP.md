@@ -4,6 +4,10 @@ Hevy records your workouts. Arena discovers what kind of gym person you've becom
 
 Personality creates curiosity. Progression creates commitment. Rewards encourage return. Night Press stays mobile first, private by default, bilingual and free to operate. This file supersedes earlier scope lists and schedules. Other documents are implementation notes or dated evidence. Update the relevant rows with every change. Completed means implemented and checked in the candidate. Production is still the invitation-only sync pilot.
 
+## Integrated candidate · 24 December
+
+Use the cumulative branch with all prerequisite commits. Production remains the read-only pilot. Run local D1 migrations through 0007 for the [shared inbox](SOCIAL_LOCAL.md) and [private credentials](VAULT.md). The [five destinations](NAVIGATION.md) keep demo controls off live views. Retain the roadmap below for remaining releases. No public activation, commercial integration, cross-account workout scoring, competitions or public verification is authorized.
+
 ## Delivery sequence
 
 1. **Now through 31 December 2026** — Consolidate the evaluation from PR #8, private weekly themes, a dated XP ledger and collectible rewards. Prepare the [review request](HEVY_REVIEW.md). Do not merge the overlapping PRs #3–8 independently. Review the cumulative diff against main and verify that the final head contains all prerequisites.
@@ -14,11 +18,7 @@ Personality creates curiosity. Progression creates commitment. Rewards encourage
 
 ## Collector edition
 
-The five-year sample has one eligible day per week. The long haul requires 156 active weeks plus a visit on or after the third anniversary. Keeper of the keys needs that anniversary and four calendar years with at least 36 active weeks each. Assign a week to its first eligible day. Breaks never reset these totals. Tiers express the design difficulty of the rule. No population estimates or extra XP. Three locked secrets hint at timing, dates and a comeback. Nine keep the rule concealed until discovery.
-
-Reserve a shared secret for two consenting challengers completing their own sustainable weekly goals during the same challenge. Keep it outside the individual catalog until written authorization, opt-in and withdrawal handling are available.
-
-Museum piece requires 48 distinct active months across at least five years. Turn a card with Enter, Space or tap. The enlarged reverse shows the first unlock and its active week count. Turn it back with the same controls or Escape.
+The collection has 75 discoverable cards. Ten families each have four stages and 65 are standalone, including 13 visible mysteries. A separate [owner vault](VAULT.md) evaluates undisclosed rules. There are no placeholders for them in the album. See [eligibility and review notes](ALBUM.md) for rule semantics, the test matrix and remaining validation.
 
 ## Discovery
 
@@ -40,7 +40,7 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 | Evolving personality | Completed | P0 M | Latest 12 active days | Pilot | Explain matches, alternatives and sustained prior identities | Unit and browser | Time-based only |
 | Permanent XP, levels and humorous ranks | Completed | P0 M | Distinct days | Pilot | Credits reconcile, no spending, rank titles and next threshold | Unit and replay | Rebuilt from available history |
 | Progression ledger | Completed | P1 M | Weekly journal | Pilot | Audit day, points, cumulative XP, level and rank changes | Unit, replay | Limited to eligible starts |
-| Bronze, silver, gold, legendary purple and secret medals and animated unlocks | Completed | P0 M | Dated rules | Pilot | 36 rules including 12 secrets, locked states, details, filter, pin and replay | Unit and browser | Exercise rules excluded |
+| Bronze, Silver, Gold, Legendary and mystery collectibles | Completed | P0 M | Dated rules | Pilot | 105 discoverable stage records, locked states, details, filter, pin and replay | Unit and browser | Exercise rules excluded |
 | Weekly missions | Completed | P0 M | Prior four weeks | Pilot | Show timing, reasons, status, remaining work, reward, archive and preview | Browser | Limited rotations |
 | Historical self-challenge | Completed | P1 M | Four or more completed weeks | Pilot | Compare equal 2, 4 or 8 week periods and open source cards. A four-week match stamps the last active closing week | Unit and browser | Consistency only |
 | Weekly themed solo events | Completed | P1 M | Week boundaries | Pilot | Current, history, preview and capped cosmetic rewards | Unit replay and correction | Active-week archive only |
@@ -51,9 +51,9 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 | Private certificates, stickers and reactions | Completed | P1 M | Earned medals and weekly cards | Pilot | Private display, no claim of performance certification or outbound data | Browser incl. revisit | Private display only. Reactions last one visit |
 | Special themes, seasonal collectibles and custom challenges | In progress | P1 M | Event journal and profile | Pilot | Earn and equip cosmetics, choose comparison settings, preserve accessibility | Browser, seasonal stamp and period selector | Warm accent available. More themes and configurable objectives pending |
 | Exercise discovery, favourites, duration, volume and comparable records | Awaiting external authorization | P1 L | Minimal aggregates, reliable metadata | Hevy + owner | Correct variants, separate elapsed time from effort, exclude suspect logs, erase on correction | Schema inspection | No richer data stored |
-| Issuance and private verification | Awaiting external authorization | P1 L | Durable receipt and lifecycle | Hevy + owner | Unique code, issuer, recipient, date, status, revoke and erase | — | No issuance registry |
+| Issuance and private verification | Implemented locally, release gated | P1 L | Durable receipt and lifecycle | Hevy + owner | Unique code, issuer, recipient, date, status, revoke and erase | Owner isolation, replay, correction and revocation | Session-bound credentials only |
 | Public verification, optional QR and card exports | Awaiting external authorization | P2 XL | Registry and visibility | Shared + public approval | Minimal lookup, expiry, unpublish and revoke, issuance only | — | Disabled |
-| Local friends and high-five chains | Candidate | P1 M | Browser identity | Independent | Device-local requests, contacts, blocking, manual replies, groups of up to six invitees and rematches | Browser and unit | No central sync or Hevy data |
+| Local friends and high-five chains | Candidate | P1 M | Browser identity | Independent | Device-local requests, contacts, blocking, manual replies, groups of up to six invitees and rematches | Browser and unit | Manual exchange offline. Local D1 inbox and cooperative rounds in [network test](SOCIAL_LOCAL.md) |
 | Hevy-linked friends and private discovery | Awaiting external authorization | P2 L | Identity and privacy policy | Shared | Single-use invitation link or code, expiry, accept, decline, remove, block and hide profile | — | No shared graph |
 | Private duels and groups | Awaiting external authorization | P2 XL | Friends, scoring, moderation | Shared | Select objective, duration and participants, show rules, progress, time left, results, trophies, titles, history and rematch | — | No shared scores |
 | Cooperative teams | Awaiting external authorization | P2 L | Group membership | Shared | Private invitations, shared goal, capped contributions, collective celebration and awards, withdrawal | — | No aggregation |
@@ -75,6 +75,6 @@ Use the fictional example from the landing page. In Overview open XP history and
 
 ## Navigation and release contract
 
-Overview opens personality evidence and progression. Collection owns medals, personal displays and rewards. Missions owns weekly goals, past self, cards and events. Profile owns titles, settings, visibility and account controls. Hide unavailable actions. The separate [Friends view](FRIENDS.md) handles manual exchanges. After authorization add a connected social area with invitations, friends, private play and standings. Keep public credential lookup separate and opt-in.
+Home opens personality evidence and progression. Medals owns collectibles. Quests connects weekly objectives, past self, cards, events and team invitations. Friends has a private inbox and cooperative actions. Profile owns titles, settings, private verification and account controls. Hide unavailable actions. The separate [Friends view](FRIENDS.md) handles manual exchanges. After authorization add a connected social area with invitations, friends, private play and standings. Keep public credential lookup separate and opt-in.
 
 Every batch requires a dedicated branch, conventional commits, verified push, synthetic tests and responsive review. Keep personal data, tokens, private URLs and screenshots out of Git. Reconcile history before scoring, never double-pay, never reward weight or unbounded frequency. Social scoring starts with one credit per eligible day up to three per week, equal ties, no strength metric and no penalty to lifetime XP. Simulate before adoption. Confirm actual CPU per route, included quotas, deletion, reviewed migration, rollback and deployed revision before calling a release complete.

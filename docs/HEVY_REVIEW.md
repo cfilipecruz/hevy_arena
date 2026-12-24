@@ -44,3 +44,15 @@ Potential collaborations include Hevy Pro rewards, gym membership, supplement an
 ## Owner submission
 
 Open [Hevy Developer Apps](https://developers.hevy.com/apps), select Hevy Arena and choose Apply for review. Use the description above and include the five separate questions. Attach synthetic screenshots only. Supply the actual controller contact, published privacy URL and working reviewer instructions. If the form cannot accept scope questions, send those through the portal support channel. Record the written response per scope in the roadmap.
+
+## Optional relationship matching proposal
+
+The [public API guide](https://help.hevyapp.com/hc/en-us/articles/44834585028375-How-to-Access-and-Use-the-Hevy-API) excludes friends and followers. No existing social grant is assumed. The independent Arena inbox uses separate aliases and browser identities with no workout access.
+
+Would Hevy consider a narrowly scoped, optional mutual match service? We propose that Hevy compute mutual relationships only among people who have opted into Arena matching, and return short-lived pair-specific invitation handles. Neither participant's full contact list, follower count, email nor workout information would be disclosed. The match would only suggest an invitation. Each person must accept separately before the Arena relationship is created. Blocking and withdrawal would suppress future suggestions immediately. Disconnect would delete pending handles and their mappings. We would request separate written authorization and audience-specific consent for any subsequent shared challenge data.
+
+Please confirm whether you would support this model, the required review, withdrawal and deletion callbacks, permitted retention window, and rate limits. Until then, Arena will use its own opt-in invitations and will not attempt to infer relationships.
+
+## Optional partnership discussion
+
+Would Hevy be interested in sponsoring future cosmetic editions or optional partner benefits? We would first agree on eligibility, fulfillment, terms and privacy review. No participant data would go to commercial partners without separate permission. Nothing is promised or redeemable in the application.
