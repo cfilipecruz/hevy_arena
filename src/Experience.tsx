@@ -1,3 +1,4 @@
+import { Weeks } from './Weeks'
 import { Collection } from './Collection'
 import { journal } from './journal'
 import { useMemo, useRef, useState } from 'react'
@@ -94,11 +95,7 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
       onClick={()=>go(key)}>{t(key)}</button>)}</nav>
     {page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection book={book} pin={pin} wear={wear}/>
-    </section> : page==='missions' ? <section><h1 {...heading}>{t('weekly')}</h1><p>{reason}</p>
-      <div className="panels">{missions.map(m=><section key={m.id}>
-        <small>{t('days')} · {m.progress} / {m.target}</small><h2>{t(m.id)}</h2>
-        <progress aria-label={t(m.id)} value={m.progress} max={m.target}/>
-      </section>)}</div>
+    </section> : page==='missions' ? <section><h1 {...heading}>{t('weekly')}</h1><Weeks book={book}/>
     </section> : <>
       <section className="hero">
         <div className="art">{medal}</div>

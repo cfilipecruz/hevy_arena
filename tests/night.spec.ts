@@ -97,3 +97,19 @@ test('replays preserve historical credits, rank and the medal shelf',async ({pag
     await page.getByRole('button',{name:en.home}).click()
   }
 })
+
+test('weekly archive, matching periods, card credit and optional title',async ({page})=>{
+  await page.goto('/?demo')
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).first().click()
+  await page.getByText(en.skip,{exact:false}).first().click()
+  await click(en.missions)
+  await click(en.versus)
+  await expect(page.getByText(en.matched)).toBeVisible()
+  await click(en.weeklyCard)
+  await expect(page.locator('.paper')).toContainText('125 XP')
+  await expect(page.locator('.paper')).toContainText(en.echoWon)
+  await click(en.past)
+  await expect(page.getByRole('progressbar')).toHaveCount(3)
+  await click(en.ahead)
+  await expect(page.getByText(en.futureNote)).toBeVisible()
+})
