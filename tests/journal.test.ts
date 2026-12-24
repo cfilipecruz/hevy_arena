@@ -1,3 +1,4 @@
+import {comparison} from '../src/Weeks'
 import {eventFor} from '../src/Events'
 import {ledger} from '../src/Ledger'
 import {test, expect} from 'vitest'
@@ -58,4 +59,14 @@ test('surprises distinguish a short break, a long return and a return that stick
   expect(ids([0,14,21])).toContain('nap')
   expect(ids([0,175])).not.toContain('ticket')
   expect(ids([0,182])).toContain('ticket')
+})
+test('personal comparisons exclude the open week, prevent overlap and respect missing evidence',()=>{
+  const book=journal(sample(0))
+  expect(comparison(book,4,4)).toMatchObject({matched:true,before:4,after:4})
+  expect(comparison(book,4,4,book.current+7).matched).toBe(false)
+  expect(comparison(book,8,2).ready).toBe(false)
+  expect(comparison(book,8,2).former).toBe(book.current-112)
+  expect(comparison(journal(sample(5)),2,2).ready).toBe(false)
+  book.history.delete(book.current-7)
+  expect(comparison(book,2,2)).toMatchObject({matched:false,before:2,after:1})
 })

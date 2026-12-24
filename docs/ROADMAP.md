@@ -18,6 +18,10 @@ The four-year sample has one eligible day per week. The long haul requires 156 a
 
 Reserve a shared secret for two consenting challengers completing their own sustainable weekly goals during the same challenge. Keep it outside the individual catalog until written authorization, opt-in and withdrawal handling are available.
 
+## Past self
+
+Compare the last completed block against the previous block or one starting 13, 26 or 52 weeks earlier. Count each week once, even if it includes multiple visits. An empty earlier block cannot count as a win. The comparison shows the identity at each block’s last active day, XP and new pins. Choose a marked week to visit its card. The In sync seal always compares four closed weeks with the four directly before them, independently of the selected view. It requires activity in the closing week and gives no extra XP.
+
 ## Inventory
 
 P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3 = long term. S = contained component, M = multi-view or data rule, L = lifecycle across systems, XL = new service or trust boundary. Tests listed are evidence already obtained. A dash means untested. Pilot means developer-only read-workout access with disclosure. Shared means written Hevy authorization and separate participant opt-in. See [technical findings](INVENTORY.md) for API limits.
@@ -32,7 +36,7 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 | Progression ledger | Completed | P1 M | Weekly journal | Pilot | Audit day, points, cumulative XP, level and rank changes | Unit, replay | Limited to eligible starts |
 | Bronze, silver, gold, legendary purple and secret medals and animated unlocks | Completed | P0 M | Dated rules | Pilot | 34 rules including 10 secrets, locked states, details, filter, pin and replay | Unit and browser | Exercise rules excluded |
 | Weekly missions | Completed | P0 M | Prior four weeks | Pilot | Show timing, reasons, status, remaining work, reward, archive and preview | Browser | Limited rotations |
-| Historical self-challenge | Completed | P1 M | Eight full weeks | Pilot | Compare equal four-week periods and open source cards | Browser | Consistency only |
+| Historical self-challenge | Completed | P1 M | Four or more completed weeks | Pilot | Compare equal 2, 4 or 8 week periods and open source cards. A four-week match stamps the last active closing week | Unit and browser | Consistency only |
 | Weekly themed solo events | Completed | P1 M | Week boundaries | Pilot | Current, history, preview and capped cosmetic rewards | Unit replay and correction | Active-week archive only |
 | Weekly cards | Completed | P1 M | Journal | Pilot | Browse active weeks, XP, identities and earned medals | Browser | No export |
 | Lifetime milestones and private profile | Completed | P1 M | Local calendar | Pilot | First day, anniversary, monthly attendance, selected title and medal | Unit and browser | Selection lasts one visit |

@@ -24,9 +24,21 @@ function echo(book:Journal,start:number) {
   return {prior,hit:days.find(day=>prior.includes(day-7))}
 }
 
+export function comparison(book:Journal,span:2|4|8,back:number,end=book.current) {
+  const recent=end-7*span
+  const former=recent-7*Math.max(span,back)
+  const period=(from:number)=>Array.from({length:span},(_,i)=>book.history.get(from+i*7))
+  const earlier=period(former),latest=period(recent)
+  const before=earlier.filter(Boolean).length,after=latest.filter(Boolean).length
+  const ready=end<=book.current && book.first!==undefined && monday(book.first)<=former && before>0
+  return {former,recent,earlier,latest,before,after,ready,matched:ready&&after>=before}
+}
+
 export function Weeks({book,reactions,react}:{book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
   const {t,i18n}=useTranslation()
   const [mode,set]=useState('nowWeek')
+  const [span,resize]=useState<2|4|8>(4)
+  const [linked,link]=useState(false)
   const [back,look]=useState(4)
   const [selected,open]=useState<number>()
   const weeks=[...book.history.values()].reverse()
@@ -40,35 +52,53 @@ export function Weeks({book,reactions,react}:{book:Journal,reactions:Record<numb
   const extra=echo(book,start)
   const previous=current?entries[entries.indexOf(current)+1]:undefined
   const goals=[1,2,3]
-  const recent=book.current-28
-  const former=recent-7*back
-  const stats=(from:number)=>weeks.filter(w=>w.start>=from&&w.start<from+28)
-  const a=stats(former),b=stats(recent)
-  const challengeReady=book.first!==undefined && monday(book.first)<=former && a.length>0
-  const block=(from:number,items:Week[])=><section>
-    <small>{range(from,28)}</small><h2>{items.length} / 4 · {t('active')}</h2>
-    <progress aria-label={range(from,28)} value={items.length} max={4}/>
-    <p>{items.reduce((s,w)=>s+w.days.length,0)} · {t('days')}</p>
-    {items.map(w=><button className="link" key={w.start} onClick={()=>{open(w.start);set('weeklyCard')}}>{date(w.start)} ↗</button>)}
-  </section>
+  const duel=comparison(book,span,back)
+  const seal=current && comparison(book,4,4,current.start+7).matched
+  const block=(from:number,items:(Week|undefined)[],label:string)=>{
+    const active=items.filter((w):w is Week=>!!w)
+    return <article>
+      <small>{t(label)}</small><h3>{range(from,7*span)}</h3>
+      <b>{active.length} / {span} · {t('active')}</b>
+      <div className="punches">{items.map((w,i)=>w?
+        <button key={i} aria-label={range(w.start)} title={range(w.start)} onClick={()=>{open(w.start);link(true);set('weeklyCard')}}>✓ {i+1}</button>:
+        <span key={i} aria-label={t('restWeek')+' '+range(from+i*7)} title={t('restWeek')}>– {i+1}</span>)}</div>
+      <p>{active.reduce((sum,w)=>sum+w.xp,0)} XP · {t('recordCount',{count:active.reduce((sum,w)=>sum+w.awards.length,0)})}</p>
+      {active.length>0&&<b>{t('identity')} · {t(active.at(-1)!.identity)}</b>}
+    </article>
+  }
   return <>
     <div className="pills">{['nowWeek','past','ahead','versus','weeklyCard','events'].map(id=>
-      <button key={id} aria-pressed={id===mode} onClick={()=>{set(id);open(undefined)}}>{t(id)}</button>)}</div>
+      <button key={id} aria-pressed={id===mode} onClick={()=>{set(id);link(false);open(undefined)}}>{t(id)}</button>)}</div>
     {(mode==='past'||mode==='weeklyCard') && !!entries.length && <label>{t('history')}
       <select value={current?.start} onChange={e=>open(Number(e.target.value))}>
         {entries.map(w=><option key={w.start} value={w.start}>{range(w.start)}</option>)}
       </select>
     </label>}
     {mode==='events'?<Events book={book}/>:mode==='versus'?<>
-      <p>{t('compare')}</p>
-      <label>{t('oldBlock')}<select value={back} onChange={e=>look(+e.target.value)}>
-        {[4,13,26,52].map(n=><option key={n} value={n}>{t('weeksAgo',{count:n})}</option>)}
-      </select></label>
-      {challengeReady?<><h2>{t(a.length===b.length?'matched':b.length>a.length?'beat':'different')}</h2>
-        <div className="panels">{block(former,a)}{block(recent,b)}</div></>:<p>{t('sparse')}</p>}
+      <div className="duelIntro">
+        <div><small>{t('versus')}</small>
+          <h2 aria-live="polite">{t(!duel.ready?'beginCompare':duel.after===duel.before?'matched':duel.matched?'beat':'different')}</h2>
+          <p>{t(duel.ready?'compare':'sparse')}</p>
+        </div><Medal motif={duel.matched?'bolt':'bag'} tier={1}/>
+      </div>
+      <div className="duelTools">
+        <label>{t('spanLabel')}<select value={span} onChange={e=>{
+          const next=Number(e.target.value) as 2|4|8
+          resize(next)
+          if(back===span||back<next)look(next)
+        }}>{[2,4,8].map(n=><option key={n} value={n}>{t('weeksAgo',{count:n})}</option>)}</select></label>
+        <label>{t('oldBlock')}<select value={back} onChange={e=>look(+e.target.value)}>
+          {[span,13,26,52].map(n=><option key={n} value={n}>{t('weeksAgo',{count:n})}</option>)}
+        </select></label>
+      </div>
+      {duel.ready?<><div className="duel" key={span+'-'+back}>
+        {block(duel.former,duel.earlier,'thenLabel')}{block(duel.recent,duel.latest,'recentBlock')}
+      </div><p>{t('openWeek')} {t('sealHint')}</p></>:<button onClick={()=>set('nowWeek')}>{t('goalAction')} →</button>}
     </>:mode==='weeklyCard'?current?<article key={current.start} className="paper">
+      {linked&&<div><button onClick={()=>{link(false);set('versus')}}>← {t('backCompare')}</button></div>}
       <small>ARENA / {range(current.start)}</small>
       <h2>{t(current.days.length===1?'single':current.days.length===2?'doubleWeek':'fullWeek')}</h2>
+      {seal&&<details className="syncSeal"><summary>✦ {t('matchSeal')}</summary><p>{t('matchDetail')}</p></details>}
       {echo(book,current.start).hit!==undefined && <b>★ {t('echoWon')}</b>}
       {eventFor(book,current.start).hits!==undefined&&<div><Sticker event={eventFor(book,current.start)}/></div>}
       <div className="ribbon">{Array.from({length:7},(_,i)=><span key={i} className={current.days.includes(current.start+i)?'ink':''}>
