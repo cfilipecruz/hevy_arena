@@ -62,14 +62,15 @@ export function score(eligible: {day:string, hour:number}[], today:string) {
   while (xp >= threshold(level + 1)) level++
   const facts = { days: days.size, weeks: weeks.size, returns }
   const recent = sorted.slice(-12)
-  const best = patterns.map(([id, test]) => ({
+  const evidence = patterns.map(([id, test]) => ({
     id, matches: recent.filter(d => test(days.get(d)!, d)).length,
-  })).sort((a,b) => b.matches - a.matches)[0]!
+  }))
+  const best = [...evidence].sort((a,b) => b.matches - a.matches)[0]!
   const personality = recent.length < 4 ? 'forming' :
     best.matches * 3 >= recent.length * 2 ? best.id : 'freestyle'
   const thisWeek = weeks.get(week(now)) ?? 0
   return {
-    ...facts, sessions, xp, level, floor: threshold(level), next: threshold(level+1),
+    ...facts, evidence, credits:scores.map((value,i)=>({value,count:[...weeks.values()].filter(days=>days>i).length})), sessions, xp, level, floor: threshold(level), next: threshold(level+1),
     rank: ranks[Number(level >= 4) + Number(level >= 8) + Number(level >= 13)]!,
     personality, sample: recent.length, matches: personality === best.id ? best.matches : 0,
     achievements: milestones.filter(([,key,target]) => facts[key] >= target).map(([id]) => id),

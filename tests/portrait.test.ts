@@ -19,3 +19,15 @@ test('ignore future starts even within the same day, group days in device time',
   expect(portrait(history,now)).toMatchObject({personality:'forming',days:3})
   expect(portrait([...history,at(4,10)],now)).toMatchObject({personality:'dawn',matches:3,days:4})
 })
+
+test('recent history changes identity and deletion restores the prior result',()=>{
+  const now=new Date(2026,1,1)
+  const days=Array.from({length:24},(_,i)=>new Date(2026,0,i+1,i<12?8:19).getTime())
+  const first=portrait(days.slice(0,12),now)
+  expect(first.personality).toBe('dawn')
+  expect(portrait(days.slice(0,17),now).personality).toBe('freestyle')
+  expect(portrait(days.slice(0,20),now).personality).toBe('night')
+  const last=portrait(days,now)
+  expect(last.xp).toBe(last.credits.reduce((sum,c)=>sum+c.value*c.count,0))
+  expect(portrait(days.reverse().slice(12),now)).toEqual(first)
+})

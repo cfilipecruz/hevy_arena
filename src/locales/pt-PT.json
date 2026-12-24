@@ -101,5 +101,15 @@
   "yearInfo": "Treina em 52 semanas diferentes.",
   "century": "Centena",
   "centuryInfo": "Completa 100 dias de treino.",
-  "pending": "O teu perfil precisa de um histórico completo e verificado."
+  "pending": "O teu perfil precisa de um histórico completo e verificado.",
+  "rolling": "Analisamos os últimos {{size}} dias de treino. São necessárias {{threshold}} correspondências. Ganha o padrão mais frequente. Em caso de empate, damos prioridade à manhã, depois à noite e ao fim de semana. Sem padrão suficiente, tens Estilo livre.",
+  "dawnRule": "Antes das 9h",
+  "nightRule": "A partir das 18h",
+  "weekendRule": "Sábado ou domingo",
+  "allocation": "A semana começa à segunda-feira. Só os primeiros três dias de treino dão XP. Repetir a revelação não altera os pontos.",
+  "creditDay": "Dia {{day}}",
+  "breakdown": "De onde vêm os meus XP",
+  "localNote": "Sessão privada · Podes repetir aqui. Fechar ou atualizar a página termina o teste.",
+  "finish": "Terminar teste privado",
+  "over": "O teste privado terminou."
 }

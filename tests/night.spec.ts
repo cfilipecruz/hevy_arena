@@ -73,3 +73,22 @@ test('verified session uses local days, skips repeats and never persists history
   await expect(page.getByRole('button',{name:en.again})).toBeVisible()
   expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain(String(portrait[0]))
 })
+
+test('replays preserve historical credits, rank and the medal shelf',async ({page})=>{
+  await page.goto('/?demo')
+  await page.getByRole('button',{name:en.skip}).click()
+  const panels = page.locator('.panels')
+  const baseline = await panels.textContent()
+  const replay = page.getByRole('button',{name:en.again})
+  for (let i=0;i<3;i++) {
+    await replay.click()
+    await page.getByRole('button',{name:en.discover}).click()
+    await expect(page.locator('.record b')).toHaveText(['24','12','5'])
+    await page.getByRole('button',{name:en.enter}).click()
+    await expect(replay).toBeVisible()
+    expect(await panels.textContent()).toEqual(baseline)
+    await page.getByRole('button',{name:en.collection,exact:true}).click()
+    await expect(page.locator('.shelf button')).toHaveCount(5)
+    await page.getByRole('button',{name:en.home}).click()
+  }
+})

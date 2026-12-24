@@ -67,3 +67,5 @@ main > section:not(.hero) { margin-top: 16px }
   .record div { flex-basis: 62px }
   .record b { font-size: 1.25rem }
 }
+.audit { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; border-top: 1px solid var(--edge); padding: 8px 0 }
+.audit b, .copy .audit b { color: var(--lime); font-size: 1rem; letter-spacing: 0 }

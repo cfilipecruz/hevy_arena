@@ -16,11 +16,11 @@ export function Experience({result,expiry}:{result?:Result,expiry?:number}) {
     <div className="strip"><small>{result?t('personal'):t('example')+' / '+(index<4?t('week'):t('starting'))}</small>
       {!result && <button className="link" onClick={()=>setIndex((index+1)%examples.length)}>{t('switchProfile')} ↻</button>}
     </div>
-    <Journey key={index} data={result ?? sample(index)} expiry={expiry}/>
+    <Journey key={index} personal={!!result} data={result ?? sample(index)} expiry={expiry}/>
   </>
 }
 
-function Journey({data,expiry}:{data:Result,expiry?:number}) {
+function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boolean}) {
   const { t, i18n } = useTranslation()
   const {personality:id, sample:size, matches, achievements, days, weeks, missions} = data
   const ready = size>=4
@@ -43,6 +43,14 @@ function Journey({data,expiry}:{data:Result,expiry?:number}) {
   const title = ready?t(id):t(days?'forming':'empty')
   const next = t('remaining',{count:4-size})
   const fact = t(id+'Evidence',{matches,size})
+  const evidence = <details>
+    <summary>{t('proof')}</summary>
+    <p>{t('rolling',{size,threshold:Math.ceil(size*2/3)})}</p>
+    {data.evidence.map(pattern=><div key={pattern.id} className="audit">
+      <span>{t(pattern.id+'Rule')}</span><b>{pattern.matches} / {size}</b>
+    </div>)}
+    <p>{t('eligible')}</p>
+  </details>
   const heading = {ref:focus,tabIndex:-1}
   const summary = <div className="record">
     <div><b>{n(days)}</b><small>{t('days')}</small></div>
@@ -96,7 +104,7 @@ function Journey({data,expiry}:{data:Result,expiry?:number}) {
       <section className="hero">
         <div className="art">{medal}</div>
         <div className="copy">{identity}
-          <details><summary>{t('proof')}</summary><p>{t('explain')}</p><p>{t('eligible')}</p></details>
+          {ready && evidence}
           {ready && <button className="link" onClick={()=>go('intro')}>{t('again')} ↻</button>}
         </div>
       </section>
@@ -105,6 +113,12 @@ function Journey({data,expiry}:{data:Result,expiry?:number}) {
           <div className="strip"><b>{t('current',{level:data.level})} · {t(data.rank)}</b><span>{n(data.xp)} XP</span></div>
           <progress aria-label={t('rank')} value={data.xp-data.floor} max={data.next-data.floor}/>
           <p>{t('until',{xp:n(data.next-data.xp),level:data.level+1})}</p>
+          <details><summary>{t('breakdown')}</summary>
+            <p>{t('allocation')}</p>
+            {data.credits.map(({value,count},i)=><div className="audit" key={value}>
+              <span>{t('creditDay',{day:i+1})} · {n(count)} × {value}</span><b>{n(count*value)} XP</b>
+            </div>)}
+          </details>
         </section>
         <section className="reward"><small>{t('collection')}</small>
           <p>{t('saved',{count:medals.length})}</p>
@@ -116,7 +130,7 @@ function Journey({data,expiry}:{data:Result,expiry?:number}) {
       </div>
     </>}
     <dialog ref={dialog} aria-labelledby="award">
-      <small>ARENA / {t(expiry?'personal':'example')}</small>
+      <small>ARENA / {t(personal?'personal':'example')}</small>
       <Medal motif={selected} legend={t(selected)}/>
       <h2 id="award">{t(selected)}</h2><p>{t(selected+'Info')}</p>
       <button onClick={()=>dialog.current?.close()}>{t('close')}</button>

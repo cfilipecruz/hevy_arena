@@ -1,12 +1,13 @@
 import { Connection } from './Connection'
 import { createRoot } from 'react-dom/client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import i18n from 'i18next'
 import { initReactI18next, useTranslation } from 'react-i18next'
 import en from './locales/en.json'
 import pt from './locales/pt-PT.json'
 import './night.css'
 import { Mark, Medal } from './Medal'
+import { portrait } from './portrait'
 import { Experience } from './Experience'
 
 const fragment = location.hash.slice(1)
@@ -30,6 +31,29 @@ await i18n.use(initReactI18next).init({
 })
 
 const demo = !fragment && new URLSearchParams(location.search).has('demo')
+// Compiled only for the one-shot loopback runner. Never an OAuth session.
+function PrivateReview() {
+  const { t } = useTranslation()
+  const [snapshot, setSnapshot] = useState<ReturnType<typeof portrait> | null>()
+  useEffect(()=>{
+    const controller = new AbortController()
+    const finish = () => { controller.abort(); setSnapshot(null) }
+    const timer = window.setTimeout(finish, 86400000)
+    window.addEventListener('pagehide', finish)
+    void fetch('/snapshot', {method:'POST', headers:{'X-Review':fragment}, signal:controller.signal})
+      .then(async r=>{
+        if (!r.ok) throw new Error()
+        const times:number[] = await r.json()
+        if (!controller.signal.aborted) setSnapshot(portrait(times))
+      }).catch(finish)
+    return ()=>{ controller.abort(); clearTimeout(timer); window.removeEventListener('pagehide',finish) }
+  },[])
+  if (!snapshot) return <p role="status">{snapshot===null?t('over'):t('waiting')}</p>
+  return <><Experience result={snapshot}/>
+    <footer><span>{t('localNote')}</span><button className="link" onClick={()=>setSnapshot(null)}>{t('finish')}</button></footer>
+  </>
+}
+
 function Status() {
   const { t, i18n } = useTranslation()
   const [busy, setBusy] = useState(false)
@@ -72,7 +96,7 @@ function Status() {
       </label>
     </header>
     <main>
-      {demo ? <Experience/> : <>
+      {import.meta.env.MODE === 'private-review' ? <PrivateReview/> : demo ? <Experience/> : <>
       {ticket || location.protocol === 'file:' ? landing :
         <Connection returning={fragment === 'connected'} landing={landing}/>}
       {ticket && !failed && <section>
@@ -89,7 +113,7 @@ function Status() {
       {(diagnostic || fragment === 'failed') && <p>{t('revoke')}</p>}
       </>}
     </main>
-    <footer>{demo ? <><span>{t('sampleNote')}</span><a href="?">{t('exit')}</a></> : t('status')}</footer>
+    {import.meta.env.MODE !== 'private-review' && <footer>{demo ? <><span>{t('sampleNote')}</span><a href="?">{t('exit')}</a></> : t('status')}</footer>}
     </>
   )
 }

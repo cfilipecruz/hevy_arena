@@ -101,5 +101,15 @@
   "yearInfo": "Train in 52 different weeks.",
   "century": "Century",
   "centuryInfo": "Reach 100 training days.",
-  "pending": "Your portrait needs a complete, verified history."
+  "pending": "Your portrait needs a complete, verified history.",
+  "rolling": "We check the last {{size}} training days. A pattern needs {{threshold}} matches. The strongest wins. Ties favor mornings, then evenings, then weekends. Otherwise you get Freestyle.",
+  "dawnRule": "Before 9 AM",
+  "nightRule": "6 PM onwards",
+  "weekendRule": "Saturday or Sunday",
+  "allocation": "Each week starts on Monday. Only the first three training days earn XP. Replaying changes nothing.",
+  "creditDay": "Day {{day}}",
+  "breakdown": "Where my XP came from",
+  "localNote": "Private snapshot · Replay here before closing. Closing or refreshing ends this test.",
+  "finish": "End private test",
+  "over": "Private test ended."
 }
