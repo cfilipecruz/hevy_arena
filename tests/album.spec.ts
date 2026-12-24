@@ -13,7 +13,7 @@ test('one evolving card turns continuously in place with independent stages',asy
   const card=page.locator('.scene').filter({has:page.locator('.showBack b',{hasText:en.stampBook})})
   await expect(card).toHaveCount(1)
   await card.evaluate(el=>el.scrollIntoView({block:'center'}))
-  const grid=()=>page.locator('.scene').evaluateAll(nodes=>nodes.map(el=>[el.offsetTop,el.offsetWidth,el.offsetHeight]))
+  const grid=()=>page.locator('.scene').evaluateAll(nodes=>nodes.filter((el):el is HTMLElement=>el instanceof HTMLElement).map(el=>[el.offsetTop,el.offsetWidth,el.offsetHeight]))
   const before=await grid()
   const stages=card.locator('.obverse .stepsIn button')
   await expect(stages.first()).toHaveAttribute('aria-current','step')
@@ -24,6 +24,7 @@ test('one evolving card turns continuously in place with independent stages',asy
   await expect(card.locator('.rotor')).not.toHaveClass(/flipped/)
   await expect(card.getByRole('group',{name:en.stages})).toHaveCount(1)
   await card.locator('.showBack').evaluate(node=>{
+    if(!(node instanceof HTMLButtonElement))throw Error('Missing button')
     node.click()
     node.closest('.rotor')!.getAnimations()[0]?.pause()
   })
