@@ -1,3 +1,5 @@
+import './night.css'
+import { preferences } from './Profile'
 import { Connection } from './Connection'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
@@ -5,11 +7,11 @@ import i18n from 'i18next'
 import { initReactI18next, useTranslation } from 'react-i18next'
 import en from './locales/en.json'
 import pt from './locales/pt-PT.json'
-import './night.css'
 import { Mark, Medal } from './Medal'
 import { portrait } from './portrait'
 import { Experience } from './Experience'
 
+preferences()
 const fragment = location.hash.slice(1)
 const diagnostic = /^failed-(code|internal|(?:token|workouts)-(?:[1-5]\d\d|format|network|client|grant))$/.exec(fragment)?.[1]
 if (fragment) history.replaceState(null, '', location.pathname)

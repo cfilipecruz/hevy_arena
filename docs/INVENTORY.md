@@ -37,3 +37,20 @@ An authorized connector pass reached the last page, checked unique IDs and reche
 2. Build from the existing start-time evidence. Keep one XP ledger, derive weekly records in the browser, and never award bonus points for replay. Use SVG with shared gradients and distinct silhouettes to avoid external assets.
 3. Validate corrections, gaps, duplicate days, translated layouts, keyboard use and motion. The prior P99 of 17.833 ms was measured on the existing Worker. Keep new computation off it. No public activation or migration until candidate CPU, consent, deletion, Hevy review and release checks pass.
 4. Only after data review, extend to exercise preferences, matched personal records and private credentials. Weekly event variety can use the mission rotation. Keep the individual experience independent of sharing.
+
+## Candidate delivery
+
+| Location | Available for evaluation | Remaining |
+|---|---|---|
+| Overview → How it works | Recent start counts, identity explanation, strongest attendance times, prior sustained identities, alternatives | Pilot feedback on threshold and humor. One-day identities are excluded from the history, current classification always reflects the latest window |
+| Overview → Where my XP came from | Weekly credit ledger and next rank | Last rank is finite. Levels continue |
+| Collection | 26 dated rules across six groups, three metal finishes, locked and secret states, sort, filter, detail and showcase | Launch art review. Exercise and load awards remain gated. Exact dates are recalculated after edits. Local clock hour means the earliest eligible start on each day |
+| Missions | Three weekly XP slots, pace feedback, archive, preview, optional matching-weekday objective, past-self comparisons and private weekly cards | All histories are derived, including before connection. No claim writes. Additional exercise comparisons, event rotation and approved export remain outstanding |
+| Profile | Private showcase, wearable titles, monthly attendance, settings for accents and reduced motion. Language in header, live erasure controls at account section | Pin and title selections last for the current visit. No public visibility or stored showcase preference |
+| Release | Synthetic checks and offline evaluation | Live parity, CPU, accessibility audit, privacy, credentials and competition submission remain open |
+
+The calendar uses normalized local day numbers. One pass over those days reconstructs first-earned dates and weekly rollups. A change to an older workout can shift any later award, so the browser rebuilds the journal on a changed snapshot and reuses it during navigation. Identical session polls reuse the portrait. The Worker has no new statistics jobs. Weekly credit amounts are already included in the existing progression formula. Earning a medal, viewing history or selecting a past challenge never adds a second credit.
+
+### Competition review route
+
+Use a synthetic profile. Reveal the identity, open How it works, review the XP breakdown, select a collectible and pin it. Compare completed periods under Missions → Past self, follow a week into its card, then open Profile → Rank rewards. Repeat with an empty profile and reduced motion. Record reviewer feedback and confirm that no page suggests external compensation, athletic certification or public standings. Keep private records out of screenshots.

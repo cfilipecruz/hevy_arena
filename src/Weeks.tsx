@@ -4,6 +4,10 @@ import { formatted, monday, type Journal, type Week } from './journal'
 import { Medal } from './Medal'
 import './weeks.css'
 
+export function missionKey(start:number,goal:number) {
+  return (Math.abs(Math.floor(start/7))%2?'g':'h')+goal
+}
+
 export function plan(book:Journal,start:number) {
   const prior=[1,2,3,4].map(i=>book.history.get(start-7*i)?.days.length??0)
   const days=prior.reduce((a,b)=>a+b,0)
@@ -33,6 +37,7 @@ export function Weeks({book}:{book:Journal}){
   const start=mode==='ahead'?book.current+7:mode==='past'?current?.start??book.current:book.current
   const basis=plan(book,start)
   const extra=echo(book,start)
+  const previous=current?entries[entries.indexOf(current)+1]:undefined
   const goals=[1,2,3]
   const recent=book.current-28
   const former=recent-7*back
@@ -65,11 +70,11 @@ export function Weeks({book}:{book:Journal}){
       <h2>{t(current.days.length===1?'single':current.days.length===2?'doubleWeek':'fullWeek')}</h2>
       {echo(book,current.start).hit!==undefined && <b>★ {t('echoWon')}</b>}
       <div className="ribbon">{Array.from({length:7},(_,i)=><span key={i} className={current.days.includes(current.start+i)?'ink':''}>
-        {new Intl.DateTimeFormat(i18n.language,{timeZone:'UTC',weekday:'short'}).format((current.start+i)*86400000)}</span>)}</div>
+        {current.days.includes(current.start+i)?'✓ ':''}{new Intl.DateTimeFormat(i18n.language,{timeZone:'UTC',weekday:'short'}).format((current.start+i)*86400000)}</span>)}</div>
       <div className="strip"><b>+{current.xp} XP</b><b>{t('days')} · {current.days.length}</b><b>{t('missionCount')} · {Math.min(current.days.length,3)}</b></div>
       <p>{t('identity')} · {t(current.identity)} </p>
-      {entries[entries.indexOf(current)+1] && entries[entries.indexOf(current)+1]!.identity!==current.identity &&
-        <p>{t('before')} · {t(entries[entries.indexOf(current)+1]!.identity)}</p>}
+      {previous && previous.identity!==current.identity &&
+        <p>{t('before')} · {t(previous.identity)}</p>}
       <p>{t(current.start===book.current?'through':'weekTotal')} · {current.total.toLocaleString(i18n.language)} XP</p>
       {current.awards.map(award=><div key={award.id} className="mini"><Medal motif={award.motif} tier={award.tier}/><b>{t(award.motif)}</b></div>)}
     </article>:<p>{t('noArchive')}</p>:mode==='past'&&!current?<p>{t('noPast')}</p>:<>
@@ -78,10 +83,11 @@ export function Weeks({book}:{book:Journal}){
       <p>{basis.weeks?t('basis',basis):t('begin')}</p>
       <div className="panels" key={start}>{goals.map(goal=>{
         const complete=basis.count>=goal
-        const title=t((Math.abs(Math.floor(start/7))%2?'g':'h')+goal)
+        const title=t(missionKey(start,goal))
         return <section className={complete?'cleared':''} key={goal}>
           <small>{complete?'✓ ':''}{t(complete?'done':mode==='past'?'ended':mode==='ahead'?'ahead':'ongoing')} · +{[100,25,10][goal-1]} XP</small>
           <h2>{title}</h2><p>{t('targetDays',{goal})}</p>
+          <small>{Math.min(goal,basis.count)} / {goal}</small>
           <progress aria-label={title} value={Math.min(goal,basis.count)} max={goal}/>
           <b>{t('left')} · {Math.max(0,goal-basis.count)}</b>
           <details><summary>{t('proof')}</summary>

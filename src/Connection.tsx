@@ -1,6 +1,6 @@
 import { Experience } from './Experience'
 import { portrait } from './portrait'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const base = '/api/auth/hevy/'
@@ -9,6 +9,9 @@ type Session = { portrait?: number[] | null; connected: boolean; total: number; 
 export function Connection({ returning, landing }: { returning: boolean, landing: React.ReactNode }) {
   const { t, i18n } = useTranslation()
   const [session, setSession] = useState<Session>()
+  const [checked,stamp]=useState(0)
+  const today=new Date().toDateString()
+  const snapshot=useMemo(()=>session?.portrait?portrait(session.portrait):undefined,[session?.portrait,today])
   const [problem, setProblem] = useState(false)
   const [erased, setErased] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -25,7 +28,13 @@ export function Connection({ returning, landing }: { returning: boolean, landing
         if (!response.ok) throw new Error()
         const info: Session = await response.json()
         if (signal.aborted) return
-        setSession(info)
+        stamp(Date.now())
+        setSession(previous=>{
+          if (!previous?.portrait || !info.portrait || previous.expires!==info.expires) return info
+          const same=previous.portrait.length===info.portrait.length &&
+            previous.portrait.every((time,i)=>time===info.portrait?.[i])
+          return same ? {...info,portrait:previous.portrait} : info
+        })
         if (!info.connected) return
         if (!info.page && !info.reconcile_due) {
           timer = window.setTimeout(update, 60000)
@@ -62,12 +71,14 @@ export function Connection({ returning, landing }: { returning: boolean, landing
   if (!returning && !session?.connected && !problem) return <>{landing}</>
   return <>
     {session?.connected && !session.page && !session.reconcile_due && !problem && !deleting &&
-      (Array.isArray(session.portrait) ? <Experience key={session.expires} expiry={session.expires} result={portrait(session.portrait)}/> :
+      (snapshot ? <Experience key={session.expires} expiry={session.expires} result={snapshot}/> :
         <p>{t('pending')}</p>)}
-    <section>
+    <section id="account" tabIndex={-1}>
+    {returning && !session && !problem && <p>{t('sessionLoading')}</p>}
     {session?.connected && <>
       <h2>{t('connected')}</h2>
       <p role="status">{t(session.page || session.reconcile_due ? 'syncing' : 'complete')} {new Intl.NumberFormat(i18n.language).format(session.total)}</p>
+      <p>{t('checked')} · {new Date(checked).toLocaleTimeString(i18n.language)}</p>
       <p>{t('expiry')} {new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(session.expires * 1000)}</p>
     </>}
     {problem && <>

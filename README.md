@@ -2,7 +2,9 @@
 
 Hevy records your workouts. Arena discovers what kind of gym person you've become.
 
-Independent companion for Hevy. The public page is a temporary bilingual status screen. The visual identity is pending approval.
+Independent companion for Hevy. Night Press is the approved direction. Production remains the sync pilot. This candidate includes the private individual experience in English and European Portuguese. See [inventory and rollout](docs/INVENTORY.md) and [local review](docs/PRIVATE_REVIEW.md).
+
+Using project Node 24, run `npm run check` then `npm run test:e2e`. Open the local build with `npx wrangler dev --local` and visit `/?demo` for six fictional histories. Never use a real invitation for a demo. Production requires separate approval and migration 0005 before switching code.
 
 ## Private 24-hour test
 
@@ -10,7 +12,7 @@ The registered app grants read-workout, read-exercise and read-profile. The inte
 
 With project Node and authenticated Wrangler, run `node scripts/invite.mjs --smoke` for a synthetic production denial and replay check. Run `node scripts/invite.mjs` to create a private one-use Windows shortcut in .tools. Both commands write invitation digests to remote D1 and clear expired digests. Never share the shortcut. It expires in one hour. The invitation is exchanged for a ten-minute browser-bound state. Result fragments are informational. Only an opaque HttpOnly cookie checked against D1 opens a session.
 
-- Store ARENA_TOKEN_KEY as a separate Worker secret containing 32 random bytes encoded in base64. AES-GCM binds each token pair to its session digest. Never replace this key while sessions exist. Store digests of account and workout IDs and workout start times. Pending webhook IDs are temporarily encrypted. No notes, exercises or raw responses are retained.
+- Store ARENA_TOKEN_KEY as a separate Worker secret containing 32 random bytes encoded in base64. AES-GCM binds each token pair to its session digest. Never replace this key while sessions exist. Store digests of account and workout IDs and workout start times. The local candidate also records a nullable qualifying-set flag. Pending webhook IDs are temporarily encrypted. No notes, exercises or raw responses are retained.
 - Browser requests advance the initial history by five records per page. D1 batches update the cursor and deduplicate activity together. A ten-minute cron resumes incomplete history and refreshes expiring grants for up to two sessions per run. Once the history pass finishes, the browser or scheduled job checks for changes. A failed or ambiguous refresh ends the connection to avoid reusing a spent token. Retry via a new invitation.
 - Disconnect in Arena first to erase the connection and associated rows in one cascading delete. Also remove the authorization in Hevy under Settings → Apps and AI plugins. Remote revocation is detected on rejected access or refresh. Scheduled cleanup purges expired connections after 24 hours at its next successful run. After restoring backups, reapply deletions before enabling access.
 - Live developer testing confirmed workout access, history sync, creation, deletion reconciliation and automatic token renewal. See [integration review preparation](docs/HEVY_REVIEW.md) for the remaining checks.

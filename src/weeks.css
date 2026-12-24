@@ -7,7 +7,7 @@
 .paper p,.paper small { color:#42341f }
 .paper h2 { font:italic 900 clamp(1.7rem,4vw,3.8rem)/1 Georgia,serif; margin:22px 0 }
 .ribbon { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; margin:16px 0; text-align:center }
-.ribbon span { background:#211f1810; font-size:clamp(.65rem,2vw,.9rem); padding:10px 0 }
+.ribbon span { background:#211f1810; font-size:clamp(.65rem,2vw,.9rem); padding:10px 0; overflow-wrap:anywhere }
 .ribbon .ink { background:#242520; color:#fff9e9; font-weight:bold; border-radius:4px }
 .mini { display:flex; gap:12px; align-items:center; margin:10px 0 }
 .mini .medal { max-width:48px; margin:0; filter:drop-shadow(0 3px 4px #0003) }

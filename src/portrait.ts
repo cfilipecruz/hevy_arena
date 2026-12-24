@@ -17,7 +17,7 @@ export function sample(index:number) {
   const count = name==='empty'?0:name==='new'?2:24
   for(let i=0;i<count;i++) {
     const day = 5 + Math.floor(i/2)*7 + (name==='weekend'?5+i%2:3*(i%2))
-    const hour = name==='dawn'?7:name==='night' && i%6!==0?19:12
+    const hour = name==='freestyle'?[7,12,16,19][i%4]!:name==='dawn'?7:name==='night' && i%6!==0?19:12
     starts.push(new Date(2026,0,day,hour).getTime())
   }
   return portrait(starts,new Date(2026,2,29,23))
