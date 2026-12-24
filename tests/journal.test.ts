@@ -1,0 +1,72 @@
+import {comparison} from '../src/Weeks'
+import {eventFor} from '../src/Events'
+import {ledger} from '../src/Ledger'
+import {test, expect} from 'vitest'
+import {journal} from '../src/journal'
+import {portrait,sample} from '../src/portrait'
+test('award dates survive reordered duplicates and disappear on correction',()=>{
+  const leap=new Date(2024,1,29,8).getTime()
+  const first=new Date(2024,1,1,8).getTime()
+  const lookup=(times:number[])=>journal(portrait(times,new Date(2025,2,1))).earned.map(a=>a.id)
+  expect(lookup([first,leap])).toEqual(lookup([leap,first,first]))
+  expect(lookup([first,leap])).toEqual(expect.arrayContaining(['leap','bookend']))
+  expect(lookup([first])).not.toContain('leap')
+})
+test('calendar conserves XP and awards on every sample',()=>{
+  for(let i=0;i<8;i++) {
+    const data=sample(i),book=journal(data)
+    expect([...book.history.values()].reduce((s,w)=>s+w.xp,0)).toEqual(data.xp)
+    expect(book.awards).toHaveLength(34)
+    expect([...book.history.values()].flatMap(w=>w.awards).length).toBe(book.earned.length)
+  }
+})
+test('ledger includes capped days and reconciles rank transitions',()=>{
+  const days=Array.from({length:60},(_,i)=>new Date(2025,0,6+i,9).getTime())
+  const data=portrait(days,new Date(2026,0,1))
+  const rows=ledger(journal(data))
+  expect(rows[0]?.total).toBe(data.xp)
+  expect(rows.at(-4)?.gain).toBe(0)
+  expect(rows.filter(row=>row.promotion==='regular')).toHaveLength(1)
+  expect(ledger(journal(portrait([...days,...days],new Date(2026,0,1))))).toEqual(rows)
+})
+test('weekly editions are stable under replay, gaps, future weeks and corrections',()=>{
+  const data=sample(0),book=journal(data)
+  const keys=new Set<string>()
+  for(const start of book.history.keys()){
+    const entry=eventFor(book,start)
+    keys.add(entry.key)
+    expect(entry.hits!==undefined).toBe(entry.key!=='wild')
+    expect(eventFor(book,start)).toEqual(entry)
+  }
+  expect(keys.size).toBe(4)
+  expect(eventFor(book,book.current+7).hits).toBeUndefined()
+  book.history.delete(book.current)
+  expect(eventFor(book,book.current).hits).toBeUndefined()
+})
+test('purple requires elapsed anniversaries and distributed weeks, even with duplicates',()=>{
+  const base=(n:number,step:number)=>Array.from({length:n},(_,i)=>new Date(2020,0,6+i*step,8).getTime())
+  const purple=(times:number[])=>journal(portrait(times,new Date(2026,4,1))).earned.filter(x=>x.tier===3).map(x=>x.id)
+  expect(purple(base(1095,1))).toEqual([])
+  expect(purple(base(150,14))).toEqual([])
+  expect(purple(base(158,7))).toEqual(['keeper'])
+  const long=base(211,7)
+  expect(purple([...long,...long])).toEqual(['dynasty','keeper'])
+  expect(purple(long.slice(0,155))).toEqual([])
+})
+test('surprises distinguish a short break, a long return and a return that sticks',()=>{
+  const ids=(days:number[])=>journal(portrait(days.map(d=>new Date(2024,0,1+d,8).getTime()),new Date(2025,0,1))).earned.map(x=>x.id)
+  expect(ids([0,14])).not.toContain('nap')
+  expect(ids([0,14,21])).toContain('nap')
+  expect(ids([0,175])).not.toContain('ticket')
+  expect(ids([0,182])).toContain('ticket')
+})
+test('personal comparisons exclude the open week, prevent overlap and respect missing evidence',()=>{
+  const book=journal(sample(0))
+  expect(comparison(book,4,4)).toMatchObject({matched:true,before:4,after:4})
+  expect(comparison(book,4,4,book.current+7).matched).toBe(false)
+  expect(comparison(book,8,2).ready).toBe(false)
+  expect(comparison(book,8,2).former).toBe(book.current-112)
+  expect(comparison(journal(sample(5)),2,2).ready).toBe(false)
+  book.history.delete(book.current-7)
+  expect(comparison(book,2,2)).toMatchObject({matched:false,before:2,after:1})
+})
