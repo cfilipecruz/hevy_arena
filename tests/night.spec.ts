@@ -1,0 +1,94 @@
+import { test, expect } from '@playwright/test'
+import en from '../src/locales/en.json' with { type: 'json' }
+import pt from '../src/locales/pt-PT.json' with { type: 'json' }
+
+for (const width of [320,390,768,1440]) {
+  test('Night Press sample at ' + width, async ({page}) => {
+    await page.setViewportSize({width,height:900})
+    await page.emulateMedia({reducedMotion: 'reduce'})
+    const api: string[] = []
+    page.on('request', r=>{ if(r.url().includes('/api/')) api.push(r.method()) })
+    await page.goto('/?demo')
+    for (const [locale,copy] of [['en',en],['pt-PT',pt]] as const) {
+      await page.getByRole('combobox').selectOption(locale)
+      const click = (name:string) => page.getByRole('button',{name}).click()
+      const fits = async () => expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+      if (locale==='pt-PT') {
+        await click(copy.home)
+        await click(copy.again)
+      }
+      await fits()
+      await click(copy.discover)
+      await expect(page.getByRole('heading',{level:1})).toHaveText(copy.dawn)
+      await fits()
+      await page.screenshot({path:'test-results/reveal-'+locale+width+'.png',fullPage:true})
+      await click(copy.enter)
+      await expect(page.locator('.art svg')).toHaveCSS('animation-name','none')
+      await fits()
+      await page.screenshot({path:'test-results/home-'+locale+width+'.png',fullPage:true})
+      await click(copy.viewAll)
+      await click(copy.crown)
+      await expect(page.getByRole('dialog')).toHaveAccessibleName(copy.crown)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('button',{name:copy.crown})).toBeFocused()
+      await fits()
+      await click(copy.bolt)
+      await expect(page.getByRole('dialog')).toContainText(copy.boltInfo)
+      await click(copy.close)
+      await click(copy.missions)
+      await fits()
+      await expect(page.getByRole('progressbar')).toHaveCount(3)
+    }
+    expect(api).toEqual([])
+  })
+}
+
+test('skip, change samples, sparse days and empty history',async ({page})=>{
+  await page.goto('/?demo')
+  const click=(name:string)=>page.getByRole('button',{name}).click()
+  await click(en.skip)
+  await expect(page.getByRole('heading',{level:1})).toHaveText(en.dawn)
+  for(const name of [en.night,en.weekend,en.freestyle]){
+    await click(en.switchProfile)
+    await click(en.discover)
+    await expect(page.getByRole('heading',{level:1})).toHaveText(name)
+  }
+  for(const name of [en.forming,en.empty]){
+    await click(en.switchProfile)
+    await expect(page.getByRole('heading',{level:1})).toHaveText(name)
+    await expect(page.getByText(en.discover)).toHaveCount(0)
+  }
+})
+
+test('verified session uses local days, skips repeats and never persists history', async ({page})=>{
+  const expires = Math.floor(Date.now()/1000)+3600
+  const portrait = [1,2,3,4,4].map(d=>new Date(2025,0,d,7).getTime())
+  await page.route('**/api/auth/hevy/session',r=>r.fulfill({json:{
+    portrait,connected:true,total:5,page:0,reconcile_due:0,expires,
+  }}))
+  await page.goto('/#connected')
+  await page.getByRole('button',{name:en.discover}).click()
+  await expect(page.locator('.record b').first()).toHaveText('4')
+  await page.reload()
+  await expect(page.getByRole('button',{name:en.again})).toBeVisible()
+  expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain(String(portrait[0]))
+})
+
+test('replays preserve historical credits, rank and the medal shelf',async ({page})=>{
+  await page.goto('/?demo')
+  await page.getByRole('button',{name:en.skip}).click()
+  const panels = page.locator('.panels')
+  const baseline = await panels.textContent()
+  const replay = page.getByRole('button',{name:en.again})
+  for (let i=0;i<3;i++) {
+    await replay.click()
+    await page.getByRole('button',{name:en.discover}).click()
+    await expect(page.locator('.record b')).toHaveText(['24','12','5'])
+    await page.getByRole('button',{name:en.enter}).click()
+    await expect(replay).toBeVisible()
+    expect(await panels.textContent()).toEqual(baseline)
+    await page.getByRole('button',{name:en.collection,exact:true}).click()
+    await expect(page.locator('.shelf button')).toHaveCount(5)
+    await page.getByRole('button',{name:en.home}).click()
+  }
+})
