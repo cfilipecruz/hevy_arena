@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react'
+import { Collection } from './Collection'
+import { journal } from './journal'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Medal, type Motif } from './Medal'
 import { examples, sample, type portrait } from './portrait'
 import './reveal.css'
 
-const badges = { debut:'star', double:'bolt', ten:'summit', month:'sun', season:'crown', encore:'encore', year:'year', century:'century' } as const
+import './studio.css'
 const icons:Record<string,Motif> = { dawn:'dawn',night:'night',weekend:'sun',freestyle:'bolt' }
 type Result = ReturnType<typeof portrait>
 type Page = 'intro'|'reveal'|'home'|'collection'|'missions'
@@ -36,10 +38,10 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
     setPage(to)
     requestAnimationFrame(()=>focus.current?.focus())
   }
-  const [selected,select] = useState<Motif>('star')
-  const dialog = useRef<HTMLDialogElement>(null)
+  const book=useMemo(()=>journal(data),[data])
+  const [pin,wear]=useState('')
   const n = (value:number)=>value.toLocaleString(i18n.language)
-  const medals = achievements.map(a=>badges[a]).reverse()
+  const medals=book.earned
   const title = ready?t(id):t(days?'forming':'empty')
   const next = t('remaining',{count:4-size})
   const fact = t(id+'Evidence',{matches,size})
@@ -60,7 +62,7 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
   const medal = ready ? <Medal motif={icons[id]!} legend={title}/> : <div className="forming" aria-hidden="true">{size} / 4</div>
   const identity = <>
     <small>{t(ready?'identity':'starting')}</small>
-    <h1 {...heading}>{title}</h1>
+    <h1 className={title.split(' ').some(w=>w.length>10)?'long':''} {...heading}>{title}</h1>
     <b>{ready?fact:next}</b>
     <p>{ready?t(id+'Humor'+(weeks%2)):t('eligible')}</p>
   </>
@@ -91,10 +93,7 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
     <nav>{(['home','collection','missions'] as const).map(key=><button key={key} aria-current={(page==='intro'?'home':page)===key?'page':undefined}
       onClick={()=>go(key)}>{t(key)}</button>)}</nav>
     {page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
-      {summary}
-      {!medals.length && <p>{t('eligible')}</p>}
-      <div className="shelf">{medals.map(key=><button key={key} onClick={()=>{select(key);dialog.current?.showModal()}}>
-        <Medal motif={key} legend={t(key)}/>{t(key)}</button>)}</div>
+      <Collection book={book} pin={pin} wear={wear}/>
     </section> : page==='missions' ? <section><h1 {...heading}>{t('weekly')}</h1><p>{reason}</p>
       <div className="panels">{missions.map(m=><section key={m.id}>
         <small>{t('days')} · {m.progress} / {m.target}</small><h2>{t(m.id)}</h2>
@@ -129,11 +128,6 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
         </section>
       </div>
     </>}
-    <dialog ref={dialog} aria-labelledby="award">
-      <small>ARENA / {t(personal?'personal':'example')}</small>
-      <Medal motif={selected} legend={t(selected)}/>
-      <h2 id="award">{t(selected)}</h2><p>{t(selected+'Info')}</p>
-      <button onClick={()=>dialog.current?.close()}>{t('close')}</button>
-    </dialog>
+
   </>
 }

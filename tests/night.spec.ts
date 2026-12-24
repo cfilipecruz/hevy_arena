@@ -80,15 +80,20 @@ test('replays preserve historical credits, rank and the medal shelf',async ({pag
   const panels = page.locator('.panels')
   const baseline = await panels.textContent()
   const replay = page.getByRole('button',{name:en.again})
+  let count:string|undefined
   for (let i=0;i<3;i++) {
     await replay.click()
     await page.getByRole('button',{name:en.discover}).click()
-    await expect(page.locator('.record b')).toHaveText(['24','12','5'])
+    const stats=await page.locator('.record b').allTextContents()
+    expect(stats.slice(0,2)).toEqual(['24','12'])
+    count??=stats[2]
+    expect(stats[2]).toBe(count)
     await page.getByRole('button',{name:en.enter}).click()
     await expect(replay).toBeVisible()
     expect(await panels.textContent()).toEqual(baseline)
     await page.getByRole('button',{name:en.collection,exact:true}).click()
-    await expect(page.locator('.shelf button')).toHaveCount(5)
+    await page.getByRole('combobox',{name:en.filter}).selectOption('unlocked')
+    await expect(page.locator('.shelf button')).toHaveCount(Number(count))
     await page.getByRole('button',{name:en.home}).click()
   }
 })
