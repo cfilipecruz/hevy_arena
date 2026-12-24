@@ -3,7 +3,7 @@ import { scores } from './lab/progression'
 import { Profile, RankHint, Story } from './Profile'
 import { Weeks, missionKey } from './Weeks'
 import { Collection } from './Collection'
-import { journal, formatted } from './journal'
+import { journal } from './journal'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Medal, type Motif } from './Medal'
@@ -33,7 +33,23 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
   const { t, i18n } = useTranslation()
   const {personality:id, sample:size, matches, days, weeks, missions} = data
   const ready = size>=4
+  const storeKey='arena.discovery.'+(personal?'private':'example')
+  const [tips,remember]=useState<string[]>(()=>{
+    try {
+      const flags=localStorage.getItem(storeKey)?.split(',')??[]
+      return flags.filter(k=>['guided','direct','weeklyCard','versus','events','rankPath'].includes(k))
+    }catch{return []}
+  })
+  const guided=tips.includes('guided')
+  function note(key:string){
+    remember(previous=>{
+      const next=[...new Set([...previous.filter(k=>!['direct','guided'].includes(key)||!['direct','guided'].includes(k)),key])]
+      try{localStorage.setItem(storeKey,next.join(','))}catch{ /* memory only */ }
+      return next
+    })
+  }
   const [page,setPage] = useState<Page>(()=>{
+    if(personal && tips.includes("direct"))return "home"
     try { if(expiry && sessionStorage.getItem('arena.seen')===String(expiry)) return 'home' } catch { /* optional */ }
     return 'intro'
   })
@@ -90,8 +106,8 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
     <div className="copy"><small>{t('guideLabel')}</small>
       <h1 {...heading}>{t('mystery')}</h1>
       <p>{t('welcome')}</p>
-      <button onClick={()=>{guide('points');go('reveal')}}>{t('discover')} →</button>
-      <button className="link" onClick={()=>{guide('off');go('home')}}>{t('skip')}</button>
+      <button onClick={()=>{note('guided');guide('points');go('reveal')}}>{t('discover')} →</button>
+      <button className="link" onClick={()=>{note('direct');guide('off');go('home')}}>{t('skip')}</button>
     </div>
   </section>
   if(page==='reveal' && ready) return <section className="hero ceremony unveiled">
@@ -113,10 +129,10 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
       <button className="link" onClick={()=>guide('off')}>{t('dismiss')}</button>
     </aside>}
     {page==='profile'?<section><h1 {...heading}>{t('profile')}</h1>
-      <Profile data={data} book={book} pin={pin} wear={wear} personal={personal} live={!!expiry}/>
+      <Profile guided={guided} preference={v=>note(v?'guided':'direct')} seen={tips} note={note} data={data} book={book} pin={pin} wear={wear} personal={personal} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection key={step==='pin'?'first':'browse'} first={step==='pin'} book={book} pin={pin} wear={wear}/>
-    </section> : page==='missions' ? <section><h1 {...heading}>{t('weekly')}</h1><Weeks book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
+    </section> : page==='missions' ? <section><h1 {...heading}>{t('weekly')}</h1><Weeks guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
     </section> : <>
       <section className="hero portrait">
         <div className="art">{medal}</div>
@@ -131,7 +147,7 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
           <div className="segments" aria-hidden="true">{missions.map(m=><span key={m.id} className={m.target===m.progress?'lit':''}/>)}</div>
           {target && <b>{t('missionProgress',{done:target.progress,goal:target.target})}</b>}
           <p>{reason}</p>
-          <p>{t('finishes')} · {formatted(book.current+6,i18n.language)}</p>
+
           <button onClick={()=>{guide('off');go('missions')}}>{t('goalAction')} →</button>
         </section>
         <section><small>{t('rank')}</small>
@@ -147,11 +163,11 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
           <Ledger book={book}/>
         </section>
         <section className="reward"><small>{t('collection')}</small>
-          <p>{t('saved',{count:medals.length})}</p>
+
           {medals[0] && <div className="mini"><Medal motif={medals[0].motif} tier={medals[0].tier}/><div>
-            <small>{t('recentMedal')}</small><div>{t(medals[0].motif)}</div><p>{formatted(medals[0].date!,i18n.language)}</p></div></div>}
+            <small>{t('recentMedal')}</small><div>{t(medals[0].motif)}</div></div></div>}
           {book.upcoming[0] && <div className="nextPin"><small>{t('nextUnlock')} · {Math.min(book.upcoming[0].goal,book.upcoming[0].value)}/{book.upcoming[0].goal}</small>
-            <b>{t(book.upcoming[0].motif)}</b><p>{t(book.upcoming[0].motif+'Info')}</p></div>}
+            <b>{t(book.upcoming[0].motif)}</b></div>}
           <button onClick={()=>{guide('off');go('collection')}}>{t('viewAll')} →</button>
         </section>
 

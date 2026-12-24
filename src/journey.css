@@ -151,3 +151,6 @@ dialog.reverse button:focus-visible { outline:3px solid currentColor; outline-of
  dialog.reverse[open] { animation:turnOver .4s cubic-bezier(.2,.8,.25,1) }
  @keyframes turnOver { from { opacity:0; transform:perspective(800px) rotateY(90deg) scale(.8) } }
 }
+.discovery { display:flex; flex-wrap:wrap; gap:8px 18px; text-align:left; color:var(--paper); background:linear-gradient(110deg,#3b264e,#252338); margin-block:12px; padding:14px 18px }
+.discovery small { color:#dfbcff }
+@media(prefers-reduced-motion:no-preference){ .discovery { animation:lift .32s ease-out } }

@@ -60,7 +60,7 @@ function Settings({live,personal}:{live:boolean,personal:boolean}) {
   </div>
 }
 
-export function Profile({data,book,pin,wear,personal,live}:{data:Snapshot,book:Journal,pin:string,wear:(key:string)=>void,personal:boolean,live:boolean}){
+export function Profile({data,book,pin,wear,personal,live,guided,preference,seen,note}:{guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,data:Snapshot,book:Journal,pin:string,wear:(key:string)=>void,personal:boolean,live:boolean}){
   const [mode,set]=useState('yourStory')
   const {t,i18n}=useTranslation()
   const selected=book.earned.find(a=>a.id===pin)
@@ -72,8 +72,8 @@ export function Profile({data,book,pin,wear,personal,live}:{data:Snapshot,book:J
   }
   return <>
     <div className="pills">{['yourStory','rankPath','seasons','settings'].map(tab=>
-      <button key={tab} onClick={()=>set(tab)} aria-pressed={tab===mode}>{t(tab)}</button>)}</div>
-    {mode==='seasons'?<Seasons book={book}/>:mode==='settings'?<Settings live={live} personal={personal}/>:<>
+      <button key={tab} onClick={()=>{set(tab);if(tab==="rankPath")note(tab)}} aria-pressed={tab===mode}>{t(tab)}</button>)}</div>
+    {mode==='seasons'?<Seasons book={book}/>:mode==='settings'?<><label><input type="checkbox" checked={guided} onChange={e=>preference(e.target.checked)}/>{t("guidance")}</label><Settings live={live} personal={personal}/></>:<>
       <div className="showcase">
         <Medal motif={selected?.motif??'crown'} tier={selected?.tier??(data.level>=8?2:data.level>=4?1:0)}/>
         <div><small>{t('privateLabel')} / {t('current',{level:data.level})} · {data.xp.toLocaleString(i18n.language)} XP</small>
@@ -81,18 +81,19 @@ export function Profile({data,book,pin,wear,personal,live}:{data:Snapshot,book:J
         </div>
       </div>
       {mode==='rankPath'?<>
-        <p>{t('rankInfo')}</p>
+        <details><summary>{t('proof')}</summary><p>{t('rankInfo')}</p></details>
         {ranks.map(([id,level])=><div key={id} className="audit">
           <div><b>{t(id)}</b><p>{t('current',{level})} · {threshold(level).toLocaleString(i18n.language)} XP</p></div>
           {data.level>=level?<button aria-pressed={!selected&&rank===id} onClick={()=>wear(id)}>{t(!selected&&rank===id?'pinned':'display')}</button>:<span>{t('locked')}</span>}
         </div>)}
       </>:<>
-        <p>{t('profileHint')}</p>
+        {guided&&!seen.includes('rankPath')&&<button className="discovery" onClick={()=>{set('rankPath');note('rankPath')}}>{t('discoverReward')} →</button>}
+        <details><summary>{t('numbers')}</summary>
         {book.first!==undefined && <div className="audit">{t('dayOne')}<b>{formatted(book.first,i18n.language)}</b></div>}
         <div className="audit">{t('sessions')}<b>{data.sessions}</b></div>
         <div className="audit">{t('days')}<b>{data.days}</b></div>
         <div className="audit">{t('active')}<b>{data.weeks}</b></div>
-        <Story data={data}/>
+        </details><Story data={data}/>
         {!!months.size && <details><summary>{t('months')}</summary>
           {[...months].reverse().map(([month,count])=><div className="audit" key={month}>{month}<b>{count} · {t('days')}</b></div>)}
         </details>}

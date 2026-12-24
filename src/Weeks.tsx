@@ -34,8 +34,16 @@ export function comparison(book:Journal,span:2|4|8,back:number,end=book.current)
   return {former,recent,earlier,latest,before,after,ready,matched:ready&&after>=before}
 }
 
-export function Weeks({book,reactions,react}:{book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
+export function Weeks({book,reactions,react,guided,seen,note}:{guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
   const {t,i18n}=useTranslation()
+  const [expanded,expand]=useState(false)
+  const extras=['weeklyCard','versus','events']
+  const next=extras.find(k=>!seen.includes(k)&&(k!=='versus'||comparison(book,2,2).ready)&&(k!=='weeklyCard'||book.history.size))
+  const showAll=!guided||expanded||!next
+  function visit(key:string){
+    set(key);link(false);open(undefined)
+    if(extras.includes(key))note(key)
+  }
   const [mode,set]=useState('nowWeek')
   const [span,resize]=useState<2|4|8>(4)
   const [linked,link]=useState(false)
@@ -60,15 +68,18 @@ export function Weeks({book,reactions,react}:{book:Journal,reactions:Record<numb
       <small>{t(label)}</small><h3>{range(from,7*span)}</h3>
       <b>{active.length} / {span} · {t('active')}</b>
       <div className="punches">{items.map((w,i)=>w?
-        <button key={i} aria-label={range(w.start)} title={range(w.start)} onClick={()=>{open(w.start);link(true);set('weeklyCard')}}>✓ {i+1}</button>:
+        <button key={i} aria-label={range(w.start)} title={range(w.start)} onClick={()=>{open(w.start);link(true);set('weeklyCard');note('weeklyCard')}}>✓ {i+1}</button>:
         <span key={i} aria-label={t('restWeek')+' '+range(from+i*7)} title={t('restWeek')}>– {i+1}</span>)}</div>
       <p>{active.reduce((sum,w)=>sum+w.xp,0)} XP · {t('recordCount',{count:active.reduce((sum,w)=>sum+w.awards.length,0)})}</p>
       {active.length>0&&<b>{t('identity')} · {t(active.at(-1)!.identity)}</b>}
     </article>
   }
   return <>
-    <div className="pills">{['nowWeek','past','ahead','versus','weeklyCard','events'].map(id=>
-      <button key={id} aria-pressed={id===mode} onClick={()=>{set(id);link(false);open(undefined)}}>{t(id)}</button>)}</div>
+    <div className="pills">{['nowWeek','past','ahead','versus','weeklyCard','events'].filter(k=>showAll||!extras.includes(k)||seen.includes(k)||k===mode).map(id=>
+      <button key={id} aria-pressed={id===mode} onClick={()=>visit(id)}>{t(id)}</button>)}
+      {!showAll&&<button onClick={()=>expand(true)}>{t('exploreMore')} +</button>}</div>
+    {!showAll&&mode==='nowWeek'&&next&&<button key={next} className="discovery" onClick={()=>visit(next)}>
+      <small>✦ {t('nextTip')}</small> {t(next==='weeklyCard'?'discoverCard':next==='versus'?'discoverPast':'discoverEvent')} →</button>}
     {(mode==='past'||mode==='weeklyCard') && !!entries.length && <label>{t('history')}
       <select value={current?.start} onChange={e=>open(Number(e.target.value))}>
         {entries.map(w=><option key={w.start} value={w.start}>{range(w.start)}</option>)}
@@ -115,8 +126,8 @@ export function Weeks({book,reactions,react}:{book:Journal,reactions:Record<numb
       </div><small>{t('privateReaction')}</small>
     </article>:<p>{t('noArchive')}</p>:mode==='past'&&!current?<p>{t('noPast')}</p>:<>
       <h2>{range(start)}</h2>
-      <p>{mode==='ahead'?t('futureNote'):t('dates')}</p>
-      <p>{basis.weeks?t('basis',basis):t('begin')}</p>
+      <details><summary>{t('missionNote')}</summary><p>{mode==='ahead'?t('futureNote'):t('dates')}</p>
+      <p>{basis.weeks?t('basis',basis):t('begin')}</p></details>
       <div className="panels trail" key={start}>{goals.map(goal=>{
         const complete=basis.count>=goal
         const title=t(missionKey(start,goal))
@@ -124,12 +135,12 @@ export function Weeks({book,reactions,react}:{book:Journal,reactions:Record<numb
           <small>{complete?'✓ ':''}{t(complete?'done':mode==='past'?'ended':mode==='ahead'?'ahead':'ongoing')} · +{[100,25,10][goal-1]} XP</small>
           <h2>{title}</h2><p>{t('targetDays',{goal})}</p>
           <small>{Math.min(goal,basis.count)} / {goal}</small>
-          <p>{t(goal===1?'startGoal':goal===basis.pace?'usual':goal>basis.pace?'stretch':'easy')}</p>
+
           <progress aria-label={title} value={Math.min(goal,basis.count)} max={goal}/>
           <b>{t('left')} · {Math.max(0,goal-basis.count)}</b>
           <details><summary>{t('proof')}</summary>
 
-            <p>{t('eligible')}</p><p>{t('explainCredit')}</p>
+            <p>{t(goal===1?'startGoal':goal===basis.pace?'usual':goal>basis.pace?'stretch':'easy')}</p><p>{t('eligible')}</p><p>{t('explainCredit')}</p>
             {complete && <p>{t('earnedDate')} {date(book.history.get(start)!.days[goal-1]!)}</p>}
           </details>
         </section>

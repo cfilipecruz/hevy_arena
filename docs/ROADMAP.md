@@ -20,6 +20,10 @@ Reserve a shared secret for two consenting challengers completing their own sust
 
 Museum piece requires 48 distinct active months across at least five years. Turn a card with Enter, Space or tap. The enlarged reverse shows the first unlock and its active week count. Turn it back with the same controls or Escape.
 
+## Discovery
+
+The direct route exposes all tabs. Guided visitors get one optional suggestion at a time after the first pin, XP and weekly goal. Cards require an active week for a suggestion. Past self needs two comparable blocks. Events remain available through More to explore. Profile settings can switch paths. Only UI preferences and visited feature names are remembered on this device, separately for samples and private use. Replaying the reveal is explicit.
+
 ## Past self
 
 Compare the last completed block against the previous block or one starting 13, 26 or 52 weeks earlier. Count each week once, even if it includes multiple visits. An empty earlier block cannot count as a win. The comparison shows the identity at each block’s last active day, XP and new pins. Choose a marked week to visit its card. The In sync seal always compares four closed weeks with the four directly before them, independently of the selected view. It requires activity in the closing week and gives no extra XP.
