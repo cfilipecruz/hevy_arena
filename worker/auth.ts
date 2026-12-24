@@ -92,10 +92,17 @@ auth.get('/session', async c => {
   const cookie = getCookie(c, sessionName(new URL(c.req.url).origin === production)) ?? ''
   if (!valid.test(cookie)) return c.json({ connected: false })
   const info = await c.env.DB.prepare(
-    'SELECT page,expires,events_due<=unixepoch() AS reconcile_due,(SELECT count(*) FROM activity WHERE session=connections.session) AS total ' +
-    'FROM connections WHERE session=? AND expires>unixepoch()'
-  ).bind(await hash(cookie)).first<{ page: number; total: number; expires: number; reconcile_due: number }>()
-  return c.json(info ? { connected: true, ...info } : { connected: false })
+    `SELECT page,expires,events_due<=unixepoch() AS reconcile_due,
+      (SELECT count(*) FROM activity WHERE session=c.session) AS total,
+      CASE WHEN ?=1 AND page=0 AND events_due>unixepoch() AND events_started=0
+        AND NOT EXISTS (SELECT 1 FROM workout_events WHERE session=c.session)
+        AND NOT EXISTS (SELECT 1 FROM activity WHERE session=c.session AND eligible IS NULL)
+        AND (SELECT count(*) FROM activity WHERE session=c.session AND eligible=1)<=4096
+      THEN (SELECT json_group_array(started) FROM activity WHERE session=c.session AND eligible=1)
+      END AS portrait
+      FROM connections c WHERE session=? AND expires>unixepoch()`
+  ).bind(c.req.header('X-Arena-Portrait') === '1' ? 1 : 0, await hash(cookie)).first<{ portrait: string | null; page: number; total: number; expires: number; reconcile_due: number }>()
+  return c.json(info ? { connected: true, ...info, portrait: info.portrait ? JSON.parse(info.portrait) : null } : { connected: false })
 })
 
 auth.post('/sync', async c => {
