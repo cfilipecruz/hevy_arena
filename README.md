@@ -2,7 +2,7 @@
 
 Hevy records your workouts. Arena discovers what kind of gym person you've become.
 
-Independent companion for Hevy. Night Press is the approved direction. Production remains the sync pilot. This candidate includes the private individual experience in English and European Portuguese. See [inventory and rollout](docs/INVENTORY.md) and [local review](docs/PRIVATE_REVIEW.md).
+Independent companion for Hevy. Night Press is the approved direction. Production remains the sync pilot. This candidate includes the private individual experience in English and European Portuguese. See the [authoritative product roadmap](docs/ROADMAP.md), [technical inventory](docs/INVENTORY.md) and [local review](docs/PRIVATE_REVIEW.md).
 
 Using project Node 24, run `npm run check` then `npm run test:e2e`. Open the local build with `npx wrangler dev --local` and visit `/?demo` for six fictional histories. Never use a real invitation for a demo. Production requires separate approval and migration 0005 before switching code.
 

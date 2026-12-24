@@ -1,3 +1,5 @@
+> Historical evidence only. [Product roadmap](ROADMAP.md) governs status and sequencing.
+
 # Arena individual product inventory · 24 December 2026
 
 Baseline is the private evaluation at af70f46, including the open prerequisite branches. Production is still the invitation-only sync pilot. The master specification sections 7–32 and the expansion brief define the scope.

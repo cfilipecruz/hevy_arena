@@ -4,11 +4,11 @@ Draft for the owner, 23 December 2026. No submission yet. The [portal](https://d
 
 ## Proposed description for Hevy
 
-Hevy Arena is an independent companion for people who already log workouts in Hevy. We are testing a private read-only connection that displays the connected person's sync status and workout count. The planned experience gives that person a playful summary of their own habits, progression and collectible achievements. The game rules and visuals are prototypes with synthetic data. No provider data is shared publicly, used for cross-user analytics or sent to an AI service.
+Hevy Arena is an independent companion for people who already log workouts in Hevy. We are testing a private read-only connection that displays the connected person's sync status and workout count. Our candidate derives a private, changing training personality, XP, awards, weekly events, historical cards and comparisons. We request permission for this purpose before release. Local evaluation has included a consenting owner snapshot. No provider data is shared publicly, used for cross-user analytics or sent to an AI service.
 
 We request permission to read workouts, their changes and individual workouts after signed creation notifications. We use OAuth, never write workouts and do not provide a replacement tracker. Our registered app also lists read-exercise and read-profile. We do not call those extra endpoints. Please confirm how we can narrow the existing registration to read-workout without replacing the app and how reviewers and Labs judges can use their own accounts.
 
-Cloudflare hosts the application and processes requests. D1 stores session, account and workout digests, timestamps, cursors and encrypted OAuth credentials. A webhook ID is encrypted for retrieval. Temporary change rows are removed when a pass commits. We do not persist workout titles, notes, profile photos or raw responses. Disconnecting in Arena deletes the connection and dependent active rows. Hevy authorization can also be revoked in Apps and AI plugins. Remote revocation is detected on rejected API access or renewal. In the pilot sessions expire after 24 hours and the next successful scheduled cleanup removes expired data.
+Cloudflare hosts the application and processes requests. D1 stores session, account and workout digests, timestamps, a proposed nullable eligibility flag, cursors and encrypted OAuth credentials. A webhook ID is encrypted for retrieval. Temporary change rows are removed when a pass commits. We do not persist workout titles, notes, profile photos or raw responses. Disconnecting in Arena deletes the connection and dependent active rows. Hevy authorization can also be revoked in Apps and AI plugins. Remote revocation is detected on rejected API access or renewal. In the pilot sessions expire after 24 hours and the next successful scheduled cleanup removes expired data.
 
 ## Reviewer walkthrough once access is approved
 
@@ -24,3 +24,23 @@ Cloudflare hosts the application and processes requests. D1 stores session, acco
 - Real creation, historical sync, token renewal and deletion reconciliation passed. Synthetic tests cover editing, authorization failures, local erasure and rollback. Real edit, revocation, erasure and expiry still require independent confirmation. Do not revoke the active owner session for QA.
 - Confirm what minimal set evidence can be processed and retained for progression. Update disclosures and submit material changes before activation. Sharing and leaderboards require explicit separate approval.
 - Submit through Hevy Arena → Apply for review with current screenshots, a working reviewer flow and the privacy URL. Record the decision, permitted scope and date. Competition entry is a separate step.
+
+## Separate written decisions requested from Hevy
+
+Please confirm the following scopes independently. Approval of the individual experience will not enable sharing.
+
+1. Can we retain an eligibility flag for each workout under read-workout, process qualifying start times locally and display private, reconstructed milestones, certificates, event cosmetics and historical summaries? Please confirm history limits by plan, account restrictions and review access for competition judges.
+2. May we derive minimal per-template totals, equipment and muscle metadata, duration and matched performance summaries for the account holder only? Please specify permitted retention and required scopes.
+3. Is private friend discovery through expiring invitations allowed with explicit acceptance and revocable profile visibility? May opted-in participants see capped weekly points, progress, team contributions, challenge outcomes, rematches, social awards and friends-only standings? Which restrictions govern multi-user aggregation and withdrawal?
+4. Independently, are community event totals, cooperative objectives, league seasons and global rankings permitted? Please specify restrictions by audience and whether any activity is prohibited even with participant consent.
+5. May Arena issue private revocable achievement receipts? With separate recipient authorization, may a random code or QR show a chosen display name, achievement, issue date and validity without workout details? The receipt confirms issuance by Arena only. Are private downloads and user-directed card sharing permitted?
+
+All shared services remain disabled. We will not expose scores, public profiles or verification until the corresponding permissions, deletion policy and user controls are in place.
+
+## Future partnership proposal only
+
+Potential collaborations include Hevy Pro rewards, gym membership, supplement and equipment discounts or vouchers, sponsored challenges and professionally developed training programs. None are currently available. Any proposal needs separate commercial, safety, fulfillment and privacy review.
+
+## Owner submission
+
+Open [Hevy Developer Apps](https://developers.hevy.com/apps), select Hevy Arena and choose Apply for review. Use the description above and include the five separate questions. Attach synthetic screenshots only. Supply the actual controller contact, published privacy URL and working reviewer instructions. If the form cannot accept scope questions, send those through the portal support channel. Record the written response per scope in the roadmap.
