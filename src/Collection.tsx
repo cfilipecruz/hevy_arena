@@ -38,6 +38,7 @@ function TradingCard({book,card,pin,wear,first,certify}:{card:Card,certify:(a:Aw
   const unlocked=a.date!==undefined
   const date=(day:number)=>formatted(day,i18n.language)
   function flip(){
+    if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
     turn(!back)
     requestAnimationFrame(()=>(back?front:reverse).current?.focus({preventScroll:true}))
   }
@@ -58,7 +59,7 @@ function TradingCard({book,card,pin,wear,first,certify}:{card:Card,certify:(a:Aw
   }
   return <article className={'scene tone'+a.tier} onKeyDown={e=>{if(back&&e.key==='Escape')flip()}}>
     <div className={'rotor'+(back?' flipped':'')}>
-      <div className="face obverse" inert={back}>
+      <div className="face obverse" inert={back} aria-hidden={back}>
         <button ref={front} className="showBack" aria-label={name} aria-description={rarity+' · '+t(unlocked?'unlocked':'locked')+' · '+t('flip')} onClick={flip}>
           <Medal motif={sealed?'mystery':a.motif} tier={a.tier} locked={!unlocked}/>
           <b>{name}</b>
@@ -66,7 +67,7 @@ function TradingCard({book,card,pin,wear,first,certify}:{card:Card,certify:(a:Aw
         </button>
         {controls()}
       </div>
-      <div className="face verso" inert={!back}>
+      <div className="face verso" inert={!back} aria-hidden={!back}>
         <div className="cardScroll" ref={scroller} tabIndex={0} role="group" aria-label={name} onClick={e=>{if(e.target===e.currentTarget)flip()}}>
           <button className="showFront" ref={reverse} onClick={flip} aria-label={t('flipBack')+' · '+name}>
             <small>{rarity} ↶</small>

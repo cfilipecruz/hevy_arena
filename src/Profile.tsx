@@ -1,3 +1,4 @@
+import {Vault} from './Vault'
 import { Seasons } from './Events'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -71,13 +72,14 @@ export function Profile({data,book,pin,wear,personal,live,guided,preference,seen
     months.set(key,(months.get(key)??0)+1)
   }
   return <>
+    {live&&<Vault key={i18n.language}/>}
     <div className="pills">{['yourStory','rankPath','seasons','settings'].map(tab=>
       <button key={tab} onClick={()=>{set(tab);if(tab==="rankPath")note(tab)}} aria-pressed={tab===mode}>{t(tab)}</button>)}</div>
     {mode==='seasons'?<Seasons book={book}/>:mode==='settings'?<><label><input type="checkbox" checked={guided} onChange={e=>preference(e.target.checked)}/>{t("guidance")}</label><Settings live={live} personal={personal}/></>:<>
       <div className="showcase">
         <Medal motif={selected?.motif??'crown'} tier={selected?.tier??(data.level>=8?2:data.level>=4?1:0)}/>
         <div><small>{t('privateLabel')} / {t('current',{level:data.level})} · {data.xp.toLocaleString(i18n.language)} XP</small>
-          <h2>{t(selected?.motif??rank)}</h2><p>{t(data.personality)} · {book.earned.length} {t('badgeLabel')}</p>
+          <h2>{t(selected?.motif??rank)}</h2><p>{t(data.personality)} · {book.collected.length} {t('badgeLabel')}</p>
         </div>
       </div>
       {mode==='rankPath'?<>
