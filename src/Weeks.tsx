@@ -24,7 +24,7 @@ function echo(book:Journal,start:number) {
   return {prior,hit:days.find(day=>prior.includes(day-7))}
 }
 
-export function Weeks({book}:{book:Journal}){
+export function Weeks({book,reactions,react}:{book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
   const {t,i18n}=useTranslation()
   const [mode,set]=useState('nowWeek')
   const [back,look]=useState(4)
@@ -79,6 +79,10 @@ export function Weeks({book}:{book:Journal}){
         <p>{t('before')} · {t(previous.identity)}</p>}
       <p>{t(current.start===book.current?'through':'weekTotal')} · {current.total.toLocaleString(i18n.language)} XP</p>
       {current.awards.map(award=><div key={award.id} className="mini"><Medal motif={award.motif} tier={award.tier}/><b>{t(award.motif)}</b></div>)}
+      <div className="pills" role="group" aria-label={t('reactions')}>
+        {['applause','grit','surprise'].map(id=><button key={id} aria-pressed={reactions[current.start]===id}
+          onClick={()=>react(current.start,reactions[current.start]===id?'':id)}>{t(id)}</button>)}
+      </div><small>{t('privateReaction')}</small>
     </article>:<p>{t('noArchive')}</p>:mode==='past'&&!current?<p>{t('noPast')}</p>:<>
       <h2>{range(start)}</h2>
       <p>{mode==='ahead'?t('futureNote'):t('dates')}</p>

@@ -51,3 +51,24 @@ export function Events({book}:{book:Journal}){
     </article>}
   </>
 }
+
+export function Seasons({book}:{book:Journal}){
+  const {t}=useTranslation()
+  const seasons=new Map<string,Set<string>>()
+  for(const start of book.history.keys()){
+    const date=stamp(start)
+    const key=date.getUTCFullYear()+' · '+t('seasonLabel')+' '+(1+Math.floor(date.getUTCMonth()/3))
+    const types=seasons.get(key)??new Set<string>()
+    const event=eventFor(book,start)
+    if(event.hits!==undefined) types.add(event.key)
+    seasons.set(key,types)
+  }
+  return <section><p>{t('seasonRule')}</p>
+    {!seasons.size && <p>{t('noArchive')}</p>}
+    {[...seasons].reverse().map(([id,types])=><div className="audit" key={id}>
+      <div><small>{id} · {types.size}/4</small><h2>{t(types.size>=3?'tourTitle':'seasonGoal')}</h2>
+        <p>{[...types].map(key=>t(key+'Title')).join(' · ')}</p></div>
+      {types.size>=3 && <span className="sticker wild">★ {id}</span>}
+    </div>)}
+  </section>
+}

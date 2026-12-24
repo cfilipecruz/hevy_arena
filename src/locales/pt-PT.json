@@ -303,5 +303,17 @@
   "wildEvent": "O trunfo da semana",
   "wildRule": "Se encaixar na tua rotina, treina num dia da semana sem registos nas quatro semanas anteriores.",
   "wildTitle": "Trunfo",
-  "soloRule": "Opcional · Um autocolante para o cartão desta semana. Sem XP extra nem penalização."
+  "soloRule": "Opcional · Um autocolante para o cartão desta semana. Sem XP extra nem penalização.",
+  "certificate": "Certificado de conquista",
+  "certNote": "Registo privado baseado neste histórico. Sem credencial pública nem verificação independente do desempenho.",
+  "reactions": "A minha reação",
+  "applause": "Bis!",
+  "grit": "Vitória discreta",
+  "surprise": "Que surpresa!",
+  "privateReaction": "A reação dura apenas esta visita.",
+  "seasons": "Épocas",
+  "seasonLabel": "Época",
+  "seasonRule": "Ganha três autocolantes de eventos diferentes num trimestre para receberes o carimbo. Cada semana conta para o trimestre da sua segunda-feira.",
+  "tourTitle": "Em digressão",
+  "seasonGoal": "Coleciona três desenhos"
 }

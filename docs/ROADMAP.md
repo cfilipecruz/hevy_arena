@@ -32,8 +32,8 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 | Lifetime milestones and private profile | Completed | P1 M | Local calendar | Pilot | First day, anniversary, monthly attendance, selected title and medal | Unit and browser | Selection lasts one visit |
 | Account, privacy and accessibility | In progress | P0 L | Consent and release review | Owner + Hevy | Settings always available, deletion verified, WCAG 2.2 AA audit | Browser, keyboard, motion | Full assistive technology audit pending |
 | Additional language packs | Approved and pending | P1 M | Translation keys | Owner review | Key parity, plurals, dates and layout verified per locale | EN and pt-PT | No further locale selected |
-| Private certificates, stickers and reactions | Approved and pending | P1 M | Earned medals and weekly cards | Pilot | Private display, no claim of performance certification or outbound data | — | No transferable proof |
-| Special themes, seasonal collectibles and custom challenges | Approved and pending | P1 M | Event journal and profile | Pilot | Earn and equip cosmetics, choose comparison settings, preserve accessibility | Warm accent and period selector | Additional themes pending |
+| Private certificates, stickers and reactions | Completed | P1 M | Earned medals and weekly cards | Pilot | Private display, no claim of performance certification or outbound data | Browser incl. revisit | Private display only. Reactions last one visit |
+| Special themes, seasonal collectibles and custom challenges | In progress | P1 M | Event journal and profile | Pilot | Earn and equip cosmetics, choose comparison settings, preserve accessibility | Browser, seasonal stamp and period selector | Warm accent available. More themes and configurable objectives pending |
 | Exercise discovery, favourites, duration, volume and comparable records | Awaiting external authorization | P1 L | Minimal aggregates, reliable metadata | Hevy + owner | Correct variants, separate elapsed time from effort, exclude suspect logs, erase on correction | Schema inspection | No richer data stored |
 | Issuance and private verification | Awaiting external authorization | P1 L | Durable receipt and lifecycle | Hevy + owner | Unique code, issuer, recipient, date, status, revoke and erase | — | No issuance registry |
 | Public verification, optional QR and card exports | Awaiting external authorization | P2 XL | Registry and visibility | Shared + public approval | Minimal lookup, expiry, unpublish and revoke, issuance only | — | Disabled |
@@ -47,6 +47,10 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 | Feed and further community or competition formats | Postponed | P3 XL | Moderation, demand | Shared + owner | Safety review, moderation, visibility and exit controls | — | Outside competition |
 | Arena Coins and reward marketplace | Postponed | P3 XL | Justification and economy review | Owner | Separate from XP, clear value and anti-abuse before activation | — | No currency or shop |
 | External rewards | Future partnership opportunity | P3 XL | Proposal in Hevy review only | Signed partners + owner | Written eligibility, fulfillment and support before any in-app mention | — | No offers |
+
+## Candidate walkthrough
+
+Use the fictional example from the landing page. In Overview open XP history and switch to level changes. In Missions open Solo events to see the current edition, next week or a past active week. Four modes rotate on a fixed Monday calendar. First-time participants and users without a feasible weekday match can qualify with one day. The pause event needs two logged days separated by at least two calendar days. Weekday matches use the preceding four weeks. No event adds XP. Completed events place a sticker on that week's Arena card. Reactions stay in memory. Profile → Seasons awards a stamp for three different designs in one calendar quarter, assigned by week start. Like the medals, historical editions are reconstructed from available data and can change after corrections. Collection → earned medal → Achievement certificate shows an unverified personal keepsake. There is no public receipt.
 
 ## Navigation and release contract
 

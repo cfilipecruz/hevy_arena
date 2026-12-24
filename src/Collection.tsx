@@ -8,7 +8,9 @@ export function Collection({book,pin,wear}:{book:Journal,pin:string,wear:(id:str
   const {t,i18n}=useTranslation()
   const [filter,set]=useState('all')
   const [sort,order]=useState('recent')
-  const [item,select]=useState<Award>()
+  const [selected,select]=useState<string>()
+  const item=book.awards.find(row=>row.id===selected)
+  const [certificate,toggle]=useState(false)
   const ref=useRef<HTMLDialogElement>(null)
   const hidden=(a:Award)=>a.date===undefined && a.group==='secret'
   const title=(a:Award)=>t(hidden(a)?'hide':a.motif)
@@ -31,20 +33,27 @@ export function Collection({book,pin,wear}:{book:Journal,pin:string,wear:(id:str
     <progress aria-label={t('collection')} value={book.earned.length} max={book.awards.length}/>
     {!list.length && <p>{t('noResults')}</p>}
     <div className="shelf">{list.map(a=><button key={a.id} aria-label={title(a)} aria-description={status(a)}
-      onClick={()=>{select(a);ref.current?.showModal()}}>
+      onClick={()=>{toggle(false);select(a.id);ref.current?.showModal()}}>
       {coin(a)}<span>{title(a)}</span><small>{a.date===undefined?t('locked'):t(metals[a.tier]!)} · {status(a)}</small>
     </button>)}</div>
     <dialog ref={ref} aria-labelledby="award" className={item?.date!==undefined?'mint':''}>
-      {item && <>
+      {item && certificate && item.date!==undefined?<div className="certificate">
+        <small>ARENA · {t('privateLabel')}</small>
+        <h2 id="award">{t('certificate')}</h2>
+        {coin(item)}<h3>{title(item)}</h3>
+        <p>{t(item.motif+'Info')}</p><b>{status(item)} · {t(metals[item.tier]!)}</b>
+        <p>{t('certNote')}</p><button onClick={()=>toggle(false)}>{t('badgeLabel')}</button>
+      </div>:item && <>
         <small>{t(item.group)} / {t(metals[item.tier]!)}</small>{coin(item)}
         <h2 id="award">{title(item)}</h2>
         {hidden(item)?<p>{t('unknown')}</p>:<>
           <b>{t(item.motif+'Quip')}</b><p>{t(item.motif+'Info')}</p>
           <p>{item.value} / {item.goal}{item.date!==undefined?' · '+t('earnedDate')+' '+status(item):''}</p>
           {item.date!==undefined && <button aria-pressed={pin===item.id} onClick={()=>wear(pin===item.id?'':item.id)}>{t(pin===item.id?'pinned':'pin')}</button>}
+          {item.date!==undefined&&<button onClick={()=>toggle(true)}>{t('certificate')}</button>}
         </>}
-        <button onClick={()=>ref.current?.close()}>{t('close')}</button>
       </>}
+        <button onClick={()=>ref.current?.close()}>{t('close')}</button>
     </dialog>
   </>
 }

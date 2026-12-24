@@ -44,6 +44,7 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
     requestAnimationFrame(()=>focus.current?.focus())
   }
   const book=useMemo(()=>journal(data),[data])
+  const [reactions,save]=useState<Record<number,string>>({})
   const [pin,wear]=useState('')
   const n = (value:number)=>value.toLocaleString(i18n.language)
   const medals=book.earned
@@ -106,7 +107,7 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
       <Profile data={data} book={book} pin={pin} wear={wear} personal={personal} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection book={book} pin={pin} wear={wear}/>
-    </section> : page==='missions' ? <section><h1 {...heading}>{t('weekly')}</h1><Weeks book={book}/>
+    </section> : page==='missions' ? <section><h1 {...heading}>{t('weekly')}</h1><Weeks book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
     </section> : <>
       <section className="hero">
         <div className="art">{medal}</div>

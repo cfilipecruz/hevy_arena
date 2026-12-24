@@ -303,5 +303,17 @@
   "wildEvent": "Calendar wildcard",
   "wildRule": "Train on a weekday you haven’t logged in the previous four weeks, if it fits your plans.",
   "wildTitle": "Wildcard",
-  "soloRule": "Optional · One dated sticker for this week’s card. No extra XP or penalty."
+  "soloRule": "Optional · One dated sticker for this week’s card. No extra XP or penalty.",
+  "certificate": "Achievement certificate",
+  "certNote": "Private display based on this history. No public credential or independent verification of performance.",
+  "reactions": "My reaction",
+  "applause": "Encore!",
+  "grit": "Quiet win",
+  "surprise": "Plot twist!",
+  "privateReaction": "Your reaction stays in this visit.",
+  "seasons": "Seasons",
+  "seasonLabel": "Season",
+  "seasonRule": "Earn three different event stickers in one calendar quarter to collect its stamp. Weeks belong to the quarter of their Monday.",
+  "tourTitle": "On tour",
+  "seasonGoal": "Collect three designs"
 }

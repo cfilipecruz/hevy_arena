@@ -10,3 +10,9 @@
 .sticker.wild { background:#c0fa50 }
 .ghost .sticker { filter:grayscale(1) }
 @media(prefers-reduced-motion:no-preference) { .stamped .sticker { animation: strike .45s ease-out } }
+.certificate { padding:18px; border:4px double #855623; margin-bottom:12px; background:radial-gradient(ellipse,#ffe2ac,#fff8e9) }
+.certificate h2 { font:italic bold 1.65rem Georgia,serif }
+.certificate h3 { font-size:1.45rem; margin:.4em 0; text-wrap:balance }
+.paper .pills button { color:var(--paper); background:#21251f }
+.paper .pills button[aria-pressed=true] { color:#192009; background:#c0fa50; outline:2px solid #192009 }
+.paper .pills button[aria-pressed=true]::before { content:'✓ '; margin-right:5px }

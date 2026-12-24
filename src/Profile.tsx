@@ -1,3 +1,4 @@
+import { Seasons } from './Events'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatted, monday, stamp, type Snapshot, type Journal } from './journal'
@@ -70,9 +71,9 @@ export function Profile({data,book,pin,wear,personal,live}:{data:Snapshot,book:J
     months.set(key,(months.get(key)??0)+1)
   }
   return <>
-    <div className="pills">{['yourStory','rankPath','settings'].map(tab=>
+    <div className="pills">{['yourStory','rankPath','seasons','settings'].map(tab=>
       <button key={tab} onClick={()=>set(tab)} aria-pressed={tab===mode}>{t(tab)}</button>)}</div>
-    {mode==='settings'?<Settings live={live} personal={personal}/>:<>
+    {mode==='seasons'?<Seasons book={book}/>:mode==='settings'?<Settings live={live} personal={personal}/>:<>
       <div className="showcase">
         <Medal motif={selected?.motif??'crown'} tier={selected?.tier??(data.level>=8?2:data.level>=4?1:0)}/>
         <div><small>{t('privateLabel')} / {t('current',{level:data.level})} · {data.xp.toLocaleString(i18n.language)} XP</small>
