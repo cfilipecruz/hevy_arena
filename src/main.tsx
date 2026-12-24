@@ -117,7 +117,7 @@ function Status() {
       {(diagnostic || fragment === 'failed') && <p>{t('revoke')}</p>}
       </>}
     </main>
-    {import.meta.env.MODE !== 'private-review' && <footer>{circle?t('circleStep'):demo ? <><span>{t('sampleNote')}</span><a href="?">{t('exit')}</a></> : t('status')}</footer>}
+    {import.meta.env.MODE !== 'private-review' && !circle && <footer>{demo ? <><span>{t('sampleNote')}</span><a href="?">{t('exit')}</a></> : t('status')}</footer>}
     </>
   )
 }

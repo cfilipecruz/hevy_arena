@@ -2,9 +2,14 @@ import {useEffect,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {alias,challenge,cheer,circleStore,createCircle,decide,forget,invite,pack,unpack,type Circle,type Message} from './circle'
 import {Medal} from './Medal'
+import {FriendModes} from './Network'
 import './friends.css'
 
 export function Friends({initial=''}:{initial?:string}){
+  return <FriendModes initial={initial}><ManualFriends initial={initial}/></FriendModes>
+}
+
+function ManualFriends({initial}:{initial:string}){
   const {t,i18n}=useTranslation()
   const [state,set]=useState<Circle>()
   const [busy,wait]=useState(true)

@@ -21,3 +21,24 @@
 .circle .sendCode h2 { overflow-wrap:anywhere; font-size:1.2rem }
 .circleHead small { font-size:.68rem; letter-spacing:.045em }
 .circle .chain { background:#1b2028; border-left:3px solid #bdabff }
+.network { overflow-wrap:anywhere }
+.network .exchange input { min-width:0; flex:1 1 190px }
+.network label { min-height:46px; gap:10px; padding-block:4px }
+.network input[type=checkbox] { width:20px; height:20px; accent-color:var(--lime) }
+.network .circleHead h1 { font-size:clamp(1.45rem,4vw,2.4rem) }
+.network [role=status] { padding-block:8px; color:var(--muted) }
+.network .circleHead > div { min-width:0 }
+.network .member summary { margin:0 }
+.network .chain h2 { margin:8px 0 }
+.network .chain progress { width:100% }
+.network .pills button { flex:auto }
+.network .pills button[aria-pressed=false] { background:#141519; color:var(--paper) }
+.network .pills button[aria-pressed=true] { color:#17132a; background:#cdc0ff }
+.network .chain small { text-transform:none; letter-spacing:.02em; font-size:.86rem }
+@media(max-width:430px) {
+  .network .circleHead h1 { font-size:1.08rem; line-height:1.2; letter-spacing:-.02em }
+  .network .circleHead { padding:12px 10px }
+  .network h2 { font-size:1.22rem }
+  .network [role=status]:empty { padding:0 }
+  .network .pills { margin:10px 0 }
+}
