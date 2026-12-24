@@ -204,7 +204,7 @@ test('purple secrets stay sealed until earned and can be worn',async({page})=>{
   await page.locator('.album .dormant').last().click()
   await expect(page.getByRole('dialog')).toContainText(en.unknown)
   await page.keyboard.press('Escape')
-  await page.getByText(en.veteran).click()
+  await page.getByText(en.tryHistory).click()
   await page.getByText(en.skip).first().click()
   await page.getByRole('button',{name:en.collection,exact:true}).click()
   await page.locator('.tiers .tone3').click()
