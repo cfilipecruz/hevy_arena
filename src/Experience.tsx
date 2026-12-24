@@ -23,7 +23,7 @@ export function Experience({result,expiry}:{result?:Result,expiry?:number}) {
   return <>
     <div className="strip"><small>{result?t('personal'):t('example')+' / '+(snapshot.days>=4?t('weeksAgo',{count:snapshot.weeks}):t('starting'))}</small>
       {!result && <button className="link" onClick={()=>setIndex((index+1)%examples.length)}>{t('switchProfile')} ↻</button>}
-      {!result && index!==examples.indexOf('veteran') && <button className="link" onClick={()=>setIndex(examples.indexOf('veteran'))}>{t('veteran')}</button>}
+      {!result && index!==examples.indexOf('veteran') && <button className="link" onClick={()=>setIndex(examples.indexOf('veteran'))}>{t('tryHistory',{defaultValue:'5Y'})}</button>}
     </div>
     <Journey key={index} personal={!!result} data={snapshot} expiry={expiry}/>
   </>
@@ -71,7 +71,7 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
   const [reactions,save]=useState<Record<number,string>>({})
   const [pin,wear]=useState('')
   const n = (value:number)=>value.toLocaleString(i18n.language)
-  const medals=book.earned
+  const medals=book.collected
   const title = ready?t(id):t(days?'forming':'empty')
   const next = t('remaining',{count:4-size})
   const starts = data.calendar.slice(-size)

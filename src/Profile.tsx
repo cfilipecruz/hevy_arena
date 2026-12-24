@@ -78,7 +78,7 @@ export function Profile({data,book,pin,wear,personal,live,guided,preference,seen
       <div className="showcase">
         <Medal motif={selected?.motif??'crown'} tier={selected?.tier??(data.level>=8?2:data.level>=4?1:0)}/>
         <div><small>{t('privateLabel')} / {t('current',{level:data.level})} · {data.xp.toLocaleString(i18n.language)} XP</small>
-          <h2>{t(selected?.motif??rank)}</h2><p>{t(data.personality)} · {book.earned.length} {t('badgeLabel')}</p>
+          <h2>{t(selected?.motif??rank)}</h2><p>{t(data.personality)} · {book.collected.length} {t('badgeLabel')}</p>
         </div>
       </div>
       {mode==='rankPath'?<>
