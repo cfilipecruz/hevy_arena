@@ -3,22 +3,13 @@ import {useTranslation} from 'react-i18next'
 import {formatted,stamp,type Journal} from './journal'
 import './events.css'
 
-const themes=['ticket','mirrorWeek','pause','wild'] as const
+import {eventFor} from './journal'
+export {eventFor}
 const icons={
   ticket:'M4 13H60V25Q48 32 60 39V51H4V39Q16 32 4 25ZM29 18V25H35V18ZM29 29V36H35V29ZM29 40V47H35V40Z',
   mirrorWeek:'M4 21L23 4V14H45Q61 14 60 35L49 29Q49 24 42 24H23V35ZM60 44L41 60V50H19Q3 50 4 29L15 35Q15 40 22 40H41V29Z',
   pause:'M10 8H26V56H10ZM38 8H54V56H38Z',
   wild:'M32 1L39 21 59 12 47 32 62 44 41 43 37 63 26 47 5 54 15 34 1 19 23 22Z'
-}
-export function eventFor(book:Journal,start:number) {
-  const prior=new Set([1,2,3,4].flatMap(n=>book.history.get(start-7*n)?.days.map(day=>day-start+7*n)??[]))
-  const days=book.history.get(start)?.days??[]
-  const slot=Math.floor((start+3)/7)
-  const kind=themes[((slot%4)+4)%4]!
-  const key=(!prior.size || (kind==='wild'&&prior.size===7))?'ticket':kind
-  const hits=days.find(day=>key==='ticket'||(key==='pause'?day-days[0]!>=2:
-    key==='mirrorWeek'?prior.has(day-start):!prior.has(day-start)))
-  return {key,start,hits,prior:[...prior].sort(),days}
 }
 type Edition=ReturnType<typeof eventFor>
 

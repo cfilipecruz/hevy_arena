@@ -18,6 +18,19 @@ export const families = [["odometer","career",[25,75,250,750]],
   ["relay","quarters",[2,4,8,16]],
   ["mixTape","clock",[2,5,12,28]]] as const
 const catalog = [
+  ['festival','festival','eventSet',1,1],
+  ['constellation','constellation','eventSet',1,2],
+  ['metronome','metronome','eventSet',1,1],
+  ['shoes','shoes','eventSet',1,2],
+  ['hammock','hammock','eventSet',1,1],
+  ['megaphone','megaphone','eventSet',1,0],
+  ['postcard','postcard','eventSet',1,1],
+  ['film','film','eventSet',1,2],
+  ['yinyang','yinyang','eventSet',1,1],
+  ['cakeSlice','cakeSlice','eventSet',1,1],
+  ['chess','chess','eventSet',1,2],
+  ['carousel','carousel','eventSet',1,2],
+  ['origami','origami','eventSet',1,1],
   ['confetti','confetti','calendarSet',1,1],
   ['parcel','parcel','calendarSet',1,1],
   ['lantern','lantern','calendarSet',1,1],
@@ -77,6 +90,17 @@ export type Award = { id:BadgeId, version:number, family?:Family, witness?:numbe
 export type Week = { start:number, days:number[], xp:number, identity:string, total:number, awards:Award[] }
 export const weeklyXP = [0,...scores.map((_,i)=>scores.slice(0,i+1).reduce((a,b)=>a+b,0))]
 
+export function eventFor(book:{history:Map<number,Week>},start:number) {
+  const prior=new Set([1,2,3,4].flatMap(n=>book.history.get(start-7*n)?.days.map(day=>day-start+7*n)??[]))
+  const days=book.history.get(start)?.days??[]
+  const themes=['ticket','mirrorWeek','pause','wild'] as const
+  const slot=Math.floor((start+3)/7)
+  const kind=themes[((slot%4)+4)%4]!
+  const key=(!prior.size || (kind==='wild'&&prior.size===7))?'ticket':kind
+  const hits=days.find(day=>key==='ticket'||(key==='pause'?day-days[0]!>=2:
+    key==='mirrorWeek'?prior.has(day-start):!prior.has(day-start)))
+  return {key,start,hits,prior:[...prior].sort(),days}
+}
 export function journal(data:Snapshot) {
   const prizes = new Map<BadgeId,Award>()
   for(const [id,motif,group,goal,tier] of catalog) prizes.set(id,{id,motif,group,goal,tier,value:0,version:1})
@@ -101,6 +125,10 @@ export function journal(data:Snapshot) {
   const nights=new Set<number>(), repeats=new Map<number,number>(), camp=new Set<number>()
   const counts=new Map<Family,number>()
   let lastMonth=-1, lastQuarter=-1, lastYear=-1, campStart=-Infinity, echoWeek=-Infinity
+  const designs=new Set<string>(), seasonTypes=new Map<number,Set<string>>(), seasons=new Map<number,Set<number>>()
+  const matches=new Map<number,number>(), wild=new Set<number>(), opening=new Set<string>(), stickerDays=new Set<number>()
+  const dawn=new Set<string>(), evening=new Set<string>()
+  let changedWeek=-Infinity
   let early=false,late=false,returnWeek:number|undefined
   let previous:number|undefined, comeback:number|undefined, total=0
   for (const [i,{day,hour,identity}] of records.entries()) {
@@ -202,6 +230,45 @@ export function journal(data:Snapshot) {
     if(hour>=18&&crosses(nights,weekday,5))mark('firefly',1)
     repeats.set(weekday,(repeats.get(weekday)??0)+1)
     if(repeats.get(weekday)===24)mark('anchor',1)
+    // Only the first successful day can earn a given week's sticker.
+    if(i>=12&&identity!==records[i-1]?.identity)changedWeek=start
+    const event=eventFor({history},start)
+    if(event.hits!==undefined&&changedWeek===start)mark('origami',1)
+    if(event.hits===day){
+      const mondayDate=stamp(start),seasonYear=mondayDate.getUTCFullYear()
+      const season=seasonYear*4+Math.floor(mondayDate.getUTCMonth()/3)
+      const types=seasonTypes.get(season)??new Set<string>()
+      const won=seasons.get(seasonYear)??new Set<number>()
+      const key=event.key
+      designs.add(key);types.add(key);seasonTypes.set(season,types)
+      if(types.size>=3)won.add(season)
+      seasons.set(seasonYear,won)
+      if(designs.size===4)mark('festival',1)
+      if(types.size===4)mark('constellation',1)
+      if(won.size===4)mark('film',1)
+      if(key==='mirrorWeek'){
+        matches.set(weekday,(matches.get(weekday)??0)+1)
+        if(matches.get(weekday)===4)mark('metronome',1)
+      }
+      if(key==='wild'&&crosses(wild,weekday,3))mark('shoes',1)
+      if(key==='pause'&&w.days.length===2&&day-w.days[0]!>=4)mark('hammock',1)
+      if(key==='ticket'&&!event.prior.length&&i>0)mark('megaphone',1)
+      if(mondayDate.getUTCMonth()!==date.getUTCMonth())mark('postcard',1)
+      if(hour<9)dawn.add(key)
+      if(hour>=18)evening.add(key)
+      if(dawn.has(key)&&evening.has(key))mark('yinyang',1)
+      if(w.days.length===1)opening.add(key)
+      if(opening.size>=3)mark('chess',1)
+      if(crosses(stickerDays,weekday,7))mark('carousel',1)
+      if(first!==undefined){
+        const birthday=stamp(first)
+        for(const y of [seasonYear,stamp(start+6).getUTCFullYear()]){
+          if(y<=stamp(first).getUTCFullYear())continue
+          birthday.setUTCFullYear(y,stamp(first).getUTCMonth(),stamp(first).getUTCDate())
+          if(monday(birthday.getTime()/86400000)===start)mark('cakeSlice',1)
+        }
+      }
+    }
     activeMonths.add(year*12+date.getUTCMonth())
     if(date>=anniversary5) mark('museum',activeMonths.size)
     const slot=date.getUTCMonth()*100+date.getUTCDate()

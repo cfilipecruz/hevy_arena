@@ -1,4 +1,17 @@
 const path={
+  festival:'M-75 -38H75V-12Q44 0 75 13V43H-75V14Q-44 0 -75 -14Z',
+  constellation:'M0 -79L23 -24 80 -24 36 11 48 70 0 37 -48 70 -36 11 -80 -24 -23 -24Z',
+  metronome:'M-47 64L-17 -68H17L47 64Z',
+  shoes:'M-73 26L-38 -52 14 -33 17 5 72 22V47H-72Z',
+  hammock:'M-81 -45Q0 24 81 -45Q0 127 -81 -45Z',
+  megaphone:'M-69 -20L-19 -22 60 -65V41L-16 17 -2 65H-35L-49 14H-69Z',
+  postcard:'M-81 -57H81V57H-81Z',
+  film:'M-77 -56H77V56H-77Z',
+  yinyang:'M0 -68A68 68 0 1 1 0 68A68 68 0 1 1 0 -68Z',
+  cakeSlice:'M-64 -18L31 -57Q58 -43 65 -9V50H-64Z',
+  chess:'M-38 43Q-1 35 -17 -11L-42 -23 -62 12 -79 -12 -42 -61 -15 -73 -12 -52Q44 -46 41 43ZM-54 44H56V67H-54Z',
+  carousel:'M-75 -15L0 -71 75 -15ZM-61 40H61V58H-61Z',
+  origami:'M-88 -10L88 -62 13 67 -8 19 -43 49 -46 7Z',
   odometer:'M-70 40V5A70 70 0 0 1 70 5V40Z',
   rings:'M-82 -9H78V9H-82Z',
   helm:'M0 -66L65 0 0 66 -65 0Z',
@@ -34,7 +47,20 @@ export function SceneArt({m,tier,c}:{m:Scene,tier:number,c:string}){
   return <>
     {special&&tier>=1&&<path d="M-65 46L-79 80 -46 72 -30 91 -12 48M65 46L79 80 46 72 30 91 12 48" fill={c}/>}
     {special&&tier>=2&&<path d="M-65 -43L-80 -79 -51 -70 -36 -92 -20 -60M32 -65L45 -88 53 -67 80 -73 65 -46" fill="#ffdb58"/>}
-    <path d={path[m]} fill={special?c:['clover','tent','puzzle','kite'].includes(m)?mint:['snowglobe','anchor','hourglass','bookStack'].includes(m)?blue:coral}/>
+    <path d={path[m]} fill={special?c:['postcard','origami','chess','film'].includes(m)?cream:['festival','cakeSlice','carousel','constellation'].includes(m)?'#ffd15a':['clover','tent','puzzle','kite'].includes(m)?mint:['snowglobe','anchor','hourglass','bookStack'].includes(m)?blue:coral}/>
+    {m==='festival'&&<path d="M35 -35V40M-39 -11H12M-39 9H-10" strokeDasharray="9 7"/>}
+    {m==='constellation'&&<path d="M-65 -65L-30 -35 10 -54 55 -67M0 -13L-13 22 17 22Z" stroke={blue} fill={cream}/>}
+    {m==='metronome'&&<><path d="M-8 43L63 -62" strokeWidth="12"/><path d="M18 -21L35 -42 56 -29 39 -5Z" fill={blue}/></>}
+    {m==='shoes'&&<path d="M-72 30H65M-24 -21L4 -25M-28 -4L10 -7" strokeWidth="11" stroke={cream}/>}
+    {m==='hammock'&&<><path d="M-77 -62V57M77 -62V57" stroke={mint} strokeWidth="12"/><path d="M-25 -64H4L-25 -33H4M21 -78H39L21 -58H39" stroke={cream} fill="none"/></>}
+    {m==='megaphone'&&<path d="M-26 -21V19M35 -42V25" stroke={cream} strokeWidth="12"/>}
+    {m==='postcard'&&<><path d="M-74 35L-38 -20 -10 35Z" fill={mint}/><path d="M19 -42H62V-14H19Z" fill={coral}/><path d="M12 9H61M12 28H46"/></>}
+    {m==='film'&&<><path d="M-73 -42H75M-73 42H75" strokeWidth="11" strokeDasharray="11 10"/><path d="M-61 -24H-6V23H-61Z" fill={blue}/><path d="M8 -24H61V23H8Z" fill={coral}/></>}
+    {m==='yinyang'&&<><path d="M0 -68A34 34 0 0 1 0 0A34 34 0 0 0 0 68A68 68 0 0 0 0 -68Z" fill={blue}/><circle cy="-34" r="13" fill={cream}/><circle cy="33" r="12"/></>}
+    {m==='cakeSlice'&&<><path d="M-61 -14H61M-60 21H61" stroke={cream} strokeWidth="12"/><circle cx="11" cy="-47" r="19" fill={coral}/><path d="M10 -62L26 -81"/></>}
+    {m==='chess'&&<><circle cx="-38" cy="-35" r="6"/><path d="M24 -26L8 -13M36 -6L16 9" stroke={coral}/></>}
+    {m==='carousel'&&<><path d="M-52 -12V40M0 -12V40M52 -12V40"/><path d="M-65 11H-34M-12 25H13M35 10H67" strokeWidth="17" stroke={mint}/></>}
+    {m==='origami'&&<path d="M-46 6L87 -60 -9 19 -43 48Z" fill={blue}/>}
     {m==='rings'&&<>
       {[-1,1].map(i=><g key={i} transform={'scale('+i+' 1)'}><rect x="44" y="-48" width="21" height="96" rx="8" fill={blue}/><rect x="65" y="-31" width="16" height="62" rx="6" fill={c}/></g>)}
       <ellipse cx="-5" cy="3" rx="25" ry="48" stroke="#ffe05e" fill="none" strokeWidth="13" transform="rotate(22)"/>
@@ -50,6 +76,7 @@ export function SceneArt({m,tier,c}:{m:Scene,tier:number,c:string}){
     {m==='mixTape'&&<><rect x="-62" y="-35" width="124" height="55" rx="13" fill={cream}/>{[-32,32].map(x=><circle key={x} cx={x} cy="-8" r="17" fill={coral}/>)}<path d="M-41 51L-28 31H28L41 51Z" fill={blue}/></>}
     {m==='compassRose'&&<path d="M-28 43L-14 -4 28 -43 13 8Z" fill={coral}/>}
     {m==='relay'&&<path d="M-14 -35Q14 -58 43 -36L37 -17Q14 -32 -19 -15Z" fill={cream}/>}
+    {m==='bridge'&&<path d="M-41 -60V-13M0 -74V-8M41 -60V-13" strokeWidth="7" stroke={cream}/>}
     {m==='bridge'&&<path d="M-79 -39Q0 -115 79 -39M-76 58H56" fill="none" stroke={blue} strokeWidth="11"/>}
     {m==='hourglass'&&<path d="M-34 -38H34L0 0 -36 57H36L0 0Z" fill="#ffdc68"/>}
     {m==='snowglobe'&&<path d="M-46 25L-5 -31 14 -1 21 -12 43 23ZM-36 45H37" fill={cream}/>}

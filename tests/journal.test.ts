@@ -16,7 +16,7 @@ test('calendar conserves XP and awards on every sample',()=>{
   for(let i=0;i<8;i++) {
     const data=sample(i),book=journal(data)
     expect([...book.history.values()].reduce((s,w)=>s+w.xp,0)).toEqual(data.xp)
-    expect(book.awards).toHaveLength(92)
+    expect(book.awards).toHaveLength(105)
     expect([...book.history.values()].flatMap(w=>w.awards).length).toBe(book.earned.length)
   }
 })
@@ -95,4 +95,15 @@ test('optional dates use local days and count a repeated session once',()=>{
   const records=journal(portrait([d,d],new Date(2026,0,1)))
   expect(records.earned.filter(a=>a.id==='parcel')).toHaveLength(1)
   expect(records.earned.some(a=>a.id==='confetti')).toBe(false)
+})
+test('event set uses first hit and week boundaries, without awarding a gap on debut',()=>{
+  const data=sample(0),b=journal(data)
+  expect(b.earned.some(a=>a.id==='megaphone')).toBe(false)
+  const start=new Date(2025,0,6,12).getTime()
+  const followed=journal(portrait([start,start+35*86400000],new Date(2025,3,1)))
+  const comeback=followed.earned.find(a=>a.id==='megaphone')
+  expect(comeback?.date).toBe([...followed.history.values()][1]?.days[0])
+  for(const a of b.earned.filter(a=>a.group==='eventSet'&&a.id!=='origami')){
+    expect([...b.history.keys()].some(week=>eventFor(b,week).hits===a.date)).toBe(true)
+  }
 })
