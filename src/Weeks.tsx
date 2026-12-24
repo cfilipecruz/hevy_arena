@@ -1,3 +1,4 @@
+import { Events,eventFor,Sticker } from './Events'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatted, monday, type Journal, type Week } from './journal'
@@ -51,14 +52,14 @@ export function Weeks({book}:{book:Journal}){
     {items.map(w=><button className="link" key={w.start} onClick={()=>{open(w.start);set('weeklyCard')}}>{date(w.start)} ↗</button>)}
   </section>
   return <>
-    <div className="pills">{['nowWeek','past','ahead','versus','weeklyCard'].map(id=>
+    <div className="pills">{['nowWeek','past','ahead','versus','weeklyCard','events'].map(id=>
       <button key={id} aria-pressed={id===mode} onClick={()=>{set(id);open(undefined)}}>{t(id)}</button>)}</div>
     {(mode==='past'||mode==='weeklyCard') && !!entries.length && <label>{t('history')}
       <select value={current?.start} onChange={e=>open(Number(e.target.value))}>
         {entries.map(w=><option key={w.start} value={w.start}>{range(w.start)}</option>)}
       </select>
     </label>}
-    {mode==='versus'?<>
+    {mode==='events'?<Events book={book}/>:mode==='versus'?<>
       <p>{t('compare')}</p>
       <label>{t('oldBlock')}<select value={back} onChange={e=>look(+e.target.value)}>
         {[4,13,26,52].map(n=><option key={n} value={n}>{t('weeksAgo',{count:n})}</option>)}
@@ -69,6 +70,7 @@ export function Weeks({book}:{book:Journal}){
       <small>ARENA / {range(current.start)}</small>
       <h2>{t(current.days.length===1?'single':current.days.length===2?'doubleWeek':'fullWeek')}</h2>
       {echo(book,current.start).hit!==undefined && <b>★ {t('echoWon')}</b>}
+      {eventFor(book,current.start).hits!==undefined&&<div><Sticker event={eventFor(book,current.start)}/></div>}
       <div className="ribbon">{Array.from({length:7},(_,i)=><span key={i} className={current.days.includes(current.start+i)?'ink':''}>
         {current.days.includes(current.start+i)?'✓ ':''}{new Intl.DateTimeFormat(i18n.language,{timeZone:'UTC',weekday:'short'}).format((current.start+i)*86400000)}</span>)}</div>
       <div className="strip"><b>+{current.xp} XP</b><b>{t('days')} · {current.days.length}</b><b>{t('missionCount')} · {Math.min(current.days.length,3)}</b></div>

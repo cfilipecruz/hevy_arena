@@ -289,5 +289,19 @@
   "ledger": "Histórico de XP",
   "levelOnly": "Só mudanças de nível",
   "capped": "Limite semanal atingido",
-  "older": "Ver dias anteriores"
+  "older": "Ver dias anteriores",
+  "events": "Eventos a solo",
+  "ticketEvent": "Bilhete individual",
+  "ticketRule": "Um dia de treino válido esta semana garante-te lugar no cartaz.",
+  "ticketTitle": "Cabeça de cartaz",
+  "mirrorWeekEvent": "Mesmo dia, novo episódio",
+  "mirrorWeekRule": "Repete um dia da semana em que treinaste nas quatro semanas anteriores.",
+  "mirrorWeekTitle": "Repetição",
+  "pauseEvent": "O intervalo",
+  "pauseRule": "Regista dois dias de treino com pelo menos dois dias de diferença nesta semana. Mantém a tua rotina.",
+  "pauseTitle": "Rei da pausa",
+  "wildEvent": "O trunfo da semana",
+  "wildRule": "Se encaixar na tua rotina, treina num dia da semana sem registos nas quatro semanas anteriores.",
+  "wildTitle": "Trunfo",
+  "soloRule": "Opcional · Um autocolante para o cartão desta semana. Sem XP extra nem penalização."
 }

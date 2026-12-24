@@ -1,3 +1,4 @@
+import {eventFor} from '../src/Events'
 import {ledger} from '../src/Ledger'
 import {test, expect} from 'vitest'
 import {journal} from '../src/journal'
@@ -26,4 +27,18 @@ test('ledger includes capped days and reconciles rank transitions',()=>{
   expect(rows.at(-4)?.gain).toBe(0)
   expect(rows.filter(row=>row.promotion==='regular')).toHaveLength(1)
   expect(ledger(journal(portrait([...days,...days],new Date(2026,0,1))))).toEqual(rows)
+})
+test('weekly editions are stable under replay, gaps, future weeks and corrections',()=>{
+  const data=sample(0),book=journal(data)
+  const keys=new Set<string>()
+  for(const start of book.history.keys()){
+    const entry=eventFor(book,start)
+    keys.add(entry.key)
+    expect(entry.hits!==undefined).toBe(entry.key!=='wild')
+    expect(eventFor(book,start)).toEqual(entry)
+  }
+  expect(keys.size).toBe(4)
+  expect(eventFor(book,book.current+7).hits).toBeUndefined()
+  book.history.delete(book.current)
+  expect(eventFor(book,book.current).hits).toBeUndefined()
 })

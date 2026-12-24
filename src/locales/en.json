@@ -289,5 +289,19 @@
   "ledger": "XP history",
   "levelOnly": "Level changes only",
   "capped": "Weekly cap reached",
-  "older": "Show earlier days"
+  "older": "Show earlier days",
+  "events": "Solo events",
+  "ticketEvent": "Admit one",
+  "ticketRule": "One eligible training day this week puts your name on the bill.",
+  "ticketTitle": "Headliner",
+  "mirrorWeekEvent": "Same day, new episode",
+  "mirrorWeekRule": "Repeat any weekday you trained on in the previous four weeks.",
+  "mirrorWeekTitle": "Instant replay",
+  "pauseEvent": "The intermission",
+  "pauseRule": "Log two training days at least two calendar days apart this week. Keep your normal routine.",
+  "pauseTitle": "Pause pro",
+  "wildEvent": "Calendar wildcard",
+  "wildRule": "Train on a weekday you haven’t logged in the previous four weeks, if it fits your plans.",
+  "wildTitle": "Wildcard",
+  "soloRule": "Optional · One dated sticker for this week’s card. No extra XP or penalty."
 }

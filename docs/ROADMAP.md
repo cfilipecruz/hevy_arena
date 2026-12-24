@@ -27,7 +27,7 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 | Copper, bronze, gold, secret medals and animated unlocks | Completed | P0 M | Dated rules | Pilot | 26 rules, locked states, details, filter, pin and replay | Unit and browser | Exercise rules excluded |
 | Weekly missions | Completed | P0 M | Prior four weeks | Pilot | Show timing, reasons, status, remaining work, reward, archive and preview | Browser | Limited rotations |
 | Historical self-challenge | Completed | P1 M | Eight full weeks | Pilot | Compare equal four-week periods and open source cards | Browser | Consistency only |
-| Weekly themed solo events | Approved and pending | P1 M | Week boundaries | Pilot | Current, history, preview and capped cosmetic rewards | — | No community data |
+| Weekly themed solo events | Completed | P1 M | Week boundaries | Pilot | Current, history, preview and capped cosmetic rewards | Unit replay and correction | Active-week archive only |
 | Weekly cards | Completed | P1 M | Journal | Pilot | Browse active weeks, XP, identities and earned medals | Browser | No export |
 | Lifetime milestones and private profile | Completed | P1 M | Local calendar | Pilot | First day, anniversary, monthly attendance, selected title and medal | Unit and browser | Selection lasts one visit |
 | Account, privacy and accessibility | In progress | P0 L | Consent and release review | Owner + Hevy | Settings always available, deletion verified, WCAG 2.2 AA audit | Browser, keyboard, motion | Full assistive technology audit pending |
