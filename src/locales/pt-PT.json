@@ -285,5 +285,9 @@
   "topRank": "Escalão máximo · os níveis continuam",
   "profileHint": "Escolhe uma medalha da tua coleção para a destacar aqui.",
   "sessionLoading": "A verificar a tua sessão privada…",
-  "clockQuip": "Estilo livre no papel. O teu relógio tem contrato de exclusividade."
+  "clockQuip": "Estilo livre no papel. O teu relógio tem contrato de exclusividade.",
+  "ledger": "Histórico de XP",
+  "levelOnly": "Só mudanças de nível",
+  "capped": "Limite semanal atingido",
+  "older": "Ver dias anteriores"
 }

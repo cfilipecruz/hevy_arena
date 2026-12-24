@@ -285,5 +285,9 @@
   "topRank": "Highest rank · levels continue",
   "profileHint": "Pin a medal from your collection to display it here.",
   "sessionLoading": "Checking your private session…",
-  "clockQuip": "Freestyle on paper. Your watch has a much stricter contract."
+  "clockQuip": "Freestyle on paper. Your watch has a much stricter contract.",
+  "ledger": "XP history",
+  "levelOnly": "Level changes only",
+  "capped": "Weekly cap reached",
+  "older": "Show earlier days"
 }

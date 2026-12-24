@@ -1,3 +1,4 @@
+import { scores } from './lab/progression'
 import type { portrait } from './portrait'
 
 export type Snapshot = ReturnType<typeof portrait>
@@ -37,7 +38,7 @@ const catalog = [
 export type BadgeId = typeof catalog[number][0]
 export type Award = { id:BadgeId, motif:typeof catalog[number][1], group:string, goal:number, tier:number, value:number, date?:number }
 export type Week = { start:number, days:number[], xp:number, identity:string, total:number, awards:Award[] }
-export const weeklyXP = [0,100,125,135]
+export const weeklyXP = [0,...scores.map((_,i)=>scores.slice(0,i+1).reduce((a,b)=>a+b,0))]
 
 export function journal(data:Snapshot) {
   const prizes = new Map<BadgeId,Award>()

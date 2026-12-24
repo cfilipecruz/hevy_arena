@@ -1,3 +1,5 @@
+import { Ledger } from './Ledger'
+import { scores } from './lab/progression'
 import { Profile, RankHint, Story } from './Profile'
 import { Weeks, missionKey } from './Weeks'
 import { Collection } from './Collection'
@@ -96,7 +98,7 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
     </div>
   </section>
   const target=missions.find(m=>m.progress<m.target)
-  const reason = !ready?next:target?t('return',{xp:[100,25,10][target.target-1]}):t('rest')
+  const reason = !ready?next:target?t('return',{xp:scores[target.target-1]}):t('rest')
   return <>
     <nav>{(['home','collection','missions','profile'] as const).map(key=><button key={key} aria-current={(page==='intro'?'home':page)===key?'page':undefined}
       onClick={()=>go(key)}>{t(key)}</button>)}</nav>
@@ -124,6 +126,7 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
               <span>{t('creditDay',{day:i+1})} · {n(count)} × {value}</span><b>{n(count*value)} XP</b>
             </div>)}
           </details>
+          <Ledger book={book}/>
         </section>
         <section className="reward"><small>{t('collection')}</small>
           <p>{t('saved',{count:medals.length})}</p>

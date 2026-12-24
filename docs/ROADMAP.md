@@ -23,7 +23,7 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 | Onboarding and reveal | Completed | P0 M | Local day evidence | Pilot | Skip, replay, sparse path and translated evidence | Browser | Single-device snapshot |
 | Evolving personality | Completed | P0 M | Latest 12 active days | Pilot | Explain matches, alternatives and sustained prior identities | Unit and browser | Time-based only |
 | Permanent XP, levels and humorous ranks | Completed | P0 M | Distinct days | Pilot | Credits reconcile, no spending, rank titles and next threshold | Unit and replay | Rebuilt from available history |
-| Progression ledger | Approved and pending | P1 M | Weekly journal | Pilot | Audit day, points, cumulative XP, level and rank changes | — | Weekly totals only |
+| Progression ledger | Completed | P1 M | Weekly journal | Pilot | Audit day, points, cumulative XP, level and rank changes | Unit, replay | Limited to eligible starts |
 | Copper, bronze, gold, secret medals and animated unlocks | Completed | P0 M | Dated rules | Pilot | 26 rules, locked states, details, filter, pin and replay | Unit and browser | Exercise rules excluded |
 | Weekly missions | Completed | P0 M | Prior four weeks | Pilot | Show timing, reasons, status, remaining work, reward, archive and preview | Browser | Limited rotations |
 | Historical self-challenge | Completed | P1 M | Eight full weeks | Pilot | Compare equal four-week periods and open source cards | Browser | Consistency only |

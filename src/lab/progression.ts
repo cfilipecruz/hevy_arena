@@ -6,9 +6,9 @@ const dateIndex = (day: string) => {
   return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === day ? ms / 86400000 : NaN
 }
 const week = (index: number) => Math.floor((index + 3) / 7)
-const scores = [100, 25, 10]
+export const scores = [100, 25, 10]
 export const threshold = (level: number) => 25 * (level - 1) * (level + 2)
-const ranks = ['rookie', 'regular', 'veteran', 'icon']
+export const rankFor = (level:number) => level>=13?'icon':level>=8?'veteran':level>=4?'regular':'rookie'
 const milestones = [
   ['debut', 'days', 1], ['double', 'days', 2], ['ten', 'days', 10],
   ['month', 'weeks', 4], ['season', 'weeks', 12], ['encore', 'returns', 1],
@@ -74,7 +74,7 @@ export function score(eligible: {day:string, hour:number}[], today:string) {
   const thisWeek = weeks.get(week(now)) ?? 0
   return {
     ...facts, calendar, today:now, ...classify(sorted.slice(-12)), credits:scores.map((value,i)=>({value,count:[...weeks.values()].filter(days=>days>i).length})), sessions, xp, level, floor: threshold(level), next: threshold(level+1),
-    rank: ranks[Number(level >= 4) + Number(level >= 8) + Number(level >= 13)]!,
+    rank: rankFor(level),
     achievements: milestones.filter(([,key,target]) => facts[key] >= target).map(([id]) => id),
     missions: missions.map(([id,target]) => ({id,target,progress: Math.min(target,thisWeek)})),
   }
