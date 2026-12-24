@@ -73,6 +73,7 @@ export function Profile({data,book,pin,wear,personal,live,guided,preference,seen
   return <>
     <div className="pills">{['yourStory','rankPath','seasons','settings'].map(tab=>
       <button key={tab} onClick={()=>{set(tab);if(tab==="rankPath")note(tab)}} aria-pressed={tab===mode}>{t(tab)}</button>)}</div>
+    {!personal&&<a className="discovery" href="?circle">{t('friends')} ↗</a>}
     {mode==='seasons'?<Seasons book={book}/>:mode==='settings'?<><label><input type="checkbox" checked={guided} onChange={e=>preference(e.target.checked)}/>{t("guidance")}</label><Settings live={live} personal={personal}/></>:<>
       <div className="showcase">
         <Medal motif={selected?.motif??'crown'} tier={selected?.tier??(data.level>=8?2:data.level>=4?1:0)}/>

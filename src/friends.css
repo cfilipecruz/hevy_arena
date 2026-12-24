@@ -1,0 +1,23 @@
+.circle { max-width:790px; margin:auto }
+.circleHead,.exchange,.exchange form,.member { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px }
+.circleHead { background:linear-gradient(125deg,#332444,#242237); border-radius:20px; padding:16px 24px; flex-wrap:nowrap }
+.circleHead .pin { width:28%; max-width:150px; margin:0 }
+.circleHead h1 { margin:6px 0 }
+.circle fieldset { border:0; padding:0; min-width:0 }
+.exchange { margin:20px 0 }
+.exchange form { flex:1 1 270px }
+.exchange input,.sendCode textarea { color:var(--paper); background:#11131a; border:1px solid #838596; border-radius:10px; padding:12px; font:inherit; min-width:0; width:100% }
+.exchange input { flex:1 1 170px }
+.sendCode textarea { font: .9rem monospace; height:78px }
+.sendCode,.chain { background:#28253a; padding:16px; border-radius:16px; margin:16px 0 }
+.circle .pills button:first-child { color:#181328; background:#cdc0ff }
+.member { margin-block:12px; padding-bottom:10px; border-bottom:1px solid var(--edge) }
+.circle label { justify-content:start; overflow-wrap:anywhere }
+.circle button { overflow-wrap:anywhere }
+.circle details { margin-top:12px }
+.circle :is(input,textarea):focus-visible { outline:3px solid var(--lime) }
+@media(max-width:480px){ .circleHead { padding:14px } .exchange form button { flex:auto } }
+.circleLink { display:inline-block; padding:14px; color:var(--paper) }
+.circle .sendCode h2 { overflow-wrap:anywhere; font-size:1.2rem }
+.circleHead small { font-size:.68rem; letter-spacing:.045em }
+.circle .chain { background:#1b2028; border-left:3px solid #bdabff }

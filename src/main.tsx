@@ -1,3 +1,4 @@
+import { Friends } from './Friends'
 import './night.css'
 import { preferences } from './Profile'
 import { Connection } from './Connection'
@@ -14,7 +15,8 @@ import { Experience } from './Experience'
 preferences()
 const fragment = location.hash.slice(1)
 const diagnostic = /^failed-(code|internal|(?:token|workouts)-(?:[1-5]\d\d|format|network|client|grant))$/.exec(fragment)?.[1]
-if (fragment) history.replaceState(null, '', location.pathname)
+const circle=new URLSearchParams(location.search).has('circle')
+if (fragment) history.replaceState(null, '', location.pathname+(circle?'?circle':''))
 const ticket = /^test=[a-f0-9]{64}$/.test(fragment) ? fragment.slice(5) : ''
 const key = 'arena.language'
 let initial = 'en'
@@ -78,7 +80,7 @@ function Status() {
   const landing = <div className="landing">
         <div><small>{t('identity')}</small>
           <h1>{t('tagline')}</h1>
-          {!fragment && <a className="action" href="?demo">{t('preview')} →</a>}
+          {!fragment && <><a className="action" href="?demo">{t('preview')} →</a> <a className="circleLink" href="?circle">{t('friends')} ↗</a></>}
         </div>
         <div className="art cast"><Medal motif="bag"/><Medal motif="rise" tier={0}/><Medal motif="daylight"/></div>
       </div>
@@ -98,7 +100,7 @@ function Status() {
       </label>
     </header>
     <main>
-      {import.meta.env.MODE === 'private-review' ? <PrivateReview/> : demo ? <Experience/> : <>
+      {import.meta.env.MODE === 'private-review' ? <PrivateReview/> : circle ? <><a href="?demo">← {t('backArena')}</a><Friends initial={fragment.startsWith('friend=')?fragment.slice(7,657):''}/></> : demo ? <Experience/> : <>
       {ticket || location.protocol === 'file:' ? landing :
         <Connection returning={fragment === 'connected'} landing={landing}/>}
       {ticket && !failed && <section>
@@ -115,7 +117,7 @@ function Status() {
       {(diagnostic || fragment === 'failed') && <p>{t('revoke')}</p>}
       </>}
     </main>
-    {import.meta.env.MODE !== 'private-review' && <footer>{demo ? <><span>{t('sampleNote')}</span><a href="?">{t('exit')}</a></> : t('status')}</footer>}
+    {import.meta.env.MODE !== 'private-review' && <footer>{circle?t('circleStep'):demo ? <><span>{t('sampleNote')}</span><a href="?">{t('exit')}</a></> : t('status')}</footer>}
     </>
   )
 }
