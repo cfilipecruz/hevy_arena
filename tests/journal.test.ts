@@ -16,7 +16,7 @@ test('calendar conserves XP and awards on every sample',()=>{
   for(let i=0;i<8;i++) {
     const data=sample(i),book=journal(data)
     expect([...book.history.values()].reduce((s,w)=>s+w.xp,0)).toEqual(data.xp)
-    expect(book.awards).toHaveLength(36)
+    expect(book.awards).toHaveLength(92)
     expect([...book.history.values()].flatMap(w=>w.awards).length).toBe(book.earned.length)
   }
 })
@@ -45,7 +45,7 @@ test('weekly editions are stable under replay, gaps, future weeks and correction
 })
 test('purple requires elapsed anniversaries and distributed weeks, even with duplicates',()=>{
   const base=(n:number,step:number)=>Array.from({length:n},(_,i)=>new Date(2020,0,6+i*step,8).getTime())
-  const purple=(times:number[])=>journal(portrait(times,new Date(2026,4,1))).earned.filter(x=>x.tier===3).map(x=>x.id)
+  const purple=(times:number[])=>journal(portrait(times,new Date(2026,4,1))).earned.filter(x=>x.tier===3&&!x.family).map(x=>x.id)
   expect(purple(base(1095,1))).toEqual([])
   expect(purple(base(150,14))).toEqual(['museum'])
   expect(purple(base(158,7))).toEqual(['keeper'])
@@ -76,4 +76,23 @@ test('museum needs both a fifth anniversary and 48 separate active months',()=>{
   expect(earned(months.slice(0,60))).toBe(false)
   expect(earned([...months.slice(0,46),months[60]!])).toBe(false)
   expect(earned([...months.slice(0,47),months[60]!])).toBe(true)
+})
+test('stages preserve dates and never multiply daily credit or survive lost evidence',()=>{
+  const days=Array.from({length:80},(_,i)=>new Date(2023,0,1+7*i,10).getTime())
+  const build=(times:number[])=>journal(portrait(times,new Date(2026,1,1)))
+  const data=build(days)
+  const family=(b:typeof data)=>b.earned.filter(a=>a.family==='odometer')
+  expect(family(data).map(a=>a.atUnlock)).toEqual([75,25])
+  expect(family(data)[0]?.date).toBe([...data.history.values()][74]?.days[0])
+  expect(family(build(days.slice(0,74)))).toHaveLength(1)
+  expect(family(build([...days,...days]))).toEqual(family(data))
+  expect(data.collected.filter(a=>a.family==='odometer')).toHaveLength(1)
+  expect(new Set(data.awards.map(a=>a.id)).size).toBe(data.awards.length)
+  expect([...data.history.values()].at(-1)?.total).toBe(8000)
+})
+test('optional dates use local days and count a repeated session once',()=>{
+  const d=new Date(2025,11,25,0,1).getTime()
+  const records=journal(portrait([d,d],new Date(2026,0,1)))
+  expect(records.earned.filter(a=>a.id==='parcel')).toHaveLength(1)
+  expect(records.earned.some(a=>a.id==='confetti')).toBe(false)
 })

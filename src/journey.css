@@ -95,62 +95,6 @@ main > section:has(.album),main > section:has(.trail) { background:none; padding
 .tone1 { --accent:#b9d8fa }
 .tone2 { --accent:#ffda61 }
 .tone3 { --accent:#cf9cff }
-.tiers { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:18px }
-.tiers button { display:grid; align-content:start; text-align:left; color:var(--accent); background:#202329; border:0; border-top:4px solid; padding:16px; gap:5px }
-.tiers button span { color:var(--paper); font-size:.88rem; font-weight:400 }
-.tiers button strong { font-variant-numeric:tabular-nums }
-.tiers button:is(:hover,[aria-pressed=true]) { outline:2px solid var(--accent); outline-offset:-2px }
-dialog[class*=tone] { border-color:var(--accent) }
-dialog.mint.tone3 { background:radial-gradient(circle at 50% 24%,#6432aa,#231339 46%); color:#fff4d8; box-shadow:0 0 48px #984dff55 }
-dialog.mint.tone3 :is(small,p) { color:#eee0ff }
-dialog.mint.tone3 button:not(.turnBack):not(.shut) { color:#251037; background:#e4caff }
-@media(max-width:720px) {
-  .tiers { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .tiers button { padding:10px; font-size:.95rem }
-}
-@media(prefers-reduced-motion:no-preference) {
-  dialog.mint[open] .tier0 { animation:stampPin .36s ease-out }
-  dialog.mint[open] .tier1 { animation:spinPin .56s ease-out }
-  dialog.mint[open] .tier3 { animation:legendPin .95s ease-out }
-  dialog.mint[open] .orbit { animation:orbitPin 1.1s ease-out; transform-origin:center }
-  @keyframes stampPin { from { transform:scale(1.3); opacity:0 } 70% { transform:scale(.94) } }
-  @keyframes spinPin { from { transform:rotateY(180deg); opacity:0 } }
-  @keyframes legendPin { from { transform:translateY(25px) scale(.5); opacity:0 } 68% { transform:scale(1.08); filter:drop-shadow(0 0 15px #def) } }
-  @keyframes orbitPin { from { transform:rotate(-105deg) scale(.3) } }
-}
-.albumTools select { max-width:min(100%,210px) }
-@media(max-width:620px) {
-  .strip.albumTools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:0 }
-  .albumTools b { grid-column:1/-1 }
-  .albumTools label { display:grid; gap:4px; font-size:.86rem }
-  .albumTools select { width:100%; min-width:0 }
-  .tiers { margin-bottom:12px }
-}
-
-main .album { grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr)); gap:12px }
-main .album button { display:flex; flex-direction:column; gap:4px; justify-content:start; align-items:center; text-align:center; font-size:1rem; line-height:1.12; padding:10px 6px 12px; color:var(--paper); border:0; border-radius:14px; background:radial-gradient(ellipse at 50% 34%,color-mix(in srgb,var(--accent) 18%,#16191d),#1d2027 69%); box-shadow:inset 0 -3px var(--accent) }
-main .album .tone3,.tiers .tone3 { background:radial-gradient(ellipse at 50% 25%,#573483,#29193e 76%) }
-main .album button small { color:var(--accent); margin-top:auto; padding-top:5px; font-size:.69rem; letter-spacing:.045em }
-main .album .pin { width:92%; max-width:130px; margin:0 auto 6px }
-main .album button:hover { outline:2px solid var(--accent) }
-main .tiers button { display:flex; align-items:center; justify-content:space-between; padding:10px; font-size:.92rem; border-top:0; border-left:4px solid }
-main .tiers strong { font-size:.8rem; white-space:nowrap }
-dialog.reverse { padding:18px; border-radius:20px; border-top:6px solid var(--accent) }
-dialog.reverse .turnBack small { color:inherit }
-dialog.reverse .turnBack { display:flex; flex-direction:column; align-items:center; gap:12px; padding:12px 4px; background:transparent; color:inherit; font-weight:400; line-height:1.4 }
-.turnBack #award { font-size:1.7rem; font-weight:900; letter-spacing:-.04em }
-.turnBack strong { font-size:1.35rem }
-dialog.reverse .shut { background:transparent; color:inherit }
-dialog.reverse button:focus-visible { outline:3px solid currentColor; outline-offset:2px }
-@media(max-width:540px){
- main .album { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px }
- main .tiers button { padding:6px; font-size:.82rem }
- main .tiers strong { font-size:.71rem }
-}
-@media(prefers-reduced-motion:no-preference){
- dialog.reverse[open] { animation:turnOver .4s cubic-bezier(.2,.8,.25,1) }
- @keyframes turnOver { from { opacity:0; transform:perspective(800px) rotateY(90deg) scale(.8) } }
-}
 .discovery { display:flex; flex-wrap:wrap; gap:8px 18px; text-align:left; color:var(--paper); background:linear-gradient(110deg,#3b264e,#252338); margin-block:12px; padding:14px 18px }
 .discovery small { color:#dfbcff }
 @media(prefers-reduced-motion:no-preference){ .discovery { animation:lift .32s ease-out } }

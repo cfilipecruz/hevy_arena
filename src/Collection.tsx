@@ -1,82 +1,144 @@
-import { useRef, useState, useEffect } from 'react'
-import { useTranslation } from 'react-i18next'
-import { Medal } from './Medal'
-import { formatted, type Award, type Journal } from './journal'
+import {useEffect,useRef,useState} from 'react'
+import {useTranslation} from 'react-i18next'
+import {Medal} from './Medal'
+import {formatted,type Award,type Journal} from './journal'
+import './album.css'
 
 export const metals=['bronze','silver','gold','legendary']
-export function Collection({book,pin,wear,first}:{first:boolean,book:Journal,pin:string,wear:(id:string)=>void}) {
-  const {t,i18n}=useTranslation()
-  const [filter,set]=useState('all')
-  const [sort,order]=useState('recent')
-  const [selected,select]=useState<string|undefined>(first?'debut':undefined)
-  const item=book.awards.find(row=>row.id===selected)
-  const [certificate,toggle]=useState(false)
-  const ref=useRef<HTMLDialogElement>(null)
-  const source=useRef<HTMLButtonElement|null>(null)
-  function turnBack(){
-    const node=ref.current
-    if(!node?.open)return
-    node.close()
-    if(!document.documentElement.classList.contains('noMotion') && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-      source.current?.animate([{transform:'perspective(700px) rotateY(-88deg)'},{transform:'none'}],{duration:280,easing:'ease-out'})
-  }
-  useEffect(()=>{
-    if(first)ref.current?.showModal()
-  },[first])
-  const hidden=(a:Award)=>a.date===undefined && a.group==='secret'
-  const rule=(a:Award)=>hidden(a)?t(['bear','planet','cassette'].includes(a.motif)?a.motif+'Hint':'unknown'):t(a.motif+'Info')
-  const title=(a:Award)=>t(hidden(a)?'hide':a.motif)
-  const coin=(a:Award)=><Medal motif={hidden(a)?'mystery':a.motif} tier={a.tier} locked={a.date===undefined}/>
-  const status=(a:Award)=>a.date!==undefined?formatted(a.date,i18n.language):hidden(a)?'???':Math.min(a.value,a.goal)+' / '+a.goal
-  const list=[...book.earned,...book.upcoming,...book.awards.filter(hidden)]
-    .filter(a=>filter==='all'||filter===a.group||filter===(a.date===undefined?'locked':'unlocked')||metals[a.tier]===filter)
-  if(sort==='near')list.sort((a,b)=>Number(b.date===undefined)-Number(a.date===undefined))
-  if(sort==='metal')list.sort((a,b)=>b.tier-a.tier)
-  return <>
+const hidden=(a:Award)=>a.date===undefined&&a.group==='secret'
+type Display={book:Journal,pin:string,wear:(id:string)=>void,first:boolean}
 
-    <div className="tiers">{metals.map((key,i)=><button key={key} className={'tone'+i} aria-pressed={filter===key} onClick={()=>set(filter===key?'all':key)}>
-      <b>{t(key)}</b>
-      <strong>{book.earned.filter(a=>a.tier===i).length} / {book.awards.filter(a=>a.tier===i).length}</strong>
-    </button>)}</div>
-    <div className="strip albumTools">
-      <b aria-live="polite">{book.earned.length} / {book.awards.length} · {t('unlocked')}</b>
-      <label>{t('filter')}<select value={filter} onChange={e=>set(e.target.value)}>
-        {['all','unlocked','locked',...metals,...new Set(book.awards.map(a=>a.group))].map(k=><option key={k} value={k}>{t(k)}{book.awards.some(a=>a.group===k)?` · ${book.earned.filter(a=>a.group===k).length}/${book.awards.filter(a=>a.group===k).length}`:''}</option>)}
-      </select></label>
-      <label>{t('sort')}<select value={sort} onChange={e=>order(e.target.value)}>
-        {['recent','near','metal'].map(k=><option key={k} value={k}>{t(k)}</option>)}
-      </select></label>
+export function album(book:Journal){
+  const cards=new Map<string,Award[]>()
+  for(const a of book.awards){
+    const key=a.family??a.id
+    if(!cards.has(key))cards.set(key,[])
+    cards.get(key)!.push(a)
+  }
+  return [...cards.values()].map(stages=>{
+    const current=stages.filter(a=>a.date!==undefined).at(-1)
+    const next=stages.find(a=>a.date===undefined)
+    return {stages,current,next,base:current??stages[0]!}
+  })
+}
+type Card=ReturnType<typeof album>[number]
+function TradingCard({book,card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=>void}&Display){
+  const {t,i18n}=useTranslation()
+  const {stages,current,base}=card
+  const [preview,pick]=useState<number>()
+  const [back,turn]=useState(first)
+  const front=useRef<HTMLButtonElement>(null), reverse=useRef<HTMLButtonElement>(null)
+  const scroller=useRef<HTMLDivElement>(null)
+  const a=stages.find(s=>s.tier===preview)??base
+  const next=stages[a.tier+1]
+  const sealed=hidden(a)
+  const name=t(sealed?'hide':a.motif)
+  const rarity=t(metals[a.tier]!)
+  const rule=(s:Award)=>t(s.motif+'Info',{count:s.goal})+(s.family&&s.tier===3?' '+t('threeYears'):'')
+  const unlocked=a.date!==undefined
+  const date=(day:number)=>formatted(day,i18n.language)
+  function flip(){
+    turn(!back)
+    requestAnimationFrame(()=>(back?front:reverse).current?.focus({preventScroll:true}))
+  }
+  useEffect(()=>{if(scroller.current)scroller.current.scrollTop=0},[preview,back])
+  useEffect(()=>{if(first)reverse.current?.focus()},[first])
+  function controls(){
+    if(!a.family)return null
+    return <div className="stepsIn" role="group" aria-label={t('stages')}>
+      {stages.map(s=>{
+        const top=current?.id===s.id,won=s.date!==undefined
+        const title=t(metals[s.tier]!)+' · '+t(top?'currently':won?'unlocked':'locked')
+        return <button key={s.id} className={'tone'+s.tier} aria-label={title} title={title}
+          aria-pressed={a.id===s.id} aria-current={top?'step':undefined} onClick={()=>pick(s.tier)}>
+          <span aria-hidden="true">{top?'♛':won?'✓':['I','II','III','IV'][s.tier]}</span>
+        </button>
+      })}
     </div>
-    <progress aria-label={t('collection')} value={book.earned.length} max={book.awards.length}/>
-    {!list.length && <p>{t('noResults')} <button onClick={()=>set('all')}>{t('resetAlbum')}</button></p>}
-    <div className="shelf album">{list.map(a=><button className={"tone"+a.tier} key={a.id} aria-label={title(a)} aria-description={t(metals[a.tier]!)+' · '+t('flip')} aria-haspopup="dialog"
-      onClick={e=>{source.current=e.currentTarget;toggle(false);select(a.id);ref.current?.showModal()}}>
-      {coin(a)}<span>{title(a)}</span>
-      <small>{t(metals[a.tier]!)}</small>
-    </button>)}</div>
-    <dialog onClose={()=>{if(first)document.querySelector<HTMLButtonElement>('.coach button')?.focus()}} ref={ref} aria-labelledby="award" className={'reverse tone'+item?.tier+(item?.date!==undefined?' mint':'')}>
-      {item && certificate && item.date!==undefined?<div className="certificate">
+  }
+  return <article className={'scene tone'+a.tier} onKeyDown={e=>{if(back&&e.key==='Escape')flip()}}>
+    <div className={'rotor'+(back?' flipped':'')}>
+      <div className="face obverse" inert={back}>
+        <button ref={front} className="showBack" aria-label={name} aria-description={rarity+' · '+t(unlocked?'unlocked':'locked')+' · '+t('flip')} onClick={flip}>
+          <Medal motif={sealed?'mystery':a.motif} tier={a.tier} locked={!unlocked}/>
+          <b>{name}</b>
+          <small aria-live="polite">{!unlocked?t('locked')+' · ':a!==base?t('previewStage')+' · ':''}{rarity}</small>
+        </button>
+        {controls()}
+      </div>
+      <div className="face verso" inert={!back}>
+        <div className="cardScroll" ref={scroller} tabIndex={0} role="group" aria-label={name} onClick={e=>{if(e.target===e.currentTarget)flip()}}>
+          <button className="showFront" ref={reverse} onClick={flip} aria-label={t('flipBack')+' · '+name}>
+            <small>{rarity} ↶</small>
+            <b>{name}</b>
+            {sealed?<span>{t(['bear','planet','cassette'].includes(a.motif)?a.motif+'Hint':'unknown')}</span>:<>
+              <em>{t(a.motif+'Quip')}</em>
+              <span>{rule(a)}</span>
+              <strong>{t(unlocked?'credited':'locked')} · {a.atUnlock??a.value} / {a.goal}</strong>
+              {a.date!==undefined&&<span>{t('earnedDate')} · {date(a.date)}<br/>{t('earnedWeek')} · {[...book.history.keys()].filter(k=>k<=a.date!).length}</span>}
+              {book.first!==undefined&&<span>{t('sinceStart')} · {date(book.first)}</span>}
+              {next&&<span>{t('futureStage')} · {t(metals[next.tier]!)}<br/>{rule(next)}</span>}
+              {unlocked&&<span>{t('rewardOnly')} · v{a.version}</span>}
+            </>}
+          </button>
+          {unlocked&&<>
+            <button className="wear" aria-pressed={pin===a.id} onClick={()=>wear(pin===a.id?'':a.id)}>{t(pin===a.id?'pinned':'pin')}</button>
+            <button className="receipt" onClick={()=>certify(a)}>{t('certificate')}</button>
+          </>}
+        </div>
+        {controls()}
+      </div>
+    </div>
+  </article>
+}
+
+export function Collection(props:Display){
+  const {t,i18n}=useTranslation()
+  const {book,first}=props
+  const [filter,set]=useState('all'),[tier,metal]=useState('anyTier'),[sort,order]=useState('recent'),[category,choose]=useState('all')
+  const [item,select]=useState<Award>()
+  const dialog=useRef<HTMLDialogElement>(null)
+  const cards=album(book)
+  const near=(c:Card)=>c.next&&!hidden(c.next)?Math.min(1,c.next.value/c.next.goal):-1
+  const list=cards.filter(({base,current,stages})=>
+    (filter==='all'||filter===(current?'unlocked':'locked')||filter===(base.family?'evolving':'uniqueSet'))&&
+    (tier==='anyTier'||stages.some(a=>metals[a.tier]===tier&&(filter==='unlocked'?a.date!==undefined:filter==='locked'?a.date===undefined:true)))&&
+    (category==='all'||category===base.group))
+  list.sort((a,b)=>{
+    if(first&&(a.base.id==='debut'||b.base.id==='debut'))return a.base.id==='debut'?-1:1
+    if(sort==='near')return near(b)-near(a)
+    if(sort==='metal')return b.base.tier-a.base.tier
+    return (b.base.date??-1)-(a.base.date??-1)
+  })
+  const selectBox=(label:string,value:string,setter:(v:string)=>void,keys:string[])=><label>{t(label)}
+    <select value={value} onChange={e=>setter(e.target.value)}>{keys.map(k=><option key={k} value={k}>{t(k)}</option>)}</select></label>
+  return <>
+    <div className="albumMenu">
+      <b aria-live="polite">{cards.filter(c=>c.current).length} / {cards.length} · {t('unlocked')}</b>
+      <details>
+        <summary>{t('moreFilter')}{list.length!==cards.length?' · '+list.length:''}</summary>
+        <div className="refine">
+          {selectBox('filter',filter,set,['all','unlocked','locked','evolving','uniqueSet'])}
+          {selectBox('setsLabel',category,choose,['all',...new Set(cards.map(c=>c.base.group))])}
+          {selectBox('metal',tier,metal,['anyTier',...metals])}
+          {selectBox('sort',sort,order,['recent','near','metal'])}
+        </div>
+        <p>{t('cardHelp')} {t('dateOption')} {t('timeRule')}</p>
+      </details>
+    </div>
+    {!list.length&&<button onClick={()=>{set('all');metal('anyTier');choose('all')}}>{t('resetAlbum')}</button>}
+    <div className="shelf album">{list.map(c=><TradingCard key={c.base.family??c.base.id} {...props} first={first&&c.base.id==='debut'} card={c}
+      certify={a=>{select(a);dialog.current?.showModal()}}/>)}</div>
+    <dialog ref={dialog} aria-labelledby="award" className={'tone'+item?.tier}>
+      {item&&<div className="certificate">
         <small>ARENA · {t('privateLabel')}</small>
         <h2 id="award">{t('certificate')}</h2>
-        {coin(item)}<h3>{title(item)}</h3>
-        <p>{t(item.motif+'Info')}</p><b>{status(item)} · {t(metals[item.tier]!)}</b>
-        <p>{t('certNote')}</p><button onClick={()=>toggle(false)}>{t('badgeLabel')}</button>
-      </div>:item && <>
-        <button className="turnBack" onClick={turnBack} aria-label={t('flipBack')}>
-        <small>{t(metals[item.tier]!)} · {t(item.group)} ↶</small>
-        <span id="award">{title(item)}</span>
-        {hidden(item)?<span>{rule(item)}</span>:<>
-          <b>{t(item.motif+'Quip')}</b><span>{rule(item)}</span>
-          <strong>{Math.min(item.value,item.goal)} / {item.goal}</strong>
-          {item.date!==undefined && <span>{t('earnedDate')} · {status(item)}</span>}
-          {item.date!==undefined && <span>{t('earnedWeek')} · {[...book.history.keys()].filter(start=>start<=item.date!).length}</span>}
-          {item.tier===3 && book.first!==undefined && <span>{t('sinceStart')} · {formatted(book.first,i18n.language)}</span>}
-        </>}
-        </button>
-          {item.date!==undefined && <button aria-pressed={pin===item.id} onClick={()=>wear(pin===item.id?'':item.id)}>{t(pin===item.id?'pinned':'pin')}</button>}
-          {item.date!==undefined&&<button onClick={()=>toggle(true)}>{t('certificate')}</button>}
-      </>}
-        <button className="shut" onClick={turnBack}>{t('close')}</button>
+        <Medal motif={item.motif} tier={item.tier}/><h3>{t(item.motif)}</h3>
+        <p>{t(item.motif+'Info',{count:item.goal})}{item.family&&item.tier===3?' '+t('threeYears'):''}</p>
+        <b>{formatted(item.date!,i18n.language)} · {t(metals[item.tier]!)}</b>
+        <p>{t('certNote')}</p>
+      </div>}
+      <button onClick={()=>dialog.current?.close()}>{t('close')}</button>
     </dialog>
   </>
 }

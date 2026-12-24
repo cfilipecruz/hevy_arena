@@ -1,3 +1,4 @@
+import {SceneArt,isScene,type Scene} from './Scenes'
 
 
 export function Mark() {
@@ -38,7 +39,7 @@ const glyphs = {
   dawn:'M-36 1A36 36 0 0 1 36 1ZM-57 8H57V17H-57ZM-32 24H32V34H-32ZM-5 -56H5V-41H-5ZM-45 -39 -33 -28 -39 -22 -51 -33ZM45 -39 33 -28 39 -22 51 -33Z',
   night:'M8 -50A48 48 0 1 0 49 7Q-8 26 8 -50ZM33 -40 37 -28 50 -24 37 -20 33 -7 29 -20 16 -24 29 -28Z',
 }
-export type Motif = keyof typeof glyphs | 'daylight' | 'bag' | 'locker' | 'dragon' | 'tortoise' | 'toast' | 'rocket' | 'bear' | 'planet' | 'ghost' | 'cassette' | 'mammoth' | 'slipper'
+export type Motif = Scene | keyof typeof glyphs | 'daylight' | 'bag' | 'locker' | 'dragon' | 'tortoise' | 'toast' | 'rocket' | 'bear' | 'planet' | 'ghost' | 'cassette' | 'mammoth' | 'slipper'
 const ink='#201923', cream='#fff4d8', peach='#ff815c', mint='#bafa62', lilac='#b7a3ff', sky='#79d9ee'
 const metals=['#ef965f','#b9d8fa','#ffd451','#b47aff']
 
@@ -57,7 +58,8 @@ function Face({mood='happy',y=0}:{mood?:string,y?:number}){
 function Letter(){
   return <g fill={cream}><rect x="-32" y="-19" width="64" height="40" rx="4"/><path d="M-31 -16L0 6 31 -16" fill="none" strokeWidth="4"/><circle cy="6" r="6" fill={peach} strokeWidth="3"/></g>
 }
-function Drawing({m,c}:{m:Motif,c:string}){
+function Drawing({m,c,tier}:{m:Motif,c:string,tier:number}){
+  if(isScene(m))return <SceneArt m={m} tier={tier} c={c}/>
   if(m==='mammoth')return <>
     {[-1,1].map(i=><g key={i} transform={'scale('+i+' 1)'}>
       <ellipse cx="57" cy="-8" rx="29" ry="43" fill={peach}/>
@@ -172,7 +174,7 @@ function Drawing({m,c}:{m:Motif,c:string}){
   </>
   return <g>
     <g transform="scale(1.48)" fillRule="evenodd"><path d={glyphs[m]} strokeWidth="10" stroke={cream} fill={c}/><path d={glyphs[m]} strokeWidth="4" fill={['cake','flag','frog','loop'].includes(m)?mint:['steps','star','fork','mystery'].includes(m)?peach:sky}/></g>
-    {m!=='mystery'&&<g transform="translate(0 3) scale(.73)"><Face mood={['frog','prism','century'].includes(m)?'wow':'happy'}/></g>}
+    {['star','frog','prism','century','fork'].includes(m)&&<g transform="translate(0 3) scale(.73)"><Face mood={['frog','prism','century'].includes(m)?'wow':'happy'}/></g>}
   </g>
 }
 export function Medal({motif,tier=2,locked=false}:{motif:Motif,legend?:string,tier?:number,locked?:boolean}){
@@ -183,7 +185,7 @@ export function Medal({motif,tier=2,locked=false}:{motif:Motif,legend?:string,ti
         <path d="M0 -105L50 -75 91 -62 87 4 100 48 0 105 -100 48 -87 4 -91 -62 -50 -75Z" fill="#532ba2" stroke={c}/>
         {[-1,1].map(i=><path key={i} transform={'scale('+i+' 1)'} d="M72 -85L79 -67 96 -61 79 -54 72 -35 65 -54 48 -61 65 -67Z" fill="#fff2b0" strokeWidth="3"/>)}
       </g>}
-      <g transform={tier===3?'scale(.85)':'rotate(-7)'}><Drawing m={motif} c={c}/></g>
+      <g transform={tier===3?'scale(.85)':'rotate(-7)'}><Drawing tier={tier} m={motif} c={c}/></g>
       <g transform="translate(52 64)">
         <path d={['M-23 0A23 23 0 1 0 23 0A23 23 0 1 0 -23 0','M-27 -12L0 -25 27 -12 22 13 0 26 -22 13Z','M-29 -19L-12 -10 0 -27 12 -10 29 -19 21 20H-21Z','M0 -31L33 0 0 32 -33 0Z'][tier]} fill={c} strokeWidth="5"/>
         {locked?<><rect x="-9" y="-1" width="18" height="11" rx="2"/><path d="M-6 -2V-8A6 6 0 0 1 6 -8V-2" fill="none" strokeWidth="4"/></>:
