@@ -1,0 +1,20 @@
+.pills { display:flex; flex-wrap:wrap; gap:6px; margin:18px 0 }
+.pills button { background:var(--ink); color:var(--muted); font-size:.92rem }
+.pills [aria-pressed=true] { color:#121512; background:var(--lime) }
+.panels .cleared { border-color:#819658 }
+.optional { padding:14px; border-top:1px solid var(--edge) }
+.paper { max-width:650px; margin:24px auto; padding:var(--pad); background:linear-gradient(145deg,#fff9e9,#e4cea3); color:#211f18; border-radius:14px; border-top:9px solid #d98440 }
+.paper p,.paper small { color:#42341f }
+.paper h2 { font:italic 900 clamp(1.7rem,4vw,3.8rem)/1 Georgia,serif; margin:22px 0 }
+.ribbon { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; margin:16px 0; text-align:center }
+.ribbon span { background:#211f1810; font-size:clamp(.65rem,2vw,.9rem); padding:10px 0; overflow-wrap:anywhere }
+.ribbon .ink { background:#242520; color:#fff9e9; font-weight:bold; border-radius:4px }
+.mini { display:flex; gap:12px; align-items:center; margin:10px 0 }
+.mini .medal { max-width:48px; margin:0; filter:drop-shadow(0 3px 4px #0003) }
+@media(prefers-reduced-motion:no-preference) {
+  .paper,.cleared small { display:block; animation:lift .32s ease-out }
+}
+@media(max-width:500px) {
+  .paper { padding:12px }
+  .pills button { padding:8px; font-size:.82rem }
+}
