@@ -1,0 +1,129 @@
+/* Night Press — surfaces, type and controls */
+:root {
+  color-scheme: dark;
+  --ink: #101213;
+  --plate: #1b1e20;
+  --edge: #3b4142;
+  --paper: #fff9e9;
+  --muted: #c2c7c5;
+  --lime: #c0fa50;
+  --ember: #ff996d;
+  --radius: 20px;
+  --pad: clamp(18px, 3vw, 40px);
+  font: 1rem/1.5 Arial, sans-serif;
+  background: var(--ink);
+  color: var(--paper);
+}
+* { box-sizing: border-box }
+body { margin: 0 }
+#root { width: min(1120px, 92%); margin: auto }
+header, footer, .strip, nav, label, .mark {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+header, footer { padding: 24px 0; color: var(--muted) }
+header { border-bottom: 1px solid var(--edge) }
+.mark { color: var(--paper); font: italic 1000 2rem/1 Arial; letter-spacing: -.075em; gap: 6px }
+.mark svg, small, a, nav [aria-current] { color: var(--lime) }
+small { font: bold .8rem/1.5 Consolas, monospace; text-transform: uppercase; letter-spacing: .12em }
+h1, h2 { font-weight: 1000; line-height: 1; letter-spacing: -.055em; text-wrap: balance; overflow-wrap: anywhere }
+h1 { font-size: clamp(2.2rem, 5vw, 4.5rem); margin: .4em 0 }
+p, footer, label { color: var(--muted) }
+button, .action, select, summary, footer a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 16px;
+  font: bold 1rem/1.35 Arial, sans-serif;
+  border: none;
+  cursor: pointer;
+  border-radius: 9px;
+}
+button, .action { background: var(--lime); color: var(--ink); text-decoration: none }
+select { background: var(--plate); border: 1px solid var(--edge); max-width: 100% }
+button:disabled { opacity: .7; cursor: wait }
+:focus-visible { outline: 3px solid var(--ember); outline-offset: 3px }
+nav, .strip { padding: 12px 0 }
+nav { justify-content: start; border-bottom: 1px solid var(--edge) }
+nav button, .link, summary { background: transparent; color: var(--muted); padding-inline: 8px }
+nav [aria-current] { box-shadow: inset 0 -3px var(--lime); border-radius: 0 }
+details { margin-top: 12px }
+summary { padding: 0; color: var(--lime) }
+summary::after { content: ' +'; margin-left: 8px }
+details[open] summary::after { content: ' −' }
+.landing, .hero { display: grid; grid-template-columns: 55% 45%; align-items: center }
+.landing { padding: 5vh 0 }
+.landing .action { margin-top: 16px; padding: 16px 24px }
+main > section:not(.hero), .hero, .panels section, .shelf button {
+  background: var(--plate);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  padding: var(--pad);
+}
+main > section:not(.hero) { margin-bottom: 16px }
+.hero { grid-template-columns: 46% 54%; padding: 0 }
+.art {
+  background: radial-gradient(closest-side, #b8ff4421, transparent),
+    repeating-radial-gradient(circle, transparent 0 23px, #c0fa500e 24px, transparent 25px);
+  padding: 6%;
+  border-radius: inherit;
+}
+.medal { display: block; width: 100%; max-width: 420px; margin: auto; filter: drop-shadow(0 14px 10px #0006) }
+.copy { padding: var(--pad); overflow-wrap: anywhere }
+.copy h1 { font-size: clamp(2.5rem, 6.6vw, 6rem); font-style: italic; text-transform: uppercase; letter-spacing: -.075em; line-height: .96 }
+.copy b { text-wrap: balance; font-size: clamp(1.15rem, 2vw, 1.5rem); letter-spacing: -.035em }
+.copy p, .panels p { margin: 6px 0 }
+.panels, .shelf { display: grid; gap: 16px; margin-top: 16px; grid-template-columns: repeat(auto-fit,minmax(min(100%, 240px),1fr)) }
+.panels b { font-size: 1.25rem }
+progress { accent-color: var(--lime); width: 100%; height: 16px }
+.reward small { color: var(--ember) }
+.reward button { display: block; margin-top: 20px; width: 100%; padding: 18px; font-size: 1.125rem }
+.shelf { grid-template-columns: repeat(auto-fit,minmax(min(100%, 160px),1fr)) }
+.shelf button { display: block; padding: 12px; color: var(--paper); background: var(--ink) }
+.shelf svg { max-width: 200px; margin-bottom: 14px }
+dialog { background: var(--paper); color: var(--ink); border: 0; border-top: 10px solid var(--ember); border-radius: var(--radius); padding: var(--pad); text-align: center; width: min(92%, 430px) }
+dialog::backdrop { background: #07090ae8 }
+dialog p, dialog small { color: #393b35 }
+dialog h2 { font-size: 2rem; margin: 12px 0 }
+dialog button { background: var(--ink); color: var(--paper); width: 100% }
+dialog svg { max-width: min(260px, 34vh); margin-top: 16px }
+@media (hover:hover) {
+  button:hover, .action:hover, select:hover { filter: brightness(1.14) }
+  .shelf button:hover { border-color: var(--lime) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .art .medal, dialog[open] .medal { animation: strike 520ms cubic-bezier(.16,.88,.36,1.18) }
+  dialog[open] { animation: lift 220ms ease-out }
+  button, .action { transition: transform 140ms ease, filter 140ms ease }
+  button:active, .action:active { transform: scale(.98) }
+  @keyframes strike { from { opacity: 0; transform: scale(.78) rotate(-12deg) } }
+  @keyframes lift { from { opacity: 0; transform: translateY(14px) } }
+}
+@media (max-width: 760px) {
+  .hero, .landing { grid-template-columns: 100% }
+  .art { grid-row: 1; padding: 14px }
+  .landing .action { padding-inline: 12px; text-align: center; text-wrap: balance }
+  .landing { padding: 12px 0 24px }
+  .landing h1 { font-size: clamp(1.9rem, 8vw, 3rem) }
+  .copy { padding-top: 8px }
+  .copy h1 { font-size: clamp(2.25rem, 10vw, 4rem) }
+  header, footer { padding: 14px 0 }
+  nav { gap: 2px; justify-content: space-between }
+  nav button, .link { font-size: .875rem; padding-inline: 4px }
+  .shelf { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px }
+  .shelf button { padding: 6px 6px 14px; overflow-wrap: anywhere }
+  label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  label { flex-wrap: nowrap; font-size: .875rem; min-width: 0 }
+  select { min-width: 0; padding: 6px }
+  .strip { gap: 6px }
+  .mark { font-size: 1.65rem }
+  .mark svg { width: 36px }
+  nav { padding: 4px 0 }
+  main > .strip { padding: 4px 0 }
+  main > .strip small { font-size: .72rem; letter-spacing: .06em }
+  .art .medal { max-width: 205px }
+}
