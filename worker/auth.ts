@@ -1,6 +1,7 @@
 import { now, random, hash, exchange, establish, erase, sync, lifetime, type Bindings } from './connection'
 import { Hono } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
+import { vault } from './vault'
 
 export const auth = new Hono<{ Bindings: Bindings }>()
 const production = 'https://hevy-arena.fromfilipecruz.workers.dev'
@@ -22,6 +23,8 @@ auth.use('*', async (c, next) => {
   }
   await next()
 })
+
+auth.route('/vault', vault)
 
 auth.post('/start', async c => {
   const origin = new URL(c.req.url).origin
