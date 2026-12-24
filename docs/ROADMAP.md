@@ -48,6 +48,10 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 | Arena Coins and reward marketplace | Postponed | P3 XL | Justification and economy review | Owner | Separate from XP, clear value and anti-abuse before activation | — | No currency or shop |
 | External rewards | Future partnership opportunity | P3 XL | Proposal in Hevy review only | Signed partners + owner | Written eligibility, fulfillment and support before any in-app mention | — | No offers |
 
+## Illustrated first visit
+
+See the [design review and heuristic walkthrough](UX_REVIEW.md). Illustrated pins supersede the earlier realistic coin treatment. Home now leads with the current identity and a weekly action. Guided visitors discover points, the first pin and a weekly goal. Direct entry and replay remain available. Day Shift covers qualifying starts from 09:00 inclusive to 18:00 exclusive. Use the same rule for present and historical identities. Assess the broader window and previous award changes in the owner pilot before rollout.
+
 ## Candidate walkthrough
 
 Use the fictional example from the landing page. In Overview open XP history and switch to level changes. In Missions open Solo events to see the current edition, next week or a past active week. Four modes rotate on a fixed Monday calendar. First-time participants and users without a feasible weekday match can qualify with one day. The pause event needs two logged days separated by at least two calendar days. Weekday matches use the preceding four weeks. No event adds XP. Completed events place a sticker on that week's Arena card. Reactions stay in memory. Profile → Seasons awards a stamp for three different designs in one calendar quarter, assigned by week start. Like the medals, historical editions are reconstructed from available data and can change after corrections. Collection → earned medal → Achievement certificate shows an unverified personal keepsake. There is no public receipt.

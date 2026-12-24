@@ -1,0 +1,109 @@
+/* Night Press pinboard */
+:root { --ink:#101216; --plate:#1b1e23; --edge:#41444b; --sky:#88e0f0 }
+header { padding:18px 0 }
+nav { padding:5px 0; gap:18px }
+nav button { padding:10px 0 }
+main > .strip { padding:5px 0 }
+main .art, main .hero .art { background:none }
+.pin { filter:drop-shadow(0 3px 0 #fff2ce) drop-shadow(0 -2px 0 #fff2ce) drop-shadow(3px 0 0 #fff2ce) drop-shadow(-3px 0 0 #fff2ce) drop-shadow(0 8px 0 #090a0d55) }
+.pin.dormant { filter:grayscale(.93) brightness(.77) drop-shadow(0 3px 0 #0006) }
+main .cast { position:relative; isolation:isolate; display:grid; place-items:center; aspect-ratio:1.13 }
+.cast::before { content:''; position:absolute; inset:12% 10%; background:var(--lime); transform:rotate(-8deg); clip-path:polygon(0 20%,100% 0,87% 35%,100% 40%,20% 98%,28% 62%,0 66%,10% 47%) }
+.cast .pin { position:absolute; width:65%; z-index:1; top:5%; left:6% }
+.cast .pin + .pin { width:48%; left:46%; top:31%; z-index:2; rotate:19deg }
+.cast .pin:last-child { width:36%; top:0; left:53%; z-index:0 }
+.hero.ceremony { min-height:0; border:none; background:transparent; padding-block:4vh }
+.ceremony .copy { padding-inline:5% }
+.hero.ceremony .copy h1 { font-size:clamp(2rem,13cqi,5rem) }
+.hero.ceremony button:not(.link),.objective button { border-radius:40px; padding-inline:24px }
+.hero.ceremony .link { text-decoration:underline; text-underline-offset:5px }
+.hero.portrait { background:transparent; border:0; display:flex; align-items:center; gap:clamp(12px,3vw,42px); padding:12px 0 22px }
+.portrait .art { flex:0 0 21%; padding:0; align-self:flex-start }
+.hero.portrait .art .pin { max-width:210px }
+.hero.portrait .copy { flex:1; min-width:0; padding:0 }
+.hero.portrait .copy h1 { font-size:clamp(1.7rem,9cqi,4.4rem); margin:.12em 0 .24em }
+.portrait .copy b { font-size:clamp(1rem,2vw,1.35rem) }
+.portrait .copy p { margin-block:3px }
+.portrait .copy details { display:inline-block; margin:0 16px 0 0 }
+.portrait .copy details[open] { display:block }
+.portrait .link { font-size:.92rem }
+.coach { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:16px 20px; margin:16px 0; border-radius:14px; background:#26283a; border-left:5px solid #b7a3ff }
+.coach > div { flex:1 1 340px }
+.coach p { color:var(--paper); margin:4px 0 }
+.coach small { color:#d5c7ff }
+.panels.dashboard { display:grid; grid-template-columns:1.1fr 1fr; gap:0 40px; margin:0; border-top:1px solid var(--edge) }
+.panels.dashboard section { background:none; padding:24px 0; border:none; border-radius:0 }
+.panels.dashboard section.objective { grid-column:1; grid-row:1; padding-right:8px }
+.dashboard .objective h2 { font-size:clamp(1.8rem,3vw,2.7rem); margin-top:10px }
+.objective button { margin-top:10px }
+.panels.dashboard .reward { grid-column:1/-1; display:flex; align-items:center; gap:18px; flex-wrap:wrap; border-top:1px dashed var(--edge) }
+.dashboard .reward > p { flex:1 1 160px }
+.dashboard .reward .mini { flex:2 1 245px }
+.dashboard .reward .mini .pin { max-width:85px }
+.dashboard .reward button { width:auto; margin:0; color:var(--lime); background:transparent; border:1px solid var(--edge) }
+.dashboard progress { display:block; margin-block:10px }
+main > section:has(.album),main > section:has(.trail) { background:none; padding:0; border:none }
+main .album { grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:14px }
+main .album button { border:0; background:#1e2128; padding:18px; justify-content:start; text-align:center; font-size:1.15rem }
+main .album .pin { max-width:140px; margin-block:4px 10px }
+main .album button:first-child { grid-column:span 2; background:#33283b; justify-content:center }
+.album button:first-child .pin { max-width:195px }
+.album button:first-child > span:first-of-type { font-size:1.6rem; letter-spacing:-.045em }
+main .album button:has(.dormant) { background:#171a1e }
+.album .rule { color:var(--muted); font-size:.94rem; font-weight:400; max-width:36ch }
+main .album small { color:var(--ember); font-size:.75rem; margin-top:auto; padding-top:6px }
+.album button:has(.dormant) small { color:var(--muted) }
+main .album button:hover { background:#303342 }
+.panels.trail { display:block }
+.panels.trail section { position:relative; border:none; border-left:3px solid var(--edge); padding:14px 0 14px 28px; background:none; border-radius:0 }
+.trail section::before { content:''; position:absolute; left:-9px; top:18px; width:15px; height:15px; background:var(--edge); border-radius:50% }
+.trail section.cleared,.trail .cleared::before { border-color:var(--lime) }
+.trail section.cleared::before { background:var(--lime) }
+.trail h2 { margin:8px 0 }
+.trail progress { max-width:270px; margin-inline:12px; vertical-align:middle }
+.trail details { margin:0 }
+@media(max-width:760px) {
+  nav { gap:4px }
+  .hero.ceremony { padding:0 }
+  main .cast { width:min(90%,315px); margin:auto }
+  .hero.ceremony .copy { padding:0 }
+  .hero.portrait { gap:12px; align-items:flex-start }
+  .hero.portrait .copy h1 { font-size:12cqi }
+  .hero.portrait .art { flex-basis:24% }
+  .portrait .copy details[open] { margin-left:-36%; margin-right:0 }
+  .panels.dashboard { display:flex; flex-direction:column }
+  .panels.dashboard section.objective { order:-1 }
+  .panels.dashboard section { padding-block:16px; border-bottom:1px solid var(--edge) }
+  .panels.dashboard .reward { border-top:0; gap:6px }
+  .coach { gap:6px; padding:12px }
+  main .album { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  main .album button { padding:10px; font-size:1rem }
+  .album .rule { font-size:.86rem }
+  .trail progress { display:block; margin:8px 0; width:100% }
+  .hero .forming { font-size:1rem }
+}
+@media(min-width:761px) and (max-width:850px) { main .album { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(prefers-reduced-motion:no-preference) {
+  .cast .pin:nth-child(2) { animation-delay:.1s }
+  .cast .pin:last-child { animation-delay:.18s }
+  main .album button:hover .pin { transform:rotate(5deg) translateY(-4px) }
+}
+.dashboard .nextPin { flex:1 1 200px }
+.dashboard .nextPin b { display:block; font-size:1rem }
+.dashboard .reward > small { display:none }
+.dashboard .reward > p { font-weight:bold; color:var(--paper) }
+.dashboard .objective b { font-size:1rem }
+@media(max-width:900px) {
+  .panels.dashboard .reward { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
+  .dashboard .reward .mini { grid-row:1; margin:0 }
+  .dashboard .nextPin { grid-row:1 }
+  .dashboard .reward button { justify-self:start }
+}
+@media(max-width:540px) {
+  .panels.dashboard .reward { display:flex; flex-direction:column; align-items:start }
+  .dashboard .reward .mini,.dashboard .reward > p,.dashboard .nextPin { flex:auto }
+  .dashboard .reward button { margin:0 }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .cast .pin { animation-fill-mode:both }
+}

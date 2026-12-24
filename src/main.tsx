@@ -80,7 +80,7 @@ function Status() {
           <h1>{t('tagline')}</h1>
           {!fragment && <a className="action" href="?demo">{t('preview')} →</a>}
         </div>
-        <div className="art"><Medal motif="dawn" legend={t('dawn')}/></div>
+        <div className="art cast"><Medal motif="bag"/><Medal motif="rise" tier={0}/><Medal motif="daylight"/></div>
       </div>
   return (
     <>

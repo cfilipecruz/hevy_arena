@@ -19,6 +19,7 @@ const patterns = [
   ['dawn', (h: number, _d: number) => h < 9],
   ['night', (h: number, _d: number) => h >= 18],
   ['weekend', (_h: number, d: number) => d - week(d) * 7 + 3 >= 5],
+  ['daylight', (h:number)=> h>=9 && h<18],
 ] as const
 
 // Ordered snapshots. Day and hour are normalized to the same user timezone.

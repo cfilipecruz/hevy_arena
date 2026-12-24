@@ -34,7 +34,7 @@ export function Story({data}:{data:Snapshot}) {
       {changes.reverse().map(row=><div key={row.day} className="audit">{formatted(row.day,i18n.language)}<b>{t(row.identity)}</b></div>)}
     </details>
     <details><summary>{t('otherTraits')}</summary>
-      {['dawn','night','weekend','freestyle'].filter(k=>k!==data.personality).map(k=><p key={k}><b>{t(k)}</b> · {t(k+'About')}</p>)}
+      {['dawn','night','weekend','daylight','freestyle'].filter(k=>k!==data.personality).map(k=><p key={k}><b>{t(k)}</b> · {t(k+'About')}</p>)}
     </details>
   </>
 }
