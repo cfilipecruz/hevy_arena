@@ -100,7 +100,7 @@ function Status() {
       </label>
     </header>
     <main>
-      {import.meta.env.MODE === 'private-review' ? <PrivateReview/> : circle ? <><a href="?demo">← {t('backArena')}</a><Friends initial={fragment.startsWith('friend=')?fragment.slice(7,657):''}/></> : demo ? <Experience/> : <>
+      {import.meta.env.MODE === 'private-review' ? <PrivateReview/> : circle ? <><a href="?">← {t('backArena')}</a><Friends initial={fragment.startsWith('friend=')?fragment.slice(7,657):''}/></> : demo ? <Experience/> : <>
       {ticket || location.protocol === 'file:' ? landing :
         <Connection returning={fragment === 'connected'} landing={landing}/>}
       {ticket && !failed && <section>
@@ -117,7 +117,7 @@ function Status() {
       {(diagnostic || fragment === 'failed') && <p>{t('revoke')}</p>}
       </>}
     </main>
-    {import.meta.env.MODE !== 'private-review' && <footer>{circle?t('circleStep'):demo ? <><span>{t('sampleNote')}</span><a href="?">{t('exit')}</a></> : t('status')}</footer>}
+    {import.meta.env.MODE !== 'private-review' && (circle||demo) && <footer>{circle?t('circleStep'):demo ? <><span>{t('sampleNote')}</span><a href="?">{t('exit')}</a></> : null}</footer>}
     </>
   )
 }

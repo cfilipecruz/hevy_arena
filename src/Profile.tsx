@@ -55,8 +55,8 @@ function Settings({live,personal}:{live:boolean,personal:boolean}) {
           document.documentElement.classList.toggle(name,value)
           try {localStorage.setItem('arena.'+name,value?'1':'0')}catch{ /* tab only */ }
         }}/>{t(name)}</label>)}
-    <h2>{t('privacyLabel')}</h2><p>{t('publicInfo')}</p>
-    {live?<><p>{t('privacy')}</p><a href="#account">{t('liveControls')}</a></>:<p>{t(personal?'localNote':'sampleNote')}</p>}
+    <h2>{t('privacyLabel')}</h2><p>{t('privacyConnected')}</p>
+    {live?<><details><summary>{t('privacyLabel')}</summary><p>{t('privacy')}</p></details><button className="link" onClick={()=>{const account=document.getElementById('account');account?.querySelector('details')?.setAttribute('open','');account?.focus()}}>{t('liveControls')}</button></>:<p>{t(personal?'localNote':'sampleNote')}</p>}
   </div>
 }
 
@@ -73,7 +73,6 @@ export function Profile({data,book,pin,wear,personal,live,guided,preference,seen
   return <>
     <div className="pills">{['yourStory','rankPath','seasons','settings'].map(tab=>
       <button key={tab} onClick={()=>{set(tab);if(tab==="rankPath")note(tab)}} aria-pressed={tab===mode}>{t(tab)}</button>)}</div>
-    {!personal&&<a className="discovery" href="?circle">{t('friends')} ↗</a>}
     {mode==='seasons'?<Seasons book={book}/>:mode==='settings'?<><label><input type="checkbox" checked={guided} onChange={e=>preference(e.target.checked)}/>{t("guidance")}</label><Settings live={live} personal={personal}/></>:<>
       <div className="showcase">
         <Medal motif={selected?.motif??'crown'} tier={selected?.tier??(data.level>=8?2:data.level>=4?1:0)}/>
