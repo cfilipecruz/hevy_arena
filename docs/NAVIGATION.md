@@ -1,0 +1,19 @@
+# Arena navigation
+
+Home, Medals, Quests, Friends and Profile are available after onboarding. At 760 CSS pixels or narrower, a five-column bottom bar reserves safe space for the device inset. A sticky top row takes over on larger displays. Browser back and forward restore destinations in the current document. Only the destination is added to browser history. The compact language control remains in the header.
+
+## Quests
+
+**For you** features the next reachable weekly target from recent active weeks. The featured XP amount belongs to that milestone. The weekly path shows all three credits. Track a goal or match the number of training days in a selected past week, capped at three. The pick changes Home for the visit. Guided visitors also see an optional discovery hint. XP comes only from the first eligible workout on each of the first three distinct local training days, with no second payment for a replay or challenge.
+
+**Friends** opens a cooperative quest inside Quests on the [local test server](SOCIAL_LOCAL.md). Choose Team quests & invites, then find an Arena contact or redeem a code. Participants join or decline explicitly and contribute once. Hosts can replay a closed round from Challenge history. The separate manual exchange remains available through the Friends destination and offline. No workout, Hevy name or XP is sent to another participant.
+
+**Events** offers the current event, upcoming edition, previous editions and season progress. Joining highlights an unfinished event for this visit. A qualifying workout earns the weekly sticker regardless of tracking. The season stamp needs three distinct designs. **History** opens active weeks newest first, including completed milestones so far this week. Choose a week to inspect its card, stamps and awards. Reactions are temporary.
+
+For a hands-on demo, open Quests → Replay sample week → Past self → Take the challenge. Open Events and join the event, then return to For you. Add two demo workouts to match the initial profile’s target and earn its sticker. The third brings the week's total to 135 XP. Reset restores the sample. The rehearsal reuses the scoring engine with a fictional calendar in memory. It is unavailable on personal profiles.
+
+## Privacy and validation
+
+The sample controls belong to the explicit demo. Session status resolves before showing the landing page. Live connection details collapse after a usable snapshot arrives. Disconnect remains available through the Hevy connection disclosure or Profile settings. A Friends invite returns to the landing route.
+
+Run tests/quests.spec.ts, tests/network.spec.ts and tests/navigation.spec.ts with the browser suite. It checks six viewport sizes, both supported languages, touch target dimensions, goal selection, social entry, browser back and the absence of sample controls during a mocked personal session. Browser emulation cannot assess a physical handset's gestures or screen reader output.

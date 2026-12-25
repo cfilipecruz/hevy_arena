@@ -1,3 +1,4 @@
+import { eligibility } from './eligibility'
 import type { Bindings } from './connection'
 import { hash, lifetime, now } from './identity'
 
@@ -49,9 +50,9 @@ export async function reconcile(env: Bindings, row: Cursor, token: string) {
     if (typeof id !== 'string' || !id || (time !== null && !Number.isFinite(time))) return 'retry'
     // Newest-first feed. Preserve the first occurrence across page boundaries.
     batch.push(DB.prepare(
-      'INSERT INTO activity_changes(session,workout,started) SELECT session,?,? FROM connections ' +
+      'INSERT INTO activity_changes(session,workout,started,eligible) SELECT session,?,?,? FROM connections ' +
       'WHERE session=? AND expires>unixepoch() ON CONFLICT(session,workout) DO NOTHING'
-    ).bind(await hash(row.account + ':' + id), time, session))
+    ).bind(await hash(row.account + ':' + id), time, deleted ? null : eligibility(change.workout), session))
   }
 
   if (page < body.page_count) {
@@ -65,9 +66,9 @@ export async function reconcile(env: Bindings, row: Cursor, token: string) {
         '(SELECT workout FROM activity_changes WHERE session=? AND started IS NULL)').bind(session, session),
       DB.prepare('DELETE FROM workout_events WHERE session=? AND workout IN ' +
         '(SELECT workout FROM activity_changes WHERE session=? AND started IS NULL)').bind(session, session),
-      DB.prepare('INSERT INTO activity(session,workout,started) SELECT session,workout,started FROM activity_changes ' +
-        'WHERE session=? AND started IS NOT NULL ON CONFLICT(session,workout) DO UPDATE SET started=excluded.started ' +
-        'WHERE activity.started<>excluded.started').bind(session),
+      DB.prepare('INSERT INTO activity(session,workout,started,eligible) SELECT session,workout,started,eligible FROM activity_changes ' +
+        'WHERE session=? AND started IS NOT NULL ON CONFLICT(session,workout) DO UPDATE SET started=excluded.started,eligible=excluded.eligible ' +
+        'WHERE activity.started<>excluded.started OR activity.eligible IS NOT excluded.eligible').bind(session),
       DB.prepare('DELETE FROM activity_changes WHERE session=?').bind(session),
       DB.prepare('UPDATE connections SET events_since=?,events_page=1,events_started=0,events_due=unixepoch()+600 ' +
         'WHERE session=?').bind(started, session),

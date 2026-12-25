@@ -1,8 +1,9 @@
 import { now, random, hash, exchange, establish, erase, sync, lifetime, type Bindings } from './connection'
 import { Hono } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
+import { vault } from './vault'
 
-export const auth = new Hono<{ Bindings: Bindings }>()
+export const auth = new Hono<{ Bindings: Bindings & {ARENA_PRIVATE_VAULT?:string} }>()
 const production = 'https://hevy-arena.fromfilipecruz.workers.dev'
 const local = 'http://localhost:3000'
 const callback = '/api/auth/hevy/callback'
@@ -22,6 +23,8 @@ auth.use('*', async (c, next) => {
   }
   await next()
 })
+
+auth.route('/vault', vault)
 
 auth.post('/start', async c => {
   const origin = new URL(c.req.url).origin
@@ -92,10 +95,18 @@ auth.get('/session', async c => {
   const cookie = getCookie(c, sessionName(new URL(c.req.url).origin === production)) ?? ''
   if (!valid.test(cookie)) return c.json({ connected: false })
   const info = await c.env.DB.prepare(
-    'SELECT page,expires,events_due<=unixepoch() AS reconcile_due,(SELECT count(*) FROM activity WHERE session=connections.session) AS total ' +
-    'FROM connections WHERE session=? AND expires>unixepoch()'
-  ).bind(await hash(cookie)).first<{ page: number; total: number; expires: number; reconcile_due: number }>()
-  return c.json(info ? { connected: true, ...info } : { connected: false })
+    `SELECT page,expires,events_due<=unixepoch() AS reconcile_due,
+      (SELECT count(*) FROM activity WHERE session=c.session) AS total,
+      CASE WHEN ?=1 AND page=0 AND events_due>unixepoch() AND events_started=0
+        AND NOT EXISTS (SELECT 1 FROM workout_events WHERE session=c.session)
+        AND NOT EXISTS (SELECT 1 FROM activity WHERE session=c.session AND eligible IS NULL)
+        AND (SELECT count(*) FROM activity WHERE session=c.session AND eligible=1)<=4096
+      THEN (SELECT json_group_array(started) FROM activity WHERE session=c.session AND eligible=1)
+      END AS portrait
+      FROM connections c WHERE session=? AND expires>unixepoch()`
+  ).bind(c.req.header('X-Arena-Portrait') === '1' ? 1 : 0, await hash(cookie)).first<{ portrait: string | null; page: number; total: number; expires: number; reconcile_due: number }>()
+  return c.json(info ? { connected: true, ...info, connectedAt:info.expires-lifetime,
+    vault:new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1', portrait: info.portrait ? JSON.parse(info.portrait) : null } : { connected: false })
 })
 
 auth.post('/sync', async c => {
