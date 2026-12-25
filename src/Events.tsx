@@ -1,3 +1,4 @@
+import {calendar} from './questPlan'
 import {Medal} from './Medal'
 import {useState} from 'react'
 import {useTranslation} from 'react-i18next'
@@ -23,12 +24,14 @@ export function Sticker({event}:{event:Edition}){
 
 export function Events({book,following,follow,recap}:{book:Journal,following?:number,follow:(n?:number)=>void,recap:(n:number)=>void}){
   const {t,i18n}=useTranslation()
+  const week=calendar(book)
   const [offset,set]=useState(0)
   const [archive,choose]=useState<number>()
   const past=[...book.history.keys()].reverse().filter(day=>day<book.current)
   const start=offset<0?(archive??past[0]):book.current+offset
   const date=(day:number)=>formatted(day,i18n.language)
   const event=start===undefined?undefined:eventFor(book,start)
+  const closed=offset===0&&event?.hits===undefined&&!week.canJoin
   const slots=[0,1,2,3,4,5,6].filter(n=>event?.key==='mirrorWeek'?event.prior.includes(n):event?.key==='wild'?!event.prior.includes(n):true)
   return <>
     <div className="pills eventDates">{[0,7,-1].map(n=><button key={n} aria-pressed={offset===n} onClick={()=>set(n)}>{t(n===0?'nowWeek':n===7?'ahead':'past')}</button>)}</div>
@@ -37,10 +40,10 @@ export function Events({book,following,follow,recap}:{book:Journal,following?:nu
     {!event?<button onClick={()=>set(0)}>{t('nowWeek')} →</button>:<article className="edition" key={start}>
       <div><small>{date(event.start)} – {date(event.start+6)}</small>
         <h2>{t(event.key+'Event')}</h2><p>{t(event.key+'Rule')}</p>
-        {slots.length<7&&<p>{slots.map(n=>stamp(event.start+n).toLocaleDateString(i18n.language,{weekday:'short',timeZone:'UTC'})).join(' · ')}</p>}
-        <b>{event.hits!==undefined?t('done')+' · '+date(event.hits):offset>0?t('futureNote'):offset<0?t('ended'):t('ongoing')}</b>
-        {offset===0&&event.hits===undefined&&<progress aria-label={t(event.key+'Event')} value={event.key==='pause'&&event.days.length?1:0} max={event.key==='pause'?2:1}/>}
-        {event.hits!==undefined?<button onClick={()=>recap(event.start)}>{t('openRecap')} →</button>:offset===0&&<>
+        {slots.length<7&&!closed&&<p>{slots.filter(n=>offset!==0||event.hits!==undefined||week.slots[n]?.open).map(n=>stamp(event.start+n).toLocaleDateString(i18n.language,{weekday:'short',timeZone:'UTC'})).join(' · ')}</p>}
+        <b>{event.hits!==undefined?t('done')+' · '+date(event.hits):offset>0?t('futureNote'):closed?t('closedWindow'):offset<0?t('ended'):t('ongoing')}</b>
+        {offset===0&&!closed&&event.hits===undefined&&<progress aria-label={t(event.key+'Event')} value={event.key==='pause'&&event.days.length?1:0} max={event.key==='pause'?2:1}/>}
+        {event.hits!==undefined?<button onClick={()=>recap(event.start)}>{t('openRecap')} →</button>:closed?<button onClick={()=>set(7)}>{t('nextWindow')} →</button>:offset===0&&<>
           <button aria-pressed={following===start} onClick={()=>follow(following===start?undefined:event.start)}>{t(following===start?'leaveEvent':'joinEvent')}</button>
           {following===start&&<span role="status">✓ {t('trackingEvent')}</span>}
         </>}

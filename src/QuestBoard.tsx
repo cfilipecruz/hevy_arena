@@ -89,7 +89,7 @@ export function Playbook({book,visit,following}:Board&{following?:number}){
   </div>
 }
 
-export function PastRace({book,choose,visit}:Pick<Board,'book'|'visit'>&Pick<Tracking,'choose'>){
+export function PastRace({book,choose,visit,ceiling}:{ceiling:number}&Pick<Board,'book'|'visit'>&Pick<Tracking,'choose'>){
   const {t,i18n}=useTranslation()
   const weeks=[...book.history.values()].reverse().filter(w=>w.start<book.current)
   const [selected,set]=useState<number>()
@@ -103,7 +103,7 @@ export function PastRace({book,choose,visit}:Pick<Board,'book'|'visit'>&Pick<Tra
         {weeks.map(w=><option key={w.start} value={w.start}>{formatted(w.start,i18n.language)} · {w.days.length}</option>)}
       </select></label>
       <p>{t('questDays',{count:goal})} · {Math.min(count,goal)} / {goal}</p>
-      {goal>count?<button onClick={()=>{choose(goal,week.start);visit('nowWeek')}}>{t('raceStart')} →</button>:<b>✓ {t('raceWin')}</b>}
+      {goal>ceiling?<><p>{t('noRoom')}</p><button onClick={()=>visit('ahead')}>{t('nextChance')} →</button></>:goal>count?<button onClick={()=>{choose(goal,week.start);visit('nowWeek')}}>{t('raceStart')} →</button>:<b>✓ {t('raceWin')}</b>}
       <details><summary>{t('proof')}</summary><p>{t('raceRule')}</p></details></>:<p>{t('raceNone')}</p>}
     </div>
   </article>

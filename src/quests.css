@@ -151,3 +151,25 @@
   .quests .questBanner button.link { min-height:44px }
   .quests .seasonTour small { font-size:.7rem }
 }
+
+.weekStrip { border-radius:18px; background:var(--plate); margin:14px 0 18px; padding:14px }
+.slotRow { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px }
+.slotRow button { color:var(--paper); background:#141519; flex-direction:column; gap:4px; padding:8px 0; min-height:64px; line-height:1 }
+.slotRow button span { font-size:.8rem }
+.slotRow button.free { background:#2b3039 }
+.slotRow button.visited { color:var(--lime); background:#2b3823 }
+.slotRow button.quiet { color:var(--muted) }
+.slotRow button.reserved { color:#1e1234; background:#d2baff }
+.slotRow button[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--paper) }
+.slotRow button.reserved[aria-pressed=true] { box-shadow:inset 0 0 0 3px #8f6cd9 }
+.weekStrip p { font-size:.94rem; margin:8px 0 0 }
+.slotDetail { margin-top:14px }
+.slotDetail button { margin-top:12px; background:#d2baff }
+.dashboard .plannedDate { color:#dac6ff; font-weight:bold }
+@media(max-width:500px){
+  .weekStrip { padding:8px; border-radius:12px }
+  .slotRow { gap:3px }
+  .slotRow button span { font-size:.72rem }
+  .weekStrip p { font-size:.86rem }
+  .slotDetail { margin:12px 4px 4px }
+}

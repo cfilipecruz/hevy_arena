@@ -5,7 +5,8 @@ import { scores } from './lab/progression'
 import { Profile, RankHint, Story } from './Profile'
 import { Weeks, missionKey } from './Weeks'
 import { Collection } from './Collection'
-import { journal } from './journal'
+import {calendar} from './questPlan'
+import { formatted,journal } from './journal'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Medal, type Motif } from './Medal'
@@ -82,6 +83,7 @@ function Journey({data:base,expiry,personal,historyThrough,vault}:Access&{data:R
   const focus = useRef<HTMLHeadingElement>(null)
   const friendsFocus = useRef<HTMLDivElement>(null)
   const [picked,pick]=useState<{week:number,goal:number,from?:number}>()
+  const [day,markDay]=useState<number>()
   const [trial,updateTrial]=useState<Practice>()
   const [following,follow]=useState<number>()
   useEffect(()=>{
@@ -161,9 +163,12 @@ function Journey({data:base,expiry,personal,historyThrough,vault}:Access&{data:R
       <button onClick={()=>go('home')}>{t('enter')} →</button>
     </div>
   </section>
-  const aim=picked?.week===book.current?picked.goal:undefined
-  const target=missions.find(m=>m.target===aim&&m.progress<m.target)??missions.find(m=>m.progress<m.target)
-  const reason = !ready?next:target?t('return',{xp:scores[Math.min(missions.filter(m=>m.progress>=m.target).length,2)]}):t('rest')
+  const week=calendar(book)
+  const selectedDay=week.slots.find(s=>s.day===day&&s.open)?.day
+  const aim=picked?.week===book.current&&picked.goal<=week.ceiling?picked.goal:undefined
+  const target=missions.find(m=>m.target===(aim??week.target)&&m.progress<m.target)
+  const reason=week.basis.count>=3?t('rest'):week.basis.count===week.ceiling?t('calendarFull'):
+    !ready?next:t('return',{xp:scores[week.basis.count]})
   return <>
     <Navigation page={page==='intro'||page==='reveal'?'home':page} visit={key=>{guide('off');go(key)}}/>
     {step!=='off'&&<aside className="coach">
@@ -182,10 +187,10 @@ function Journey({data:base,expiry,personal,historyThrough,vault}:Access&{data:R
         <h1 {...heading}>{t('missions')}</h1>
         {!personal&&<div className="demoTools">
           {practice!==undefined&&practice<3&&<button onClick={()=>simulate(practice+1)}>{t('demoDay')} +</button>}
-          <button className="link" onClick={()=>{pick(undefined);follow(undefined);simulate(practice===undefined?0:undefined)}}>{t(practice===undefined?'demoWeek':'demoExit')} ↻</button>
+          <button className="link" onClick={()=>{pick(undefined);markDay(undefined);follow(undefined);simulate(practice===undefined?0:undefined)}}>{t(practice===undefined?'demoWeek':'demoExit')} ↻</button>
         </div>}
       </div>
-      <Weeks trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={picked?.from} following={following} follow={follow} choose={(goal,from)=>pick(goal?{week:book.current,goal,from}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
+      <Weeks selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={follow} choose={(goal,from)=>pick(goal?{week:book.current,goal,from}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
     </section> : <>
       <section className="hero portrait">
         <div className="art">{medal}</div>
@@ -200,6 +205,7 @@ function Journey({data:base,expiry,personal,historyThrough,vault}:Access&{data:R
           <div className="segments" aria-hidden="true">{missions.map(m=><span key={m.id} className={m.target===m.progress?'lit':''}/>)}</div>
           {target && <b>{t('missionProgress',{done:target.progress,goal:target.target})}</b>}
           <p>{reason}</p>
+          {selectedDay!==undefined&&<p className="plannedDate">◆ {t('planDate',{date:formatted(selectedDay,i18n.language)})}</p>}
 
           <button onClick={()=>{guide('off');go('missions')}}>{t('goalAction')} →</button>
         </section>
