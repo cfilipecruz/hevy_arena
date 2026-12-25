@@ -1,0 +1,49 @@
+/* Night Press pinboard */
+:root { --ink:#101216; --plate:#1b1e23; --edge:#41444b; --sky:#88e0f0 }
+header { padding:18px 0 }
+nav { padding:5px 0; gap:18px }
+nav button { padding:10px 0 }
+main > .strip { padding:5px 0 }
+main .art, main .hero .art { background:none }
+.pin { filter:drop-shadow(0 3px 0 #fff2ce) drop-shadow(0 -2px 0 #fff2ce) drop-shadow(3px 0 0 #fff2ce) drop-shadow(-3px 0 0 #fff2ce) drop-shadow(0 8px 0 #090a0d55) }
+.pin.dormant { filter:grayscale(.93) brightness(.77) drop-shadow(0 3px 0 #0006) }
+main .cast { position:relative; isolation:isolate; display:grid; place-items:center; aspect-ratio:1.13 }
+.cast::before { content:''; position:absolute; inset:12% 10%; background:var(--lime); transform:rotate(-8deg); clip-path:polygon(0 20%,100% 0,87% 35%,100% 40%,20% 98%,28% 62%,0 66%,10% 47%) }
+.cast .pin { position:absolute; width:65%; z-index:1; top:5%; left:6% }
+.cast .pin + .pin { width:48%; left:46%; top:31%; z-index:2; rotate:19deg }
+.cast .pin:last-child { width:36%; top:0; left:53%; z-index:0 }
+.hero.ceremony { min-height:0; border:none; background:transparent; padding-block:4vh }
+.ceremony .copy { padding-inline:5% }
+.hero.ceremony .copy h1 { font-size:clamp(2rem,13cqi,5rem) }
+.hero.ceremony button:not(.link),.objective button { border-radius:40px; padding-inline:24px }
+.hero.ceremony .link { text-decoration:underline; text-underline-offset:5px }
+.coach { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:16px 20px; margin:16px 0; border-radius:14px; background:#26283a; border-left:5px solid #b7a3ff }
+.coach > div { flex:1 1 340px }
+.coach p { color:var(--paper); margin:4px 0 }
+.coach small { color:#d5c7ff }
+.objective button { margin-top:10px }
+main > section:has(.album),main > section:has(.trail) { background:none; padding:0; border:none }
+@media(max-width:760px) {
+  nav { gap:4px }
+  .hero.ceremony { padding:0 }
+  main .cast { width:min(90%,315px); margin:auto }
+  .hero.ceremony .copy { padding:0 }
+  .coach { gap:6px; padding:12px }
+  .hero .forming { font-size:1rem }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .cast .pin:nth-child(2) { animation-delay:.1s }
+  .cast .pin:last-child { animation-delay:.18s }
+}
+
+
+@media(prefers-reduced-motion:no-preference) {
+  .cast .pin { animation-fill-mode:both }
+}
+.tone0 { --accent:#ffac78 }
+.tone1 { --accent:#b9d8fa }
+.tone2 { --accent:#ffda61 }
+.tone3 { --accent:#cf9cff }
+.discovery { display:flex; flex-wrap:wrap; gap:8px 18px; text-align:left; color:var(--paper); background:linear-gradient(110deg,#3b264e,#252338); margin-block:12px; padding:14px 18px }
+.discovery small { color:#dfbcff }
+@media(prefers-reduced-motion:no-preference){ .discovery { animation:lift .32s ease-out } }

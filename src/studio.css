@@ -1,0 +1,44 @@
+/* Size against the actual copy column, including split views and browser zoom. */
+.copy { container-type:inline-size }
+.hero .copy h1, .hero.ceremony .copy h1 {
+  font-size:clamp(1.45rem,13cqi,5.25rem);
+  letter-spacing:-.055em; line-height:1.04; overflow-wrap:normal; word-break:normal;
+}
+.hero .copy .long { font-size:clamp(1.35rem,10cqi,4rem) }
+.hero .art { background:radial-gradient(closest-side,#e5af5721,transparent) }
+.hero .art .medal { max-width:315px }
+.hero .copy { padding-block:24px }
+.hero .copy h1 { margin-block:.24em }
+main .shelf button { display:flex; flex-direction:column; gap:9px; justify-content:start; text-wrap:balance; padding:16px 8px; border-radius:14px }
+.shelf small { font-size:.68rem; letter-spacing:.045em; color:var(--muted); margin-top:auto }
+.shelf svg { max-width:130px; margin:4px auto 10px }
+.shelf { grid-template-columns:repeat(auto-fill,minmax(min(158px,100%),1fr)) }
+dialog button+button { margin-top:8px }
+dialog button[aria-pressed] { background:#eedec4; color:var(--ink) }
+dialog .medal { max-width:min(210px,26vh) }
+@media(prefers-reduced-motion:no-preference) {
+  dialog.mint[open] .medal { animation:minted .68s cubic-bezier(.15,.83,.3,1.08) both }
+  .shelf button:hover .medal { transform:translateY(-4px) }
+  .shelf .medal { transition:transform .18s ease-out }
+}
+@media(max-width:760px) {
+  .hero .art .medal { max-width:175px }
+  .hero .copy { padding-top:0 }
+  .shelf { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .shelf button { font-size:.9rem }
+  .strip label { max-width:100% }
+  .strip label span { position:static; width:auto; height:auto; clip-path:none }
+}
+.noMotion *, .noMotion *::after, .noMotion *::before { animation:none!important; transition:none!important }
+:root.warm { --lime:#ffca89; --edge:#52463d; --plate:#211e1b; --ink:#151310 }
+.audit { align-items:center }
+.audit [aria-pressed=true] { color:var(--lime); background:var(--ink) }
+nav { margin-bottom:16px }
+@media(max-width:420px) {
+  nav button { font-size:.8rem; padding-inline:2px }
+  .strip select { font-size:.9rem }
+  .hero .copy h1 { font-size:12.5cqi }
+}
+.shelf small { display:block; line-height:1.55 }
+main > section:not(.hero) > h1 { margin-top:0; font-size:clamp(2rem,4vw,3.8rem) }
+nav + .hero { border-top:1px solid var(--edge) }

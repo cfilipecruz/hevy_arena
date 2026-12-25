@@ -1,0 +1,71 @@
+/* Hero and player progress */
+.hero.portrait {
+  display:grid; grid-template-columns:minmax(0,25%) minmax(0,1fr); gap:var(--pad);
+  background:radial-gradient(ellipse at 10% 110%,#57428b77,transparent 58%),linear-gradient(110deg,#322745,#1c1d26);
+  padding:var(--pad); border:0; position:relative; isolation:isolate
+}
+.portrait::before,.showcase::before,.circleHead::before {
+  content:""; position:absolute; inset:0; border-radius:inherit; z-index:-1;
+  background:radial-gradient(#ece0ff40 1px,transparent 1.4px) 0 0/8px 8px; mask-image:linear-gradient(100deg,#000,transparent 40%)
+}
+.hero.portrait .art { padding:0; align-self:start }
+.hero.portrait .pin { max-width:195px }
+.hero.portrait .copy { padding:0; min-width:0 }
+.hero.portrait .copy h1 { font-size:clamp(1.4rem,9.5cqi,4rem); margin:.1em 0 .23em }
+.portrait .copy b { font-size:clamp(1rem,1.6vw,1.24rem) }
+.portrait .copy p { margin:var(--s1) 0 }
+.portrait .copy details { display:inline-block; margin:0 var(--s4) 0 0 }
+.portrait .copy details[open] { display:block }
+.portrait .copy summary,.portrait .copy button { font-size:var(--caption); padding-inline:0 }
+.panels.dashboard { grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap); margin-top:var(--gap); align-items:start }
+.panels.dashboard section { padding:var(--pad); min-width:0; border:0 }
+.dashboard section.objective { background:linear-gradient(130deg,var(--accent-surface),var(--plate)) }
+.objectiveHead,.levelLinks,.rankLine { display:flex; flex-wrap:wrap; gap:var(--s2) var(--s4); justify-content:space-between; align-items:center }
+.dashboard .levelPanel small { color:var(--lavender) }
+.dashboard h2 { font-size:clamp(1.4rem,2.7vw,2rem); margin:var(--s3) 0 var(--s2) }
+.dashboard .objective b { font-size:1rem }
+.dashboard .objective button { border-radius:var(--control); margin:0 }
+.dashboard .segments { display:flex; gap:var(--s2) }
+.dashboard .segments span { flex:1; height:9px; border-radius:var(--pill); background:var(--edge) }
+.dashboard .segments .lit { background:var(--lime) }
+.dashboard progress,.dashboard .segments { margin:var(--s3) 0 var(--s4) }
+.levelPanel progress::-webkit-progress-value,.rankLine progress::-webkit-progress-value { background:var(--lavender) }
+.levelPanel progress::-moz-progress-bar,.rankLine progress::-moz-progress-bar { background:var(--lavender) }
+.levelLinks { justify-content:flex-start; gap:0 var(--s4) }
+.levelLinks details { margin:0 }
+.levelLinks details[open] { width:100% }
+.levelLinks summary { font-size:var(--caption) }
+.levelLinks .audit b { font-size:1rem }
+.panels.dashboard section.reward { grid-column:1/-1; display:flex; align-items:center; gap:var(--gap); padding:var(--s3) 0; background:none }
+.dashboard .mini { flex:1; margin:0; min-width:0 }
+.dashboard .mini .pin { width:23%; max-width:74px; flex:none }
+.dashboard .mini b { display:block; font-size:1rem; line-height:1.25; margin-top:4px }
+.dashboard .mini.nextPin small { color:var(--lavender) }
+.dashboard .reward button { width:auto; background:var(--plate); color:var(--paper); padding:var(--s3) var(--s4); font-size:.95rem; margin:0 }
+@media(max-width:900px){
+ .panels.dashboard section.reward { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+ .dashboard .reward button { grid-column:1/-1; justify-self:start }
+ .levelLinks summary { font-size:.82rem }
+}
+@media(max-width:700px){
+ .panels.dashboard { grid-template-columns:minmax(0,1fr) }
+ .dashboard .objective button { width:100% }
+ .hero.portrait { grid-template-columns:25% minmax(0,1fr); gap:var(--s3); padding-bottom:var(--s2) }
+ .hero.portrait .copy h1 { font-size:12cqi }
+ .hero.portrait .copy .long { font-size:10cqi }
+ .hero.portrait .art { margin-top:var(--s3) }
+ .portrait .copy details { margin-right:var(--s2) }
+ .portrait .copy details[open] { margin-left:-42% }
+ .portrait .copy summary,.portrait .copy button { font-size:.81rem }
+ .portrait .copy p { font-size:.915rem }
+ .dashboard .mini { flex-direction:column; align-items:start }
+ .dashboard .mini .pin { width:58px }
+ .dashboard .mini small { font-size:.67rem; letter-spacing:.025em }
+ .dashboard .reward button { width:100% }
+}
+@media(max-width:390px){
+ .hero.portrait .copy h1 { font-size:11.5cqi }
+ .portrait .copy details { display:block; margin-inline:-42% 0 }
+ .portrait .copy details:not([open]) { display:inline-block; margin-right:var(--s2) }
+ .hero.portrait .forming { font-size:.95rem }
+}
