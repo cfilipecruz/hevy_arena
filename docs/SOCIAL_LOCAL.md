@@ -9,3 +9,15 @@ This candidate runs only on local Wrangler at http://127.0.0.1:8787 or http://lo
 5. Removing, blocking or erasing an identity removes affected rounds. Blocking also prevents further requests and group matches. Clear an account through Settings before leaving the test. Expired identities cannot sign in and are cleaned up on new registrations. The browser cookie is the only access method. Losing it loses access.
 
 Review limits include a per-minute local registration limit of 15, 80 actions per account per minute, 100 hosted rounds and a guest list of at most six. No automatic renewal, production authentication, push notifications, external directory sync or moderation service. Before a production release review the identity lifecycle, abuse controls, consent language and deletion policies, resource limits and any infrastructure changes. Shared workout data, Hevy relationship matching and competitive scores remain outside this implementation.
+
+### Restarting the review on Windows
+
+From the repository in PowerShell, use the pinned project runtime. The last command stays open while the local inbox is available.
+
+```powershell
+.\arena.cmd run build
+.\arena.cmd exec -- wrangler d1 migrations apply DB --local
+.\arena.cmd exec -- wrangler dev --local --ip 127.0.0.1 --port 8787 --show-interactive-dev-session=false
+```
+
+Open [the app](http://127.0.0.1:8787/?demo) and choose Friends → Shared inbox. For a second account use a different browser profile or private window on the same computer. Two tabs in the same profile share a cookie. The [direct inbox entry](http://127.0.0.1:8787/?circle) also supports manual codes. The standalone HTML retains manual exchange only.

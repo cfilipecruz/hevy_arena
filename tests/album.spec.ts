@@ -59,3 +59,27 @@ test('one evolving card turns continuously in place with independent stages',asy
   await expect(rotor).toHaveCSS('transform','matrix(1, 0, 0, 1, 0, 0)')
   expect(await grid()).toEqual(before)
 })
+test('live history separates import from new awards and only offers enabled private verification',async({page})=>{
+  const portrait=Array.from({length:6},(_,i)=>new Date(2024,0,1+i,10).getTime())
+  let vault=false
+  await page.route('**/api/auth/hevy/session',r=>r.fulfill({json:{
+    connected:true,total:portrait.length,portrait,vault,connectedAt:portrait[1]!/1000,
+    expires:Math.floor(Date.now()/1000)+3600,page:0,reconcile_due:0
+  }}))
+  await page.goto('/#connected')
+  await page.getByText(en.skip).click()
+  await page.locator('nav button').nth(1).click()
+  await page.getByRole('button',{name:en.star,exact:true}).click()
+  await expect(page.locator('.flipped .verso')).toContainText(en.imported)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button',{name:en.bolt,exact:true}).click()
+  await expect(page.locator('.flipped .verso')).toContainText(en.fresh)
+  await page.locator('nav button').last().click()
+  await expect(page.locator('.vault')).toHaveCount(0)
+  vault=true
+  await page.reload()
+  await page.locator('nav button').last().click()
+  await page.locator('.vault summary').click()
+  await expect(page.getByText('Verify code')).toBeVisible()
+  await expect(page.locator('.samples')).toHaveCount(0)
+})

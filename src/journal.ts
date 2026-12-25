@@ -325,7 +325,7 @@ export function journal(data:Snapshot) {
   const awards=[...prizes.values()]
   const earned=awards.filter(a=>a.date!==undefined).sort((a,b)=>b.date!-a.date!)
   const upcoming=awards.filter(a=>a.date===undefined && a.group!=='secret').sort((a,b)=>b.value/b.goal-a.value/a.goal)
-  const collected=earned.filter(a=>!a.family||earned.findLastIndex(b=>b.family===a.family&&b.tier>a.tier)<0).sort((a,b)=>b.date!-a.date!)
+  const collected=earned.filter(a=>!a.family||prizes.get(`${a.family}-${a.tier+1}`)?.date===undefined)
   const current=monday(data.today)
   const next=upcoming.filter(a=>!a.family||a.tier===0||prizes.get(`${a.family}-${a.tier-1}`)?.date!==undefined)
   return {awards,earned,collected,upcoming:next,history,current,first}

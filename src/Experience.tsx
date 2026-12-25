@@ -36,7 +36,8 @@ function Navigation({page,visit}:{page:Destination,visit:(page:Destination)=>voi
     </button>)}</nav>
 }
 
-export function Experience({result,expiry}:{result?:Result,expiry?:number}) {
+type Access={historyThrough?:number,vault?:boolean}
+export function Experience({result,expiry,historyThrough,vault}:Access&{result?:Result,expiry?:number}) {
   const { t } = useTranslation()
   const [index,setIndex] = useState(0)
   const snapshot=useMemo(()=>result??sample(index),[index,result])
@@ -45,11 +46,11 @@ export function Experience({result,expiry}:{result?:Result,expiry?:number}) {
       <button className="link" onClick={()=>setIndex((index+1)%examples.length)}>{t('switchProfile')} ↻</button>
       {index!==examples.indexOf('veteran') && <button className="link" onClick={()=>setIndex(examples.indexOf('veteran'))}>{t('tryHistory',{defaultValue:'5Y'})}</button>}
     </div>}
-    <Journey key={index} personal={!!result} data={snapshot} expiry={expiry}/>
+    <Journey vault={vault} historyThrough={historyThrough} key={index} personal={!!result} data={snapshot} expiry={expiry}/>
   </>
 }
 
-function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boolean}) {
+function Journey({data,expiry,personal,historyThrough,vault}:Access&{data:Result,expiry?:number,personal:boolean}) {
   const { t, i18n } = useTranslation()
   const {personality:id, sample:size, matches, days, weeks, missions} = data
   const ready = size>=4
@@ -167,9 +168,9 @@ function Journey({data,expiry,personal}:{data:Result,expiry?:number,personal:boo
       <button className="link" onClick={()=>guide('off')}>{t('dismiss')}</button>
     </aside>}
     {page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
-      <Profile guided={guided} preference={v=>note(v?'guided':'direct')} seen={tips} note={note} data={data} book={book} pin={pin} wear={wear} personal={personal} live={!!expiry}/>
+      <Profile vault={vault} guided={guided} preference={v=>note(v?'guided':'direct')} seen={tips} note={note} data={data} book={book} pin={pin} wear={wear} personal={personal} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
-      <Collection key={step==='pin'?'first':'browse'} first={step==='pin'} book={book} pin={pin} wear={wear}/>
+      <Collection historyThrough={historyThrough} key={step==='pin'?'first':'browse'} first={step==='pin'} book={book} pin={pin} wear={wear}/>
     </section> : page==='missions' ? <section className="quests"><h1 {...heading}>{t('missions')}</h1><Weeks aim={aim} choose={goal=>pick(goal?{week:book.current,goal}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
     </section> : <>
       <section className="hero portrait">

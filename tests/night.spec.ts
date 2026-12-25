@@ -29,6 +29,7 @@ for (const width of [320,390,768,1440]) {
       await click(copy.viewAll)
       await click(copy.crown)
       await expect(page.locator('.flipped .verso')).toContainText(copy.crown)
+      await expect(page.locator('.flipped .showFront')).toBeFocused()
       await page.keyboard.press('Escape')
       await expect(page.getByRole('button',{name:copy.crown})).toBeFocused()
       await fits()

@@ -61,7 +61,7 @@ function Settings({live,personal}:{live:boolean,personal:boolean}) {
   </div>
 }
 
-export function Profile({data,book,pin,wear,personal,live,guided,preference,seen,note}:{guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,data:Snapshot,book:Journal,pin:string,wear:(key:string)=>void,personal:boolean,live:boolean}){
+export function Profile({vault,data,book,pin,wear,personal,live,guided,preference,seen,note}:{vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,data:Snapshot,book:Journal,pin:string,wear:(key:string)=>void,personal:boolean,live:boolean}){
   const [mode,set]=useState('yourStory')
   const {t,i18n}=useTranslation()
   const selected=book.earned.find(a=>a.id===pin)
@@ -72,7 +72,7 @@ export function Profile({data,book,pin,wear,personal,live,guided,preference,seen
     months.set(key,(months.get(key)??0)+1)
   }
   return <>
-    {live&&<Vault key={i18n.language}/>}
+    {live&&vault&&<Vault key={i18n.language}/>}
     <div className="pills">{['yourStory','rankPath','seasons','settings'].map(tab=>
       <button key={tab} onClick={()=>{set(tab);if(tab==="rankPath")note(tab)}} aria-pressed={tab===mode}>{t(tab)}</button>)}</div>
     {mode==='seasons'?<Seasons book={book}/>:mode==='settings'?<><label><input type="checkbox" checked={guided} onChange={e=>preference(e.target.checked)}/>{t("guidance")}</label><Settings live={live} personal={personal}/></>:<>

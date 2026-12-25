@@ -612,5 +612,7 @@
   "carouselQuip": "Every day got a turn.",
   "origami": "Paper plane",
   "origamiInfo": "Earn a sticker and unlock a new personality pattern in the same week after 12 days of history.",
-  "origamiQuip": "Your old schedule folded."
+  "origamiQuip": "Your old schedule folded.",
+  "startHour": "Unlock hour",
+  "progressing": "In progress"
 }

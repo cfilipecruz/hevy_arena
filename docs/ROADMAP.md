@@ -69,9 +69,13 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 
 See the [design review and heuristic walkthrough](UX_REVIEW.md). Illustrated pins supersede the earlier realistic coin treatment. Home now leads with the current identity and a weekly action. Guided visitors discover points, the first pin and a weekly goal. Direct entry and replay remain available. Day Shift covers qualifying starts from 09:00 inclusive to 18:00 exclusive. Use the same rule for present and historical identities. Assess the broader window and previous award changes in the owner pilot before rollout.
 
+## Performance checkpoint
+
+In the 24 hours ending 24 December 2026 at 23:20 UTC, the existing production Worker recorded 145 requests, zero errors and aggregate CPU times of 3.096 ms at P50, 5.355 ms at P90 and 9.073 ms at P99. The remaining margin to a 10 ms target is small. This sample does not isolate authentication or history sync and does not include this candidate. Keep the new routes gated until platform measurements, including a long-history audit, are available.
+
 ## Candidate walkthrough
 
-Use the fictional example from the landing page. In Overview open XP history and switch to level changes. In Missions open Solo events to see the current edition, next week or a past active week. Four modes rotate on a fixed Monday calendar. First-time participants and users without a feasible weekday match can qualify with one day. The pause event needs two logged days separated by at least two calendar days. Weekday matches use the preceding four weeks. No event adds XP. Completed events place a sticker on that week's Arena card. Reactions stay in memory. Profile → Seasons awards a stamp for three different designs in one calendar quarter, assigned by week start. Like the medals, historical editions are reconstructed from available data and can change after corrections. Collection → earned medal → Achievement certificate shows an unverified personal keepsake. There is no public receipt.
+Use the fictional example from the landing page. On Home open XP history and switch to level changes. In Quests open Solo events to see the current edition, next week or a past active week. Four modes rotate on a fixed Monday calendar. First-time participants and users without a feasible weekday match can qualify with one day. The pause event needs two logged days separated by at least two calendar days. Weekday matches use the preceding four weeks. No event adds XP. Completed events place a sticker on that week's Arena card. Reactions stay in memory. Profile → Seasons awards a stamp for three different designs in one calendar quarter, assigned by week start. Like the medals, historical editions are reconstructed from available data and can change after corrections. Medals → earned medal → Achievement certificate shows an unverified personal keepsake. There is no public receipt.
 
 ## Navigation and release contract
 

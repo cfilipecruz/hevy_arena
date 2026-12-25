@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {Medal} from './Medal'
 import {formatted,type Award,type Journal} from './journal'
@@ -6,7 +6,7 @@ import './album.css'
 
 export const metals=['bronze','silver','gold','legendary']
 const hidden=(a:Award)=>a.date===undefined&&a.group==='secret'
-type Display={book:Journal,pin:string,wear:(id:string)=>void,first:boolean}
+type Display={historyThrough?:number,book:Journal,pin:string,wear:(id:string)=>void,first:boolean}
 
 export function album(book:Journal){
   const cards=new Map<string,Award[]>()
@@ -22,12 +22,13 @@ export function album(book:Journal){
   })
 }
 type Card=ReturnType<typeof album>[number]
-function TradingCard({book,card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=>void}&Display){
+function TradingCard({book,historyThrough,card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=>void}&Display){
   const {t,i18n}=useTranslation()
   const {stages,current,base}=card
   const [preview,pick]=useState<number>()
   const [back,turn]=useState(first)
   const front=useRef<HTMLButtonElement>(null), reverse=useRef<HTMLButtonElement>(null)
+  const moveFocus=useRef(false)
   const scroller=useRef<HTMLDivElement>(null)
   const a=stages.find(s=>s.tier===preview)??base
   const next=stages[a.tier+1]
@@ -38,10 +39,14 @@ function TradingCard({book,card,pin,wear,first,certify}:{card:Card,certify:(a:Aw
   const unlocked=a.date!==undefined
   const date=(day:number)=>formatted(day,i18n.language)
   function flip(){
-    if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
+    moveFocus.current=true
     turn(!back)
-    requestAnimationFrame(()=>(back?front:reverse).current?.focus({preventScroll:true}))
   }
+  useLayoutEffect(()=>{
+    if(!moveFocus.current)return
+    moveFocus.current=false
+    ;(back?reverse:front).current?.focus({preventScroll:true})
+  },[back])
   useEffect(()=>{if(scroller.current)scroller.current.scrollTop=0},[preview,back])
   useEffect(()=>{if(first)reverse.current?.focus()},[first])
   function controls(){
@@ -76,7 +81,9 @@ function TradingCard({book,card,pin,wear,first,certify}:{card:Card,certify:(a:Aw
               <em>{t(a.motif+'Quip')}</em>
               <span>{rule(a)}</span>
               <strong>{t(unlocked?'credited':'locked')} · {a.atUnlock??a.value} / {a.goal}</strong>
+              {a.date!==undefined&&historyThrough!==undefined&&<b>{t(a.date<=historyThrough?'imported':'fresh')}</b>}
               {a.date!==undefined&&<span>{t('earnedDate')} · {date(a.date)}<br/>{t('earnedWeek')} · {[...book.history.keys()].filter(k=>k<=a.date!).length}</span>}
+              {a.witness!==undefined&&<span>{t('startHour')} · {String(a.witness).padStart(2,'0')}:00–{String(a.witness).padStart(2,'0')}:59</span>}
               {book.first!==undefined&&<span>{t('sinceStart')} · {date(book.first)}</span>}
               {next&&<span>{t('futureStage')} · {t(metals[next.tier]!)}<br/>{rule(next)}</span>}
               {unlocked&&<span>{t('rewardOnly')} · v{a.version}</span>}
@@ -102,7 +109,8 @@ export function Collection(props:Display){
   const cards=album(book)
   const near=(c:Card)=>c.next&&!hidden(c.next)?Math.min(1,c.next.value/c.next.goal):-1
   const list=cards.filter(({base,current,stages})=>
-    (filter==='all'||filter===(current?'unlocked':'locked')||filter===(base.family?'evolving':'uniqueSet'))&&
+    (filter==='all'||filter===(current?'unlocked':'locked')||filter===(base.family?'evolving':'uniqueSet')||
+      (filter==='progressing'&&stages.some(a=>a.date===undefined&&a.value>0&&!hidden(a))))&&
     (tier==='anyTier'||stages.some(a=>metals[a.tier]===tier&&(filter==='unlocked'?a.date!==undefined:filter==='locked'?a.date===undefined:true)))&&
     (category==='all'||category===base.group))
   list.sort((a,b)=>{
@@ -119,7 +127,7 @@ export function Collection(props:Display){
       <details>
         <summary>{t('moreFilter')}{list.length!==cards.length?' · '+list.length:''}</summary>
         <div className="refine">
-          {selectBox('filter',filter,set,['all','unlocked','locked','evolving','uniqueSet'])}
+          {selectBox('filter',filter,set,['all','unlocked','locked','progressing','evolving','uniqueSet'])}
           {selectBox('setsLabel',category,choose,['all',...new Set(cards.map(c=>c.base.group))])}
           {selectBox('metal',tier,metal,['anyTier',...metals])}
           {selectBox('sort',sort,order,['recent','near','metal'])}

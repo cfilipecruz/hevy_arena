@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
 import { vault } from './vault'
 
-export const auth = new Hono<{ Bindings: Bindings }>()
+export const auth = new Hono<{ Bindings: Bindings & {ARENA_PRIVATE_VAULT?:string} }>()
 const production = 'https://hevy-arena.fromfilipecruz.workers.dev'
 const local = 'http://localhost:3000'
 const callback = '/api/auth/hevy/callback'
@@ -105,7 +105,8 @@ auth.get('/session', async c => {
       END AS portrait
       FROM connections c WHERE session=? AND expires>unixepoch()`
   ).bind(c.req.header('X-Arena-Portrait') === '1' ? 1 : 0, await hash(cookie)).first<{ portrait: string | null; page: number; total: number; expires: number; reconcile_due: number }>()
-  return c.json(info ? { connected: true, ...info, portrait: info.portrait ? JSON.parse(info.portrait) : null } : { connected: false })
+  return c.json(info ? { connected: true, ...info, connectedAt:info.expires-lifetime,
+    vault:new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1', portrait: info.portrait ? JSON.parse(info.portrait) : null } : { connected: false })
 })
 
 auth.post('/sync', async c => {

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const base = '/api/auth/hevy/'
-type Session = { portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
+type Session = { vault?:boolean; connectedAt?:number; portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
 
 export function Connection({ returning, landing }: { returning: boolean, landing: React.ReactNode }) {
   const { t, i18n } = useTranslation()
@@ -12,6 +12,14 @@ export function Connection({ returning, landing }: { returning: boolean, landing
   const [checked,stamp]=useState(0)
   const today=new Date().toDateString()
   const snapshot=useMemo(()=>session?.portrait?portrait(session.portrait):undefined,[session?.portrait,today])
+  const historyThrough=useMemo(()=>{
+    if(!session?.connectedAt||!session.portrait)return undefined
+    const cutoff=session.connectedAt*1000
+    const prior=session.portrait.reduce((latest,time)=>time<cutoff?Math.max(time,latest):latest,0)
+    if(!prior)return -1
+    const local=new Date(prior)
+    return Date.UTC(local.getFullYear(),local.getMonth(),local.getDate())/86400000
+  },[session?.portrait,session?.connectedAt])
   const [problem, setProblem] = useState(false)
   const [erased, setErased] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -73,7 +81,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
   const active=session?.connected&&!session.page&&!session.reconcile_due&&!problem&&!deleting
   return <>
     {active &&
-      (snapshot ? <Experience key={session.expires} expiry={session.expires} result={snapshot}/> :
+      (snapshot ? <Experience historyThrough={historyThrough} vault={session.vault} key={session.expires} expiry={session.expires} result={snapshot}/> :
         <p>{t('pending')}</p>)}
     <section id="account" tabIndex={-1}>
     <details key={active&&snapshot?'compact':'full'} open={!active||!snapshot}>

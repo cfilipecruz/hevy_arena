@@ -89,3 +89,18 @@ test('server is timezone aware, reveals only earned secrets and retracts them af
   expect(ids(long,'UTC')).toContain('almanac')
   expect(ids(long.slice(1),'UTC')).not.toContain('almanac')
 })
+test('each stage has a distinct code and corrections only retract affected stages',async()=>{
+  const {db,post}=await setup()
+  const owner=await hash(cookie)
+  const add=db.prepare('INSERT INTO activity VALUES (?,?,?,1)')
+  for(let i=1;i<75;i++)add.run(owner,'day'+i,Date.UTC(2020,0,i+1,8))
+  const issue=async(id:string)=>(await (await post({action:'issue',id,consent:true})).json()).code
+  const verify=async(code:string)=>(await post({action:'verify',code})).json()
+  const a=await issue('odometer-0'),b=await issue('odometer-1')
+  expect(a).not.toEqual(b)
+  expect(await verify(a)).toMatchObject({status:'valid',award:{tier:0,value:25,historical:true}})
+  expect(await verify(b)).toMatchObject({status:'valid',award:{tier:1,value:75}})
+  db.prepare('DELETE FROM activity WHERE session=? AND started=?').run(owner,Date.UTC(2020,0,75,8))
+  expect(await verify(b)).toEqual({status:'corrected'})
+  expect(await verify(a)).toMatchObject({status:'valid'})
+})
