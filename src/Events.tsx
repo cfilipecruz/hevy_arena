@@ -1,3 +1,4 @@
+import {Medal} from './Medal'
 import {useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {formatted,stamp,type Journal} from './journal'
@@ -11,6 +12,7 @@ const icons={
   pause:'M10 8H26V56H10ZM38 8H54V56H38Z',
   wild:'M32 1L39 21 59 12 47 32 62 44 41 43 37 63 26 47 5 54 15 34 1 19 23 22Z'
 }
+export const eventArt={ticket:'postcard',pause:'hammock',mirrorWeek:'bridge',wild:'festival'} as const
 type Edition=ReturnType<typeof eventFor>
 
 export function Sticker({event}:{event:Edition}){
@@ -19,7 +21,7 @@ export function Sticker({event}:{event:Edition}){
     <path d={icons[event.key]} fill="currentColor" fillRule="evenodd"/></svg>{t(event.key+'Title')}</span>
 }
 
-export function Events({book}:{book:Journal}){
+export function Events({book,following,follow,recap}:{book:Journal,following?:number,follow:(n?:number)=>void,recap:(n:number)=>void}){
   const {t,i18n}=useTranslation()
   const [offset,set]=useState(0)
   const [archive,choose]=useState<number>()
@@ -29,17 +31,23 @@ export function Events({book}:{book:Journal}){
   const event=start===undefined?undefined:eventFor(book,start)
   const slots=[0,1,2,3,4,5,6].filter(n=>event?.key==='mirrorWeek'?event.prior.includes(n):event?.key==='wild'?!event.prior.includes(n):true)
   return <>
-    <div className="pills">{[0,7,-1].map(n=><button key={n} aria-pressed={offset===n} onClick={()=>set(n)}>{t(n===0?'nowWeek':n===7?'ahead':'past')}</button>)}</div>
+    <div className="pills eventDates">{[0,7,-1].map(n=><button key={n} aria-pressed={offset===n} onClick={()=>set(n)}>{t(n===0?'nowWeek':n===7?'ahead':'past')}</button>)}</div>
     {offset<0&&past.length>0&&<label>{t('past')}<select value={start} onChange={e=>choose(Number(e.target.value))}>
       {past.map(day=><option key={day} value={day}>{date(day)}</option>)}</select></label>}
-    {!event?<p>{t('noPast')}</p>:<article className="edition" key={start}>
+    {!event?<button onClick={()=>set(0)}>{t('nowWeek')} →</button>:<article className="edition" key={start}>
       <div><small>{date(event.start)} – {date(event.start+6)}</small>
         <h2>{t(event.key+'Event')}</h2><p>{t(event.key+'Rule')}</p>
         {slots.length<7&&<p>{slots.map(n=>stamp(event.start+n).toLocaleDateString(i18n.language,{weekday:'short',timeZone:'UTC'})).join(' · ')}</p>}
         <b>{event.hits!==undefined?t('done')+' · '+date(event.hits):offset>0?t('futureNote'):offset<0?t('ended'):t('ongoing')}</b>
-        <p>{t('soloRule')}</p></div>
-      <div className={event.hits===undefined?'ghost':'stamped'}><Sticker event={event}/><small>{t(event.hits===undefined?'locked':'unlocked')}</small></div>
+        {offset===0&&event.hits===undefined&&<progress aria-label={t(event.key+'Event')} value={event.key==='pause'&&event.days.length?1:0} max={event.key==='pause'?2:1}/>}
+        {event.hits!==undefined?<button onClick={()=>recap(event.start)}>{t('openRecap')} →</button>:offset===0&&<>
+          <button aria-pressed={following===start} onClick={()=>follow(following===start?undefined:event.start)}>{t(following===start?'leaveEvent':'joinEvent')}</button>
+          {following===start&&<span role="status">✓ {t('trackingEvent')}</span>}
+        </>}
+        <details><summary>{t('proof')}</summary><p>{t('soloRule')}</p><p>{t('eventHelp')}</p></details></div>
+      <div className={event.hits===undefined?'ghost':'stamped'}><Medal motif={eventArt[event.key]}/><Sticker event={event}/><small>{t(event.hits===undefined?'locked':'unlocked')}</small></div>
     </article>}
+    <SeasonTour book={book}/>
   </>
 }
 
@@ -61,5 +69,22 @@ export function Seasons({book}:{book:Journal}){
         <p>{[...types].map(key=>t(key+'Title')).join(' · ')}</p></div>
       {types.size>=3 && <span className="sticker wild">★ {id}</span>}
     </div>)}
+  </section>
+}
+
+function SeasonTour({book}:{book:Journal}){
+  const {t}=useTranslation()
+  const quarter=(day:number)=>stamp(day).getUTCFullYear()*4+Math.floor(stamp(day).getUTCMonth()/3)
+  const designs=new Set([...book.history.keys()].filter(start=>quarter(start)===quarter(book.current))
+    .map(start=>eventFor(book,start)).filter(e=>e.hits!==undefined).map(e=>e.key))
+  return <section className="seasonTour">
+    <Medal motif="festival" tier={designs.size>=3?2:0}/>
+    <div><small>{t('seasonNow')} · {t('seasonLabel')} {quarter(book.current)%4+1}</small>
+      <h2>{t(designs.size>=3?'tourTitle':'seasonGoal')}</h2>
+      <b>{t('seasonDetail')} · {Math.min(3,designs.size)} / 3</b>
+      <div className="seasonDots">{(['ticket','mirrorWeek','pause','wild'] as const).map(key=>
+        <span key={key} className={designs.has(key)?'earned':''}>{designs.has(key)?'✓ ':'○ '}{t(key+'Title')}</span>)}</div>
+      <details><summary>{t('seasonBook')}</summary><Seasons book={book}/></details>
+    </div>
   </section>
 }

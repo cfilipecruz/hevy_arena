@@ -111,6 +111,7 @@ export function Network({initial,embedded=false}:{initial:string,embedded?:boole
     await call(action,data)
     if(['revoke','erase'].includes(action))display('')
     if(action==='request')write('')
+    if(action==='decline')review(true)
     await refresh()
     if(action==='start'){pick([]);show(false);change('quest')}
     if(action==='erase'){write('');change('inbox');pick([]);show(false)}
@@ -124,6 +125,7 @@ export function Network({initial,embedded=false}:{initial:string,embedded?:boole
   const rounds=state?.quests??[]
   const past=rounds.filter(finished)
   const active=rounds.filter(q=>!finished(q))
+  const latest=past[0]
   const Title=embedded?'h2':'h1'
   return <section className="network circle">
     <div className="circleHead"><div><small>{l('network')}</small><Title>{me?'@'+me.name:t('friends')}</Title>
@@ -201,15 +203,21 @@ export function Network({initial,embedded=false}:{initial:string,embedded?:boole
             {contacts.map(p=><label key={p.id}><input type="checkbox" checked={team.includes(p.id)} disabled={team.length>=6&&!team.includes(p.id)} onChange={()=>pick(team.includes(p.id)?team.filter(k=>k!==p.id):[...team,p.id])}/>@{p.name}</label>)}
             <button disabled={!team.length} onClick={()=>act('start',{objective,days,team})}>{l('questAction')} · {team.length}</button>
           </details>}
+          <div aria-live="polite">
+            {latest&&!archive&&<div className="mini"><Medal motif={latest.progress===latest.total?'crown':'moon'}/>
+              <b>{l(latest.objective)} · {l(latest.progress===latest.total?'result':'closed')}</b></div>}
+          </div>
           {!!past.length&&<button className="link" aria-expanded={archive} onClick={()=>review(!archive)}>{t('roundHistory')} · {past.length} {archive?'−':'+'}</button>}
           {!!active.length&&<h2>{l('active')} · {active.length}</h2>}
           {[...active,...past].map((q,i)=>{
             const won=q.total===q.progress, closed=i>=active.length
-            return <article key={q.id} hidden={closed&&!archive} className="chain">
-              {closed&&<small>{t('roundHistory')}</small>}
+            if(closed&&!archive)return null
+            return <article key={q.id} className="chain">
+              {closed&&<small>{t('roundHistory')} · </small>}
               <small>@{q.name} · {q.progress} / {q.total}</small><h2>{l(q.objective)}</h2>
               <progress aria-label={l(q.objective)} value={q.progress} max={q.total}/>
               <p>{l('deadline')} · {date(q.deadline)}</p>
+              {q.status==='waiting'&&!closed&&<details><summary>{t('proof')}</summary><p>{l('friendsOnly')}</p><p>{l('removeInfo')}</p></details>}
               {won?<div className="mini"><Medal motif="crown"/>{l('result')}</div>:closed?<b>{l('closed')}</b>:q.status==='waiting'?<>
                 <button onClick={()=>act('join',{id:q.id})}>{t('acceptAsk')}</button>
                 <button className="link" onClick={()=>act('decline',{id:q.id})}>{t('declineAsk')}</button>

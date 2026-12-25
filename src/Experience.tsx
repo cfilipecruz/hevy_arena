@@ -8,12 +8,13 @@ import { journal } from './journal'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Medal, type Motif } from './Medal'
-import { examples, sample, type portrait } from './portrait'
+import { examples, sample, rehearse, type portrait } from './portrait'
 import './reveal.css'
 
 import './studio.css'
 import './journey.css'
 import './navigation.css'
+import './quests.css'
 const icons:Record<string,Motif> = { daylight:'daylight',dawn:'dawn',night:'night',weekend:'calendar',freestyle:'bolt' }
 type Result = ReturnType<typeof portrait>
 const destinations=['home','collection','missions','friends','profile'] as const
@@ -50,8 +51,10 @@ export function Experience({result,expiry,historyThrough,vault}:Access&{result?:
   </>
 }
 
-function Journey({data,expiry,personal,historyThrough,vault}:Access&{data:Result,expiry?:number,personal:boolean}) {
+function Journey({data:base,expiry,personal,historyThrough,vault}:Access&{data:Result,expiry?:number,personal:boolean}) {
   const { t, i18n } = useTranslation()
+  const [practice,simulate]=useState<number>()
+  const data=useMemo(()=>personal||practice===undefined?base:rehearse(base,practice),[personal,base,practice])
   const {personality:id, sample:size, matches, days, weeks, missions} = data
   const ready = size>=4
   const storeKey='arena.discovery.'+(personal?'private':'example')
@@ -77,7 +80,8 @@ function Journey({data,expiry,personal,historyThrough,vault}:Access&{data:Result
   const [step,guide]=useState<'off'|'points'|'pin'|'mission'>('off')
   const focus = useRef<HTMLHeadingElement>(null)
   const friendsFocus = useRef<HTMLDivElement>(null)
-  const [picked,pick]=useState<{week:number,goal:number}>()
+  const [picked,pick]=useState<{week:number,goal:number,from?:number}>()
+  const [following,follow]=useState<number>()
   useEffect(()=>{
     // Only the destination is stored. History never contains an identity or training evidence.
     function restore(event:PopStateEvent){
@@ -171,7 +175,15 @@ function Journey({data,expiry,personal,historyThrough,vault}:Access&{data:Result
       <Profile vault={vault} guided={guided} preference={v=>note(v?'guided':'direct')} seen={tips} note={note} data={data} book={book} pin={pin} wear={wear} personal={personal} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection historyThrough={historyThrough} key={step==='pin'?'first':'browse'} first={step==='pin'} book={book} pin={pin} wear={wear}/>
-    </section> : page==='missions' ? <section className="quests"><h1 {...heading}>{t('missions')}</h1><Weeks aim={aim} choose={goal=>pick(goal?{week:book.current,goal}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
+    </section> : page==='missions' ? <section className="quests">
+      <div className="boardTop">
+        <h1 {...heading}>{t('missions')}</h1>
+        {!personal&&<div className="demoTools">
+          {practice!==undefined&&practice<3&&<button onClick={()=>simulate(practice+1)}>{t('demoDay')} +</button>}
+          <button className="link" onClick={()=>{pick(undefined);follow(undefined);simulate(practice===undefined?0:undefined)}}>{t(practice===undefined?'demoWeek':'demoExit')} ↻</button>
+        </div>}
+      </div>
+      <Weeks aim={aim} from={picked?.from} following={following} follow={follow} choose={(goal,from)=>pick(goal?{week:book.current,goal,from}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
     </section> : <>
       <section className="hero portrait">
         <div className="art">{medal}</div>

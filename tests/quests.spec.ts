@@ -1,0 +1,58 @@
+import {test,expect} from '@playwright/test'
+import en from '../src/locales/en.json' with {type:'json'}
+import pt from '../src/locales/pt-PT.json' with {type:'json'}
+
+for(const [width,copy] of [[320,pt],[390,en],[1280,en]] as const){
+  test('play a sample week, match a past week and revisit one set of rewards at '+width,async({page})=>{
+    const requests:string[]=[]
+    page.on('request',req=>{if(req.url().includes('/api/'))requests.push(req.method())})
+    await page.setViewportSize({width,height:880})
+    await page.goto('/?demo')
+    await page.getByText(en.skip).click()
+    await page.locator('header select').selectOption(copy===pt?'pt-PT':'en')
+    const click=(name:string)=>page.getByRole('button',{name}).first().click()
+    const tab=(name:string)=>page.locator('.questTabs').getByText(name,{exact:true}).click()
+    const shot=async(id:string)=>{
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+      await page.screenshot({path:'test-results/'+id+width+'.png',fullPage:true})
+    }
+    await click(copy.missions)
+    await click(copy.demoWeek)
+    await click(copy.versus)
+    await shot('race')
+    await click(copy.raceStart)
+    await expect(page.locator('.featureQuest progress')).toHaveAttribute('value','0')
+    await expect(page.locator('.questCopy b')).toBeVisible()
+    await tab(copy.events)
+    await click(copy.joinEvent)
+    await expect(page.getByText(copy.trackingEvent)).toBeVisible()
+    await shot('weekly')
+    await tab(copy.forYou)
+    await expect(page.locator('.eventRoute')).toContainText(copy.trackingEvent)
+    await click(copy.demoDay)
+    await expect(page.locator('.featureQuest progress')).toHaveAttribute('value','1')
+    await shot('mid')
+    await click(copy.demoDay)
+    await expect(page.locator('.featureQuest.won')).toBeVisible()
+    await tab(copy.events)
+    await expect(page.locator('.stamped')).toBeVisible()
+    await click(copy.openRecap)
+    await expect(page.locator('.paper')).toContainText('125 XP')
+    await expect(page.locator('.paper .sticker')).toHaveCount(1)
+    await tab(copy.forYou)
+    await click(copy.demoDay)
+    await tab(copy.history)
+    await shot('archive')
+    await page.locator('.questArchive button').first().click()
+    await expect(page.locator('.paper')).toContainText('135 XP')
+    await page.locator('.recapGoals summary').click()
+    await expect(page.locator('.recapGoals>div')).toHaveCount(3)
+    await expect(page.locator('.recapGoals')).toContainText('+10 XP')
+    await tab(copy.friends)
+    await shot('social')
+    await tab(copy.forYou)
+    await click(copy.demoExit)
+    await expect(page.locator('.featureQuest progress')).toHaveAttribute('value','2')
+    expect(requests).toEqual([])
+  })
+}

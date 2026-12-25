@@ -328,6 +328,6 @@ export function journal(data:Snapshot) {
   const collected=earned.filter(a=>!a.family||prizes.get(`${a.family}-${a.tier+1}`)?.date===undefined)
   const current=monday(data.today)
   const next=upcoming.filter(a=>!a.family||a.tier===0||prizes.get(`${a.family}-${a.tier-1}`)?.date!==undefined)
-  return {awards,earned,collected,upcoming:next,history,current,first}
+  return {awards,earned,collected,upcoming:next,history,current,first,today:data.today}
 }
 export type Journal=ReturnType<typeof journal>

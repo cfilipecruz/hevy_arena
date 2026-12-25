@@ -1,3 +1,4 @@
+import { monday,stamp } from './journal'
 import { score } from './lab/progression'
 
 function local(date:Date) {
@@ -23,4 +24,13 @@ export function sample(index:number) {
     starts.push(new Date(2026,0,day,hour).getTime())
   }
   return portrait(starts,new Date(2026,2,29,23))
+}
+
+// Rehearse a whole week without writing anything or changing the base sample.
+export function rehearse(sample:ReturnType<typeof portrait>,step:number){
+  const start=monday(sample.today)
+  const date=(day:number)=>stamp(day).toISOString().slice(0,10)
+  const before=sample.calendar.filter(d=>d.day<start).map(d=>({day:date(d.day),hour:d.hour}))
+  const practice=[0,3,5].slice(0,step).map(offset=>({day:date(start+offset),hour:before.at(-1)?.hour??9}))
+  return score([...before,...practice],practice.at(-1)?.day??date(start))
 }
