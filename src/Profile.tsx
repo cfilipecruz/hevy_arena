@@ -50,7 +50,7 @@ export function preferences(){
 }
 
 type ProfileProps={vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
-  data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,connection?:{checked:number,total:number}}
+  data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,connection?:{checked:number,total:number,zone:string,change:(value:string)=>void}}
 
 function Settings(props:ProfileProps) {
   const {t,i18n}=useTranslation()
@@ -76,7 +76,10 @@ function Settings(props:ProfileProps) {
         <span>{t("guidance")}<em>{t('guideNote')}</em></span></label>
       <details><summary>{t('playerEdit')}</summary><Customize {...props}/></details>
       {data.days>=4&&<button className="link" onClick={replay}>{t('again')} ↻</button>}
-      <p>{t('calendarPolicy',{zone:Intl.DateTimeFormat().resolvedOptions().timeZone})}</p>
+      {connection&&<label>{t('trainingZone')}<select value={connection.zone} onChange={e=>connection.change(e.target.value)}>
+        {[...new Set([connection.zone,'UTC',...Intl.supportedValuesOf('timeZone')])].sort().map(z=><option key={z}>{z}</option>)}
+      </select></label>}
+      <p>{t('calendarPolicy',{zone:connection?.zone??Intl.DateTimeFormat().resolvedOptions().timeZone})}</p>
     </section>
     <section>
       <h2>{t('privacyPrefs')}</h2>

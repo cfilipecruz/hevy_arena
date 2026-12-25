@@ -40,7 +40,7 @@ function Navigation({page,visit}:{page:Destination,visit:(page:Destination)=>voi
     </button>)}</nav>
 }
 
-type Access={historyThrough?:number,vault?:boolean,connection?:{checked:number,total:number}}
+type Access={historyThrough?:number,vault?:boolean,connection?:{checked:number,total:number,zone:string,change:(value:string)=>void}}
 export function Experience({result,expiry,connection,historyThrough,vault}:Access&{result?:Result,expiry?:number}) {
   const { t } = useTranslation()
   const [index,setIndex] = useState(0)
@@ -144,6 +144,9 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   const evidence = <details>
     <summary>{t('proof')}</summary>
     <p>{t('rolling',{size,threshold:Math.ceil(size*2/3)})}</p>
+    <p>{connection?.zone??t(personal?'localNote':'showSample')} · {t('afternoons',{n:data.pace.afternoon,size})}</p>
+    <p>{t('paceProof',{...data.pace})}</p>
+    {size===12&&data.days>=24&&<p>{t('earlierShift')} · {t(data.pace.previousIdentity)}</p>}
     {data.evidence.map(pattern=><div key={pattern.id} className="audit">
       <span>{t(pattern.id+'Rule')}</span><b>{pattern.matches} / {size}</b>
     </div>)}
@@ -157,7 +160,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   </div>
   const medal = ready ? <Medal motif={icons[id]!} legend={title}/> : <div className="forming" aria-hidden="true">{size} / 4</div>
   const identity = <>
-    <small>{t(ready?'identity':'starting')}</small>
+    <small>{t(ready?'identity':'starting')}{ready&&' · '+t(data.pace.rhythm)}</small>
     <h1 className={title.split(' ').some(w=>w.length>10)?'long':''} {...heading}>{title}</h1>
     <b>{ready?fact:next}</b>
     <p>{ready?quip:t('eligible')}</p>

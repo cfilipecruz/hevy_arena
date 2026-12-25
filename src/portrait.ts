@@ -1,14 +1,28 @@
 import { monday,stamp } from './journal'
 import { score } from './lab/progression'
 
-function local(date:Date) {
-  const day = [date.getFullYear(),date.getMonth()+1,date.getDate()].map(n=>String(n).padStart(2,'0')).join('-')
-  return {day,hour:date.getHours()}
+export function trainingZone(){
+  try{
+    const zone=localStorage.getItem('arena.zone')
+    if(zone)return new Intl.DateTimeFormat('en',{timeZone:zone}).resolvedOptions().timeZone
+  }catch{ /* fall back to the device */ }
+  return Intl.DateTimeFormat().resolvedOptions().timeZone
 }
 
-export function portrait(times:number[], now = new Date()) {
+export function localStart(zone:string){
+  const calendar=new Intl.DateTimeFormat('sv-SE',{
+    timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'
+  })
+  return (ms:number)=>{
+    const value=calendar.format(ms)
+    return {day:value.slice(0,10),hour:Number(value.slice(-2))}
+  }
+}
+
+export function portrait(times:number[], now = new Date(),zone=Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  const local=localStart(zone)
   const starts = times.filter(ms=>Number.isSafeInteger(ms) && ms > 0 && ms <= now.getTime())
-  return score(starts.map(ms=>local(new Date(ms))),local(now).day)
+  return score(starts.map(local),local(now.getTime()).day)
 }
 
 export const examples = ['dawn','night','weekend','freestyle','new','empty','daylight','veteran'] as const
