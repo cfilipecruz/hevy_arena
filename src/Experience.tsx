@@ -1,3 +1,4 @@
+import type {Practice} from './team'
 import { Friends } from './Friends'
 import { Ledger } from './Ledger'
 import { scores } from './lab/progression'
@@ -81,6 +82,7 @@ function Journey({data:base,expiry,personal,historyThrough,vault}:Access&{data:R
   const focus = useRef<HTMLHeadingElement>(null)
   const friendsFocus = useRef<HTMLDivElement>(null)
   const [picked,pick]=useState<{week:number,goal:number,from?:number}>()
+  const [trial,updateTrial]=useState<Practice>()
   const [following,follow]=useState<number>()
   useEffect(()=>{
     // Only the destination is stored. History never contains an identity or training evidence.
@@ -183,7 +185,7 @@ function Journey({data:base,expiry,personal,historyThrough,vault}:Access&{data:R
           <button className="link" onClick={()=>{pick(undefined);follow(undefined);simulate(practice===undefined?0:undefined)}}>{t(practice===undefined?'demoWeek':'demoExit')} ↻</button>
         </div>}
       </div>
-      <Weeks aim={aim} from={picked?.from} following={following} follow={follow} choose={(goal,from)=>pick(goal?{week:book.current,goal,from}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
+      <Weeks trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={picked?.from} following={following} follow={follow} choose={(goal,from)=>pick(goal?{week:book.current,goal,from}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
     </section> : <>
       <section className="hero portrait">
         <div className="art">{medal}</div>

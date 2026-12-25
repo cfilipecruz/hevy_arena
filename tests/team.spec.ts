@@ -1,0 +1,57 @@
+import {test,expect} from '@playwright/test'
+import en from '../src/locales/en.json' with {type:'json'}
+import pt from '../src/locales/pt-PT.json' with {type:'json'}
+
+for(const [width,copy] of [[320,pt],[390,en],[1024,en]] as const){
+  test('private practice from invitation to team pin and rematch at '+width,async({page})=>{
+    const calls:string[]=[]
+    page.on('request',req=>{if(req.url().includes('/api/'))calls.push(req.method())})
+    await page.setViewportSize({width,height:840})
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await page.goto('/?demo')
+    await page.getByText(en.skip).click()
+    await page.locator('header select').selectOption(copy===pt?'pt-PT':'en')
+    const click=(name:string)=>page.getByRole('button',{name}).first().click()
+    const tab=(name:string)=>page.locator('.questTabs').getByText(name,{exact:true}).click()
+    const shot=async(id:string)=>{
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+      await page.screenshot({path:'test-results/team-'+id+width+'.png',fullPage:true})
+    }
+    const before=await page.locator('.dashboard').textContent()
+    await click(copy.missions)
+    await tab(copy.friends)
+    await click(copy.teamPractice)
+    await shot('invite')
+    await click(copy.acceptAsk)
+    await tab(copy.forYou)
+    await click(copy.practiceReturn)
+    await click(copy.roundFiveDo)
+    await expect(page.locator('.teamWin')).toContainText(copy.fivePin)
+    await tab(copy.history)
+    await page.locator('.teamReturn').click()
+    await expect(page.locator('.teamWin')).toHaveCount(1)
+    await page.locator('.teamWin').getByRole('button',{name:copy.rematch,exact:true}).click()
+    await expect(page.locator('.teamCard progress')).toHaveAttribute('value','1')
+    await click(copy.roundFiveDo)
+    await expect(page.locator('.teamWin')).toHaveCount(2)
+    await page.locator('.compose>summary').click()
+    await page.getByLabel(copy.roundGoal).selectOption('resetBreak')
+    await page.getByLabel(copy.roundLength).selectOption('3')
+    await page.getByLabel('@ToastMode').check()
+    await page.getByLabel('@OrbitClub').check()
+    await shot('create')
+    await click(copy.roundAction)
+    await expect(page.locator('.teamCard progress')).toHaveAttribute('value','2')
+    await click(copy.roundBreakDo)
+    await expect(page.locator('.teamWin').first()).toContainText(copy.breakPin)
+    await shot('earned')
+    await click(copy.practiceReset)
+    await expect(page.locator('.practiceRoom')).toHaveCount(0)
+    await click(copy.teamPractice)
+    await click(copy.declineAsk)
+    await expect(page.locator('.teamCard')).toContainText(copy.roundDeclined)
+    await click(copy.home)
+    expect(await page.locator('.dashboard').textContent()).toEqual(before)
+    expect(calls).toEqual([])
+  })
+}

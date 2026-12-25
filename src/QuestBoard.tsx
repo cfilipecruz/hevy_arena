@@ -5,6 +5,8 @@ import {scores} from './lab/progression'
 import {Medal} from './Medal'
 import {Network,sharedAvailable} from './Network'
 import {eventArt} from './Events'
+import {PracticeRoom,type Trial} from './TeamRounds'
+import {invite} from './team'
 import {Sprint} from './Sprint'
 
 export type Tracking={
@@ -12,13 +14,18 @@ export type Tracking={
   following?:number,follow:(start?:number)=>void
 }
 
-export function FriendQuests({teamUp}:{teamUp:()=>void}){
+export function FriendQuests({teamUp,trial}:{teamUp:()=>void,trial?:Trial}){
   const {t}=useTranslation()
-  const [shared,connect]=useState(false)
-  return shared?<Network embedded initial=""/>:<div className="teamCover">
+  const [mode,open]=useState<'cover'|'shared'|'practice'>(trial?.state?'practice':'cover')
+  if(mode==='practice'&&trial&&trial.state)return <PracticeRoom trial={trial} exit={()=>open('cover')}/>
+  return mode==='shared'?<><button className="link" onClick={()=>open('cover')}>← {t('practiceExit')}</button><Network embedded initial=""/></>:<div className="teamCover">
     <div><small>{t('teamGoals')}</small><h2>{t('teamStart')}</h2>
       <p>{t('teamPitch')}</p>
-      {sharedAvailable()&&<><button onClick={()=>connect(true)}>{t('teamInbox')} →</button><p>{t('teamLocal')}</p></>}
+      {trial&&<button className="tryTeam" onClick={()=>{
+        if(!trial.state)trial.update(invite(Date.now()))
+        open('practice')
+      }}>{t(trial.state?'practiceReturn':'teamPractice')} →</button>}
+      {sharedAvailable()&&<><button onClick={()=>open('shared')}>{t('teamInbox')} →</button><p>{t('teamLocal')}</p></>}
       <button className={sharedAvailable()?'link':''} onClick={teamUp}>{t('teamCodes')} →</button>
     </div>
     <div className="teamArt"><Medal motif="megaphone"/><Medal motif="link"/></div>

@@ -1,4 +1,6 @@
 import {Archive,Featured,FriendQuests,PastRace,Playbook,type Tracking} from './QuestBoard'
+import {type Trial,useRoundClock} from './TeamRounds'
+import {finished} from './team'
 import {scores} from './lab/progression'
 import { Events,eventFor,Sticker } from './Events'
 import { useState } from 'react'
@@ -36,9 +38,13 @@ export function comparison(book:Journal,span:2|4|8,back:number,end=book.current)
   return {former,recent,earlier,latest,before,after,ready,matched:ready&&after>=before}
 }
 
-export function Weeks({book,reactions,react,guided,seen,note,teamUp,...tracking}:Tracking&{teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
+export function Weeks({book,reactions,react,guided,seen,note,teamUp,trial,...tracking}:Tracking&{trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
   const {t,i18n}=useTranslation()
   const {aim,choose,following,follow}=tracking
+  const practice=trial?.state?.rounds??[]
+  const now=useRoundClock(practice)
+  const playing=practice.filter(q=>!finished(q,now)).length
+  const ended=practice.length-playing
   const extras=['weeklyCard','versus','events']
   const next=extras.find(k=>!seen.includes(k)&&(k!=='versus'||comparison(book,2,2).ready)&&(k!=='weeklyCard'||book.history.size))
   function reveal(){
@@ -100,6 +106,7 @@ export function Weeks({book,reactions,react,guided,seen,note,teamUp,...tracking}
         why={basis.weeks?t('basis',basis):t('begin')}/>
       {guided&&next&&<button key={next} className="discovery" onClick={()=>visit(next)}>
         <small>✦ {t('nextTip')}</small> {t(next==='weeklyCard'?'discoverCard':next==='versus'?'discoverPast':'discoverEvent')} →</button>}
+      {!!playing&&<button className="teamReturn" onClick={()=>visit('friends')}><Medal motif="link"/>{t('practiceReturn')} · {playing} →</button>}
       <Playbook {...board} following={following}/>
     </>}
     {['versus','ahead','weeklyCard','past'].includes(mode)&&<div className="weekTools">
@@ -113,7 +120,10 @@ export function Weeks({book,reactions,react,guided,seen,note,teamUp,...tracking}
         {entries.map(w=><option key={w.start} value={w.start}>{range(w.start)}</option>)}
       </select>
     </label>}
-    {mode==='archive'?<Archive {...board}/>:mode==='friends'?<FriendQuests teamUp={teamUp}/>:mode==='events'?<Events book={book} following={following} follow={follow} recap={recap}/>:mode==='versus'?<>
+    {mode==='archive'?<>
+      {!!ended&&<button className="teamReturn" onClick={()=>visit('friends')}><Medal motif="link"/>{t('practiceTag')} · {t('roundHistory')} · {ended} →</button>}
+      <Archive {...board}/>
+    </>:mode==='friends'?<FriendQuests teamUp={teamUp} trial={trial}/>:mode==='events'?<Events book={book} following={following} follow={follow} recap={recap}/>:mode==='versus'?<>
       <PastRace book={book} visit={visit} choose={choose}/>
       <div className="duelIntro">
         <div><small>{t('versus')}</small>
