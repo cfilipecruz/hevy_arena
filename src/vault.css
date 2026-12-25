@@ -1,0 +1,6 @@
+.vault fieldset { border:0; margin:0; padding:0; min-width:0 }
+.vault label { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-bottom:12px }
+.vault :is(select,textarea) { width:100%; min-width:0; max-width:100% }
+.vault article { padding:16px; background:#28253a; border-radius:16px; margin-top:14px }
+.vault button,.vault textarea { overflow-wrap:anywhere; min-height:44px }
+.vault textarea { background:#151621; color:#fff; font-family:monospace; padding:12px; font-size:1rem }
