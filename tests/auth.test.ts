@@ -13,6 +13,7 @@ db.exec(readFileSync('migrations/0001_oauth_states.sql', 'utf8'))
 db.exec(readFileSync('migrations/0002_connections.sql', 'utf8'))
 db.exec(readFileSync('migrations/0003_workout_events.sql', 'utf8'))
 db.exec(readFileSync('migrations/0004_reconciliation.sql', 'utf8'))
+db.exec(readFileSync('migrations/0005_eligibility.sql', 'utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -102,9 +103,9 @@ async function connect() {
   expect(mock.mock.calls[0]?.[1].headers['Content-Type']).toBe('application/x-www-form-urlencoded')
   const cookie = response.headers.getSetCookie().find(s => s.startsWith('__Host-session='))!.split(';')[0]!
   const call = (action: string, from = origin) => app.request(base + '/' + action, {
-    method: action === 'session' ? 'GET' : 'POST', headers: { Cookie: cookie, Origin: from },
+    method: action === 'session' ? 'GET' : 'POST', headers: { Cookie: cookie, Origin: from, 'X-Arena-Portrait': '1' },
   }, env)
-  return { mock, call }
+  return { mock, call, plain: () => app.request(base+'/session',{headers:{Cookie:cookie}},env) }
 }
 
 test('encrypted connection, isolated pagination, deduplication and cascading deletion', async () => {
@@ -333,4 +334,62 @@ test('disconnect during reconciliation cannot restore history', async () => {
   await maintain(env)
   expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
   expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
+})
+
+test('only a complete private portrait returns eligible starts and reconciles effort edits', async () => {
+  const { call, mock, plain } = await connect()
+  const record = (reps:number) => ({...workout,exercises:[{sets:[{type:'normal',reps}]}]})
+  const portrait = async () => (await (await call('session')).json()).portrait
+  expect(await portrait()).toBeNull()
+  mock.mockResolvedValueOnce(Response.json({workouts:[record(3),{id:'empty',start_time:workout.start_time,exercises:[]}]}))
+  await call('sync')
+  expect(await portrait()).toBeNull()
+  for (const reps of [3,0,2]) {
+    db.exec('UPDATE connections SET checked_at=0, events_due=0')
+    mock.mockResolvedValueOnce(Response.json({page:1,page_count:1,events:[{type:'updated',workout:record(reps)}]}))
+    await call('sync')
+    expect(await portrait()).toEqual(reps ? [Date.parse(workout.start_time)] : [])
+  }
+  expect(await (await plain()).json()).toMatchObject({portrait:null})
+  db.exec('UPDATE activity SET eligible=NULL')
+  expect(await portrait()).toBeNull()
+  await call('disconnect')
+  expect(await portrait()).toBeUndefined()
+})
+
+test('scheduled renewal leaves the change cursor due for a separate invocation', async () => {
+  const { mock } = await history()
+  db.exec('UPDATE connections SET refresh_at=0')
+  mock.mockResolvedValueOnce(Response.json({ ...grant, access_token: 'fresh', refresh_token: 'rotated' }))
+  await maintain(env)
+  expect(mock).toHaveBeenCalledTimes(3)
+  expect(db.prepare('SELECT events_due FROM connections').get()).toMatchObject({ events_due: 0 })
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(changes([removed]))
+  await maintain(env)
+  expect(mock.mock.calls[3]?.[1].headers.Authorization).toBe('Bearer fresh')
+  expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
+})
+
+test('provider revocation during reconciliation removes both history and staged changes', async () => {
+  const { mock, call } = await history()
+  mock.mockResolvedValueOnce(changes([updated], 1, 2))
+  await maintain(env)
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(new Response(null, { status: 401 }))
+  await maintain(env)
+  expect(await (await call('session')).json()).toEqual({ connected: false })
+  expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
+  expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
+})
+
+test('a failed final write rolls back the deletion and leaves the checkpoint unchanged', async () => {
+  const { mock } = await history()
+  db.exec("CREATE TRIGGER reject_update BEFORE UPDATE OF events_since ON connections BEGIN SELECT RAISE(ABORT, 'fixture'); END")
+  try {
+    mock.mockResolvedValueOnce(changes([removed]))
+    await maintain(env)
+    expect(db.prepare('SELECT events_since FROM connections').get()).toMatchObject({ events_since: 0 })
+    expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(1)
+  } finally { db.exec('DROP TRIGGER reject_update') }
 })

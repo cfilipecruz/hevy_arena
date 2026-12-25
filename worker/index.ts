@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { social } from './social'
 import { webhook } from './webhook'
 import { auth } from './auth'
 import { maintain, type Bindings } from './connection'
@@ -14,6 +15,7 @@ app.use('*', async (c, next) => {
 
 app.get('/api/health', c => c.json({ service: 'hevy-arena', status: 'ok' }))
 app.route('/api/webhooks/hevy', webhook)
+app.route('/api/social', social)
 app.route('/api/auth/hevy', auth)
 app.notFound(c => c.json({ error: 'not_found' }, 404))
 app.onError((_error, c) => c.json({ error: 'internal_error' }, 500))
