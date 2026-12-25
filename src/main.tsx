@@ -12,6 +12,9 @@ import { Mark, Medal } from './Medal'
 import { portrait } from './portrait'
 import { Experience } from './Experience'
 
+import './system.css'
+import './home.css'
+import './player.css'
 preferences()
 const fragment = location.hash.slice(1)
 const diagnostic = /^failed-(code|internal|(?:token|workouts)-(?:[1-5]\d\d|format|network|client|grant))$/.exec(fragment)?.[1]
@@ -26,6 +29,7 @@ try {
 
 i18n.on('languageChanged', language => {
   document.documentElement.lang = language
+  try { localStorage.setItem(key,language) } catch { /* Device storage is optional. */ }
 })
 await i18n.use(initReactI18next).init({
   resources: { en: { translation: en }, 'pt-PT': { translation: pt } },
@@ -92,7 +96,6 @@ function Status() {
         <select value={i18n.language} onChange={event => {
           const language = event.currentTarget.value
           void i18n.changeLanguage(language)
-          try { localStorage.setItem(key, language) } catch { /* Session only. */ }
         }}>
           <option value="en" lang="en">EN</option>
           <option value="pt-PT" lang="pt-PT">PT-PT</option>

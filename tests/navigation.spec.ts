@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test'
 import en from '../src/locales/en.json' with {type:'json'}
 import pt from '../src/locales/pt-PT.json' with {type:'json'}
 
-for (const width of [320,375,390,430,768,1280]){
+for (const width of [320,375,390,430,768,820,1024,1280,1440]){
   test('navigation, weekly aims and private challenges at '+width,async({page})=>{
     await page.setViewportSize({width,height:width<360?660:850})
     await page.emulateMedia({reducedMotion:'reduce'})

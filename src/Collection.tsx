@@ -1,7 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {Medal} from './Medal'
-import {formatted,type Award,type Journal} from './journal'
+import {formatted,stamp,type Award,type Journal} from './journal'
 import './album.css'
 
 export const metals=['bronze','silver','gold','legendary']
@@ -68,7 +68,9 @@ function TradingCard({book,historyThrough,card,pin,wear,first,certify}:{card:Car
         <button ref={front} className="showBack" aria-label={name} aria-description={rarity+' · '+t(unlocked?'unlocked':'locked')+' · '+t('flip')} onClick={flip}>
           <Medal motif={sealed?'mystery':a.motif} tier={a.tier} locked={!unlocked}/>
           <b>{name}</b>
-          <small aria-live="polite">{!unlocked?t('locked')+' · ':a!==base?t('previewStage')+' · ':''}{rarity}</small>
+          <small aria-live="polite">{rarity}<span className="sr">{' · '+t(unlocked?'unlocked':'locked')}</span></small>
+          <span className="cardDate">{a.date===undefined?t('cardLocked'):
+            <time dateTime={stamp(a.date).toISOString().slice(0,10)} aria-label={t('cardDate',{date:date(a.date)})}>✓ {date(a.date)}</time>}</span>
         </button>
         {controls()}
       </div>
@@ -132,10 +134,11 @@ export function Collection(props:Display){
           {selectBox('metal',tier,metal,['anyTier',...metals])}
           {selectBox('sort',sort,order,['recent','near','metal'])}
         </div>
-        <p>{t('cardHelp')} {t('dateOption')} {t('timeRule')}</p>
+        <div className="filterHelp"><button className="link" onClick={()=>{set('all');metal('anyTier');choose('all');order('recent')}}>{t('resetAlbum')}</button>
+        <details><summary>{t('cardDetails')}</summary><p>{t('cardHelp')} {t('dateOption')} {t('timeRule')}</p></details></div>
       </details>
     </div>
-    {!list.length&&<button onClick={()=>{set('all');metal('anyTier');choose('all')}}>{t('resetAlbum')}</button>}
+    {!list.length&&<p role="status">{t('noResults')}</p>}
     <div className="shelf album">{list.map(c=><TradingCard key={c.base.family??c.base.id} {...props} first={first&&c.base.id==='debut'} card={c}
       certify={a=>{select(a);dialog.current?.showModal()}}/>)}</div>
     <dialog ref={dialog} aria-labelledby="award" className={'tone'+item?.tier}>

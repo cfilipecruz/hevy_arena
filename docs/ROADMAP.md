@@ -4,7 +4,7 @@ Hevy records your workouts. Arena discovers what kind of gym person you've becom
 
 Personality creates curiosity. Progression creates commitment. Rewards encourage return. Night Press stays mobile first, private by default, bilingual and free to operate. This file supersedes earlier scope lists and schedules. Other documents are implementation notes or dated evidence. Update the relevant rows with every change. Completed means implemented and checked in the candidate. Production is still the invitation-only sync pilot.
 
-## Integrated candidate · 24 December
+## Integrated candidate · 25 December
 
 Use the cumulative branch with all prerequisite commits. Production remains the read-only pilot. Run local D1 migrations through 0007 for the [shared inbox](SOCIAL_LOCAL.md) and [private credentials](VAULT.md). The [five destinations](NAVIGATION.md) keep demo controls off live views. Retain the roadmap below for remaining releases. No public activation, commercial integration, cross-account workout scoring, competitions or public verification is authorized.
 
@@ -22,7 +22,7 @@ The collection has 75 discoverable cards. Ten families each have four stages and
 
 ## Discovery
 
-The direct route exposes all tabs. Guided visitors get one optional suggestion at a time after the first pin, XP and weekly goal. Cards require an active week for a suggestion. Past self needs two comparable blocks. All four quest sections remain visible to guided visitors. Profile settings can switch paths. Only UI preferences and visited feature names are remembered on this device, separately for samples and private use. Replaying the reveal is explicit.
+The direct route exposes all tabs. Guided visitors get one optional suggestion at a time after the first pin, XP and weekly goal. Cards require an active week for a suggestion. Past self needs two comparable blocks. All four quest sections remain visible to guided visitors. Profile settings can override the default guidance for this browser. Samples and private use track explored feature names separately. Only fictional samples remember selected titles and showcase IDs on this device. Replaying the reveal is explicit.
 
 ## Past self
 
@@ -41,11 +41,11 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 | Permanent XP, levels and humorous ranks | Completed | P0 M | Distinct days | Pilot | Credits reconcile, no spending, rank titles and next threshold | Unit and replay | Rebuilt from available history |
 | Progression ledger | Completed | P1 M | Weekly journal | Pilot | Audit day, points, cumulative XP, level and rank changes | Unit, replay | Limited to eligible starts |
 | Bronze, Silver, Gold, Legendary and mystery collectibles | Completed | P0 M | Dated rules | Pilot | 105 discoverable stage records, locked states, details, filter, pin and replay | Unit and browser | Exercise rules excluded |
-| Weekly missions | Completed | P0 M | Prior four weeks | Pilot | Show timing, reasons, status, remaining work, reward, archive and preview | Browser | Limited rotations |
+| Weekly missions | Completed | P0 M | Prior four weeks | Pilot | Feature one goal and group timing, XP and expandable milestones with the calendar | Browser and replay | Limited rotations |
 | Historical self-challenge | Completed | P1 M | Four or more completed weeks | Pilot | Compare equal 2, 4 or 8 week periods and open source cards. A four-week match stamps the last active closing week | Unit and browser | Consistency only |
 | Weekly themed solo events | Completed | P1 M | Week boundaries | Pilot | Current, history, preview and capped cosmetic rewards | Unit replay and correction | Active-week archive only |
 | Weekly cards | Completed | P1 M | Journal | Pilot | Browse active weeks, XP, identities and earned medals | Browser | No export |
-| Lifetime milestones and private profile | Completed | P1 M | Local calendar | Pilot | First day, anniversary, monthly attendance, selected title and medal | Unit and browser | Selection lasts one visit |
+| Lifetime milestones and private profile | Completed | P1 M | Local calendar | Pilot | First day, anniversary, monthly chart, selected title and three featured medals | Unit and browser | Private display choices last one visit |
 | Account, privacy and accessibility | In progress | P0 L | Consent and release review | Owner + Hevy | Settings always available, deletion verified, WCAG 2.2 AA audit | Browser, keyboard, motion | Full assistive technology audit pending |
 | Additional language packs | Approved and pending | P1 M | Translation keys | Owner review | Key parity, plurals, dates and layout verified per locale | EN and pt-PT | No further locale selected |
 | Private certificates, stickers and reactions | Completed | P1 M | Earned medals and weekly cards | Pilot | Private display, no claim of performance certification or outbound data | Browser incl. revisit | Private display only. Reactions last one visit |

@@ -81,7 +81,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
   const active=session?.connected&&!session.page&&!session.reconcile_due&&!problem&&!deleting
   return <>
     {active &&
-      (snapshot ? <Experience historyThrough={historyThrough} vault={session.vault} key={session.expires} expiry={session.expires} result={snapshot}/> :
+      (snapshot ? <Experience connection={{checked,total:session.total}} historyThrough={historyThrough} vault={session.vault} key={session.expires} expiry={session.expires} result={snapshot}/> :
         <p>{t('pending')}</p>)}
     <section id="account" tabIndex={-1}>
     <details key={active&&snapshot?'compact':'full'} open={!active||!snapshot}>
@@ -98,7 +98,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
       <button onClick={() => { setProblem(false); setAttempt(n => n + 1) }}>{t('retry')}</button>
     </>}
     {session && !session.connected && <p>{t('revoke')}</p>}
-    {(session?.connected || problem) && <button disabled={deleting} onClick={disconnect}>{t('disconnect')}</button>}
+    {(session?.connected || problem) && <button className="danger" disabled={deleting} onClick={disconnect}>{t('disconnect')}</button>}
     </details>
     </section>
   </>

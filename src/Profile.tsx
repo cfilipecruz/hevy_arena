@@ -1,3 +1,4 @@
+import {sharedAvailable} from './Inbox'
 import {Vault} from './Vault'
 import { Seasons } from './Events'
 import { useState } from 'react'
@@ -6,7 +7,7 @@ import { formatted, monday, stamp, type Snapshot, type Journal } from './journal
 import { Medal } from './Medal'
 import { threshold } from './lab/progression'
 
-const ranks = [['rookie',1],['regular',4],['veteran',8],['icon',13]] as const
+import {Activity,Customize,Showcase,XP,personalities,ranks,type Display} from './Player'
 
 export function RankHint({data}:{data:Snapshot}) {
   const {t,i18n}=useTranslation()
@@ -32,7 +33,9 @@ export function Story({data}:{data:Snapshot}) {
     {day && <div className="audit">{t('oftenDay')}<b>{stamp(4+day[0]).toLocaleDateString(i18n.language,{weekday:'long',timeZone:'UTC'})} · {day[1]}/{data.days}</b></div>}
     <details><summary>{t('evolve')}</summary><p>{t('provisional')}</p>
       {!changes.length && <p>{t('earlyStory')}</p>}
-      {changes.reverse().map(row=><div key={row.day} className="audit">{formatted(row.day,i18n.language)}<b>{t(row.identity)}</b></div>)}
+      <div className="timeline">{changes.reverse().map(row=><div key={row.day}>
+        <Medal motif={personalities[row.identity]!}/><div><b>{t(row.identity)}</b><p>{formatted(row.day,i18n.language)}</p></div>
+      </div>)}</div>
     </details>
     <details><summary>{t('otherTraits')}</summary>
       {['dawn','night','weekend','daylight','freestyle'].filter(k=>k!==data.personality).map(k=><p key={k}><b>{t(k)}</b> · {t(k+'About')}</p>)}
@@ -46,60 +49,99 @@ export function preferences(){
   }
 }
 
-function Settings({live,personal}:{live:boolean,personal:boolean}) {
-  const {t}=useTranslation()
-  return <div className="settings"><p>{t('settingsInfo')}</p>
-    {['noMotion','warm'].map(name=><label key={name}>
-      <input type="checkbox" defaultChecked={document.documentElement.classList.contains(name)}
-        onChange={event=>{
-          const value=event.currentTarget.checked
-          document.documentElement.classList.toggle(name,value)
-          try {localStorage.setItem('arena.'+name,value?'1':'0')}catch{ /* tab only */ }
-        }}/>{t(name)}</label>)}
-    <h2>{t('privacyLabel')}</h2><p>{t('privacyConnected')}</p>
-    {live?<><details><summary>{t('privacyLabel')}</summary><p>{t('privacy')}</p></details><button className="link" onClick={()=>{const account=document.getElementById('account');account?.querySelector('details')?.setAttribute('open','');account?.focus()}}>{t('liveControls')}</button></>:<p>{t(personal?'localNote':'sampleNote')}</p>}
+type ProfileProps={vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
+  data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,connection?:{checked:number,total:number}}
+
+function Settings(props:ProfileProps) {
+  const {t,i18n}=useTranslation()
+  const {live,personal,guided,preference,replay,friends,data,connection}=props
+  return <div className="settings">
+    <section>
+      <h2>{t('displayPrefs')}</h2>
+      <label>{t('language')}<select value={i18n.language} onChange={e=>void i18n.changeLanguage(e.target.value)}>
+        <option value="en" lang="en">English</option><option value="pt-PT" lang="pt-PT">Português (Portugal)</option>
+      </select></label>
+      {['noMotion','warm'].map(name=><label key={name}>
+        <input type="checkbox" aria-label={t(name)} defaultChecked={document.documentElement.classList.contains(name)}
+          onChange={event=>{
+            const value=event.currentTarget.checked
+            document.documentElement.classList.toggle(name,value)
+            try {localStorage.setItem('arena.'+name,value?'1':'0')}catch{ /* tab only */ }
+          }}/><span>{t(name)}<em>{t(name==='warm'?'warmNote':'motionNote')}</em></span></label>)}
+      <p>{t('devicePrefs')}</p>
+    </section>
+    <section>
+      <h2>{t('trainingPrefs')}</h2>
+      <label><input type="checkbox" aria-label={t("guidance")} checked={guided} onChange={e=>preference(e.target.checked)}/>
+        <span>{t("guidance")}<em>{t('guideNote')}</em></span></label>
+      <details><summary>{t('playerEdit')}</summary><Customize {...props}/></details>
+      {data.days>=4&&<button className="link" onClick={replay}>{t('again')} ↻</button>}
+      <p>{t('calendarPolicy',{zone:Intl.DateTimeFormat().resolvedOptions().timeZone})}</p>
+    </section>
+    <section>
+      <h2>{t('privacyPrefs')}</h2>
+      <p>{t('privacyBrief')}</p>
+      <button className="link" onClick={()=>friends('manual')}>{t('codePrefs')} →</button>
+      {sharedAvailable()&&<button className="link" onClick={()=>friends('shared')}>{t('inboxPrefs')} →</button>}
+    </section>
+    <section>
+      <h2>{t('accountPrefs')}</h2>
+      {connection&&<><b>✓ {t('connected')}</b>
+        <p>{t('complete')} · {connection.total.toLocaleString(i18n.language)}</p>
+        <p>{t('checked')} · {new Date(connection.checked).toLocaleString(i18n.language,{dateStyle:'medium',timeStyle:'short'})}</p></>}
+      {live?<><details><summary>{t('privacyLabel')}</summary><p>{t('privacy')}</p></details>
+        <button onClick={()=>{const account=document.getElementById('account');account?.querySelector('details')?.setAttribute('open','');account?.focus()}}>{t('liveControls')}</button>
+      </>:<p>{t(personal?'localNote':'offlineAccount')}</p>}
+    </section>
   </div>
 }
 
-export function Profile({vault,data,book,pin,wear,personal,live,guided,preference,seen,note}:{vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,data:Snapshot,book:Journal,pin:string,wear:(key:string)=>void,personal:boolean,live:boolean}){
+export function Profile(props:ProfileProps){
+  const {vault,data,book,display,live,guided,seen,note}=props
+  const {pin,wear}=display
   const [mode,set]=useState('yourStory')
   const {t,i18n}=useTranslation()
   const selected=book.earned.find(a=>a.id===pin)
   const rank=ranks.find(([key,level])=>pin===key&&data.level>=level)?.[0]??data.rank
-  const months=new Map<string,number>()
-  for(const row of data.calendar){
-    const key=stamp(row.day).toLocaleDateString(i18n.language,{month:'long',year:'numeric',timeZone:'UTC'})
-    months.set(key,(months.get(key)??0)+1)
-  }
+  const ready=data.days>=4
+  const stats=[[data.sessions,'sessions'],[data.days,'days'],[data.weeks,'active'],[book.collected.length,'collection']] as const
   return <>
-    {live&&vault&&<Vault key={i18n.language}/>}
-    <div className="pills">{['yourStory','rankPath','seasons','settings'].map(tab=>
+    <div className="pills pageTabs" role="group" aria-label={t('profile')}>{['yourStory','rankPath','seasons','settings'].map(tab=>
       <button key={tab} onClick={()=>{set(tab);if(tab==="rankPath")note(tab)}} aria-pressed={tab===mode}>{t(tab)}</button>)}</div>
-    {mode==='seasons'?<Seasons book={book}/>:mode==='settings'?<><label><input type="checkbox" checked={guided} onChange={e=>preference(e.target.checked)}/>{t("guidance")}</label><Settings live={live} personal={personal}/></>:<>
+    {mode==='seasons'?<Seasons book={book}/>:mode==='settings'?<Settings {...props}/>:<>
       <div className="showcase">
-        <Medal motif={selected?.motif??'crown'} tier={selected?.tier??(data.level>=8?2:data.level>=4?1:0)}/>
-        <div><small>{t('privateLabel')} / {t('current',{level:data.level})} · {data.xp.toLocaleString(i18n.language)} XP</small>
-          <h2>{t(selected?.motif??rank)}</h2><p>{t(data.personality)} · {book.collected.length} {t('badgeLabel')}</p>
+        <Medal motif={selected?.motif??personalities[data.personality]??'bag'} tier={selected?.tier??(data.level>=8?2:data.level>=4?1:0)}/>
+        <div><small>{t('privateLabel')} · {t('current',{level:data.level})}</small>
+          <h2>{t(selected?.motif??rank)}</h2>
+          <p>{t(data.personality)}{(selected||rank!==data.rank)&&' · '+t(data.rank)}</p>
+          <div className="rankLine"><progress aria-label={t('rank')} value={data.xp-data.floor} max={data.next-data.floor}/><XP value={data.xp}/></div>
         </div>
       </div>
       {mode==='rankPath'?<>
-        <details><summary>{t('proof')}</summary><p>{t('rankInfo')}</p></details>
-        {ranks.map(([id,level])=><div key={id} className="audit">
-          <div><b>{t(id)}</b><p>{t('current',{level})} · {threshold(level).toLocaleString(i18n.language)} XP</p></div>
+        <details><summary>{t('proof')}</summary><p>{t('rankInfo')} {t('ranksIntro')}</p></details>
+        <div className="rankGallery">{ranks.map(([id,level],i)=><div key={id} className={'tone'+i}>
+          <Medal motif={(['bag','locker','rocket','crown'] as const)[i]!} tier={i} locked={data.level<level}/>
+          <b>{t(id)}</b><p>{t('current',{level})} · {threshold(level).toLocaleString(i18n.language)} XP</p>
           {data.level>=level?<button aria-pressed={!selected&&rank===id} onClick={()=>wear(id)}>{t(!selected&&rank===id?'pinned':'display')}</button>:<span>{t('locked')}</span>}
-        </div>)}
+        </div>)}</div>
       </>:<>
+        <dl className="totals" aria-label={t('numbers')}>{stats.map(([value,key])=><div key={key}>
+          <dt>{t(key)}</dt><dd>{value.toLocaleString(i18n.language)}</dd>
+        </div>)}</dl>
         {guided&&!seen.includes('rankPath')&&<button className="discovery" onClick={()=>{set('rankPath');note('rankPath')}}>{t('discoverReward')} →</button>}
-        <details><summary>{t('numbers')}</summary>
-        {book.first!==undefined && <div className="audit">{t('dayOne')}<b>{formatted(book.first,i18n.language)}</b></div>}
-        <div className="audit">{t('sessions')}<b>{data.sessions}</b></div>
-        <div className="audit">{t('days')}<b>{data.days}</b></div>
-        <div className="audit">{t('active')}<b>{data.weeks}</b></div>
-        </details><Story data={data}/>
-        {!!months.size && <details><summary>{t('months')}</summary>
-          {[...months].reverse().map(([month,count])=><div className="audit" key={month}>{month}<b>{count} · {t('days')}</b></div>)}
-        </details>}
+        <div className="playerGrid">
+          <section><h2>{t('featureMedals')}</h2>
+            {book.earned.length?<><Showcase display={display} book={book}/>
+              <details><summary>{t('editDisplay')}</summary><Customize {...props}/></details></>:<p>{t('emptyMedals')}</p>}
+          </section>
+          {!!data.days&&<Activity book={book} data={data}/>}
+          <section className="habits"><h2>{t('identity')}</h2>
+            <div className="mini"><Medal motif={personalities[data.personality]??'bag'}/><b>{t(data.personality)}</b></div>
+            {ready?<Story data={data}/>:<p>{t('remaining',{count:4-data.days})}</p>}
+          </section>
+        </div>
       </>}
     </>}
+    {live&&vault&&<Vault key={i18n.language}/>}
   </>
 }

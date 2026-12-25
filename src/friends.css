@@ -25,7 +25,7 @@
 .network .exchange input { min-width:0; flex:1 1 190px }
 .network label { min-height:46px; gap:10px; padding-block:4px }
 .network input[type=checkbox] { width:20px; height:20px; accent-color:var(--lime) }
-.network .circleHead h1 { font-size:clamp(1.45rem,4vw,2.4rem) }
+.network .circleHead :is(h1,h2) { font-size:clamp(1.2rem,4vw,2.2rem); margin-block:6px; letter-spacing:-.03em }
 .network [role=status] { padding-block:8px; color:var(--muted) }
 .network .circleHead > div { min-width:0 }
 .network .member summary { margin:0 }
@@ -41,4 +41,67 @@
   .network h2 { font-size:1.22rem }
   .network [role=status]:empty { padding:0 }
   .network .pills { margin:10px 0 }
+}
+main > section.circle:not(.hero),.socialScreen .circle { max-width:860px; padding:0; border:none; background:none; margin-inline:auto }
+.circle .circleHead { background:var(--surface); padding:var(--pad) }
+.circleHead h1 { font-size:var(--page); margin-block:var(--s2); letter-spacing:-.04em }
+.circleHead p { margin:var(--s2) 0 }
+.circleHead>div { min-width:0 }
+.friendsArt { flex:0 0 36%; max-width:260px; display:flex; align-items:center; justify-content:center }
+.friendsArt .pin { width:59%; flex:none; margin-inline:-5%; rotate:-13deg }
+.friendsArt .pin+.pin { rotate:13deg; width:50% }
+.firstContact { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap); padding-block:var(--s5) }
+.firstContact>div { padding-inline:var(--s3) }
+.firstContact h2,.firstContact p,.contactHint h2,.contactHint p { margin:0 0 var(--s3) }
+.firstContact details { margin:0 }
+.firstContact button { gap:var(--s2) }
+.circle fieldset { margin:0 }
+.circle .member { padding:var(--s3) var(--s4); background:var(--plate); border:0; border-radius:var(--control) }
+.member details,.member .mini { margin:0 }
+.member details[open] { width:100% }
+.member label { min-height:44px }
+.member label .pin,.requestName .pin { margin:0; width:42px }
+.member:has(input:checked) { background:var(--accent-surface) }
+.requestName,.contactHint { display:flex; align-items:center; gap:var(--s3) }
+.requestName { margin-right:auto; min-width:0; overflow-wrap:anywhere }
+.contactHint { margin:var(--s4) 0 }
+.contactHint .pin { width:18%; max-width:66px; margin:0 }
+.contactHint h2 { margin-bottom:var(--s1) }
+.contactHint p { margin:0; font-size:var(--caption) }
+.friendSearch { background:var(--plate); padding:var(--s4); border-radius:var(--radius); margin-top:var(--s4) }
+.friendSearch .contactHint { margin:0 }
+.friendSearch .exchange { margin:var(--s4) 0 0 }
+.friendSearch .exchange+button { margin-top:var(--s2) }
+.friendSearch details { margin:var(--s2) 0 0 }
+.network .pills { margin-top:var(--s2) }
+.network .pills button { font-size:.87rem; padding:var(--s2) }
+.network [role=status]:empty { padding:0 }
+.circle .chain progress { margin-top:var(--s3) }
+.circle .member button,.exchange button { font-size:.9rem }
+.circle :is(.member,.contactHint) .pin { flex:none }
+.circle [role=alert] { color:#ffb696 }
+@media(max-width:640px){
+ .firstContact { grid-template-columns:minmax(0,1fr) }
+ .firstContact>div { padding:0 }
+ .firstContact button { width:100% }
+ .firstContact>div+div { font-size:var(--caption) }
+ .circleHead p { font-size:.93rem }
+ .circleHead .friendsArt { flex-basis:30% }
+ .circle .member { gap:var(--s2) }
+ .requestName { flex-basis:100% }
+ .circle .exchange input { flex-basis:100% }
+ .circle .exchange>button { flex:auto }
+ .circle .exchange { gap:var(--s2) }
+}
+.circle .danger { background:#442529; color:#ffc0bf }
+.circle .exchange input:focus-visible { outline-offset:2px }
+.network .circleHead .pin { width:21%; max-width:110px }
+.network .pills button[aria-pressed=true] { color:var(--ink); background:var(--lime) }
+.network .pills button[aria-pressed=false] { color:var(--muted); background:var(--plate) }
+@media(max-width:480px){
+ .network .circleHead :is(h1,h2) { font-size:clamp(1.06rem,4.6vw,1.3rem) }
+ .network .circleHead { gap:8px }
+ .network fieldset>.pills:first-child { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+ .network fieldset>.pills:first-child button { padding:6px 3px; font-size:.8rem }
+ .network label:has(input) { flex-wrap:nowrap }
 }

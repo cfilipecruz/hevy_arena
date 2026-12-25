@@ -1,0 +1,69 @@
+/* Night Press foundations. Keep the collectible artwork's own metal palette. */
+:root {
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --control:12px; --radius:20px; --pill:99px;
+  --pad:clamp(var(--s4),2.5vw,var(--s6));
+  --gap:clamp(var(--s3),2vw,var(--s5));
+  --caption:.875rem; --section:clamp(1.22rem,2.1vw,1.55rem);
+  --page:clamp(1.78rem,4vw,2.65rem);
+  --lavender:#d8c6ff; --gold:#ffe297; --surface:linear-gradient(120deg,#342949,#242235);
+  --accent-surface:color-mix(in srgb,var(--lime) 12%,var(--plate));
+  font-variant-numeric:tabular-nums;
+}
+.sr { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap }
+body { line-height:1.45 }
+main > section:not(.hero) > h1,.boardTop h1 { font-size:var(--page); margin:0 }
+h2 { font-size:var(--section); letter-spacing:-.035em; line-height:1.1 }
+small { font-size:.75rem; letter-spacing:.075em }
+button,select,.action,summary { border-radius:var(--control); min-height:44px }
+.settings section>.link { display:flex; text-align:left; color:var(--lime) }
+button:disabled { cursor:not-allowed; opacity:.62 }
+summary { text-align:left; font-size:.93rem }
+summary::-webkit-details-marker { display:none }
+summary::after { margin-left:var(--s2); flex:none }
+details[open] > summary { text-underline-offset:4px }
+input[type=checkbox] { accent-color:var(--lime); min-width:20px; height:20px; margin:0 }
+:focus-visible { outline-offset:2px }
+.pills.pageTabs,.quests .questTabs {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--s1);
+  border-radius:16px; padding:var(--s1); margin:var(--s3) 0 var(--gap); background:var(--plate)
+}
+.pills.pageTabs button,.quests .questTabs button {
+  min-height:44px; font-size:clamp(.8rem,2vw,.96rem); line-height:1.2; padding:6px; background:none; color:var(--muted)
+}
+.pills.pageTabs button[aria-pressed=true],.quests .questTabs button[aria-pressed=true] { background:var(--lime); color:var(--ink) }
+.pills.pageTabs.friendModes { grid-template-columns:repeat(2,minmax(0,1fr)); max-width:860px; margin-inline:auto }
+.xp { display:inline-flex; flex:none; align-items:center; gap:4px; padding:4px 10px; white-space:nowrap;
+  border-radius:var(--pill); background:#fff1bc; color:#281f31; font:bold .86rem/1.3 Arial,sans-serif }
+.xp>span { font-size:1.05em }
+progress { appearance:none; height:9px; background:#393c45; border:0; border-radius:var(--pill); overflow:hidden; display:block }
+progress::-webkit-progress-bar { background:transparent }
+progress::-webkit-progress-value { background:var(--lime); border-radius:inherit }
+progress::-moz-progress-bar { background:var(--lime); border-radius:inherit }
+.audit { border:none; font-size:.92rem }
+@media(hover:hover) {
+  .link:hover,summary:hover { text-decoration:underline; text-underline-offset:4px }
+  :is(.dock,.pageTabs,.questTabs) button:not([aria-pressed=true],[aria-current]):hover { color:var(--paper); background:var(--edge) }
+}
+@media(max-width:540px){
+  .pills.pageTabs,.quests .questTabs { gap:0 }
+  .pills.pageTabs button,.quests .questTabs button { padding:4px 1px; font-size:clamp(.74rem,3.3vw,.86rem) }
+  .pills.pageTabs.friendModes button { font-size:.87rem }
+  .myProfile .pageTabs { grid-template-columns:.94fr 1fr .87fr 1.17fr }
+  .xp { font-size:.8rem; padding:4px 8px }
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after { transition:none!important; animation:none!important }
+}
+.noMotion button:active,.noMotion .playbook button:hover .pin { transform:none }
+.noMotion .scene:hover .showBack .pin { translate:none }
+@media(prefers-reduced-motion:reduce){
+  button:active,.playbook button:hover .pin { transform:none }
+  .scene:hover .showBack .pin { translate:none }
+}
+#account .danger { background:#442529; color:#ffc0bf }
+@media(min-width:761px) and (max-width:970px){
+ .coach { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 var(--s3) }
+ .coach>div { grid-row:1/3 }
+ .coach .link { grid-column:2 }
+}

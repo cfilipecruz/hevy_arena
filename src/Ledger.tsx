@@ -30,7 +30,7 @@ export function Ledger({book}:{book:Journal}){
     <label><input type="checkbox" checked={only} onChange={e=>{filter(e.target.checked);more(7)}}/>{t('levelOnly')}</label>
     {!rows.length&&<p>{t('noArchive')}</p>}
     {rows.slice(0,count).map(row=><div key={row.day} className="audit">
-      <span>{formatted(row.day,i18n.language)}</span><b>+{row.gain} XP</b>
+      <span>{formatted(row.day,i18n.language)}</span><strong className="xp">+{row.gain} XP</strong>
       <div>{row.gain?t('creditDay',{day:row.index+1}):t('capped')} · {row.total.toLocaleString(i18n.language)} XP</div>
       {row.advanced&&<small>{t('current',{level:row.level})}{row.promotion?' · '+t(row.promotion):''}</small>}
     </div>)}

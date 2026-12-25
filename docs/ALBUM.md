@@ -23,7 +23,9 @@ Each entry uses a stable rule ID, version, tier, target, progress and first qual
 
 ## Interaction and checks
 
-Use the five-year sample, open Medals, refine to Evolving, then choose any of the four in-card controls. The crown marks the highest earned tier, ticks mark earlier stages and Roman numerals indicate future ones. The selected tile has a filled background. Tap the art or press Enter or Space to rotate. Scroll long backs independently. Turn back by tapping the text or using Escape. Certificate viewing is a separate explicit action.
+Use the five-year sample, open Medals → Filters, select Evolving, then choose any of the four in-card controls. The crown marks the highest earned tier, ticks mark earlier stages and Roman numerals indicate future ones. The selected tile has a filled background. Tap the art or press Enter or Space to rotate. Scroll long backs independently. Turn back by tapping the text or using Escape. Certificate viewing is a separate explicit action.
+
+The front reserves the same space for the illustration, three-line name, rarity and award date or lock state. Only evolving medals get a tier control. On a single-stage medal the reserved footer is part of the flip target. The back can use the whole height when there are no tiers. Clear filters restores the original sorting as well.
 
 The card uses a perspective parent and a rotating preserve-3d child with two backface-hidden faces. See [DeSandro](https://3dtransforms.desandro.com/card-flip), [the W3Schools working example](https://www.w3schools.com/howto/howto_css_flip_card.asp) and [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/backface-visibility). The 560 ms transition is suppressed by reduced motion. The geometry test samples the actual transform at 40, 89, 138 and 180 degrees and compares all grid coordinates.
 

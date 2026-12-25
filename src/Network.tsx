@@ -26,7 +26,7 @@ const labels={
   buddy:['Official spotter','Ajudante oficial'],alerts:['Invitations','Convites'],access:['Device access ends','O acesso termina']
 } as const
 type Key=keyof typeof labels
-export function Network({initial,embedded=false,entry}:{initial:string,embedded?:boolean,entry?:Jump}){
+export function Network({initial,embedded=false,entry}:{initial:string,embedded?:boolean,entry?:Jump|'privacy'}){
   const session=useInbox()
   const {t,i18n}=useTranslation()
   const l=(k:Key)=>labels[k][i18n.language==='pt-PT'?1:0]
@@ -37,7 +37,7 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
   const [value,write]=useState(initial)
   const [result,found]=useState<Person|null>()
   const [team,pick]=useState<string[]>([])
-  const [view,change]=useState<'inbox'|'quest'|'privacy'>(entry==='requests'?'inbox':embedded?'quest':'inbox')
+  const [view,change]=useState<'inbox'|'quest'|'privacy'>(entry==='privacy'?'privacy':entry==='requests'?'inbox':embedded?'quest':'inbox')
   const [updates,notify]=useState(autoUpdates)
   const [composer,show]=useState(false)
   const [archive,review]=useState(entry==='roundArchive')
@@ -124,30 +124,33 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
         </form></>:<>
         <div className="pills">
           <button aria-pressed={view==='inbox'} onClick={()=>change('inbox')}>{t('friends')}{incoming?' · '+incoming:''}</button>
-          <button aria-pressed={view==='quest'} onClick={()=>{prioritize(false);change('quest')}}>{l('quest')} · {waiting}</button>
+          <button aria-pressed={view==='quest'} onClick={()=>{prioritize(false);change('quest')}}>{l('quest')} · {active.length}</button>
           <button aria-pressed={view==='privacy'} onClick={()=>change('privacy')}>{t('settings')}</button>
           <button onClick={()=>run(refresh)}>{l('refresh')} ↻</button>
         </div>
         {view==='privacy'?<>
+          <h2>{t('updatesLabel')}</h2>
           {session&&<label><input type="checkbox" checked={session.visible} onChange={()=>session.show(!session.visible)}/>{t('boardInbox')}</label>}
           <label><input type="checkbox" checked={updates} onChange={()=>{notify(!updates);try{sessionStorage.setItem('arena.inbox.poll',updates?'off':'on')}catch{ /* current visit only */ }}}/>{t('boardUpdates')}</label>
-          <p>{l('handle')}</p>
+          <h2>{t('privacyLabel')}</h2><p>{l('handle')}</p>
           <label><input type="checkbox" checked={!!state.me.discover} onChange={()=>act('profile',{discover:!state.me.discover,badge:state.me.badge})}/>{l('findable')}</label>
           <label>{l('appearance')}<select value={state.me.badge} onChange={e=>act('profile',{discover:!!state.me.discover,badge:+e.target.value})}>
             {pins.map((pin,i)=><option key={pin} value={i}>{l(('pin'+i) as Key)}</option>)}</select></label>
           <p>{l('removeInfo')}</p>
+          {!!state.blocked.length&&<h2>{t('blockedUsers')}</h2>}
           {state.blocked.map(p=><button key={p.id} onClick={()=>act('unblock',{id:p.id})}>{t('unban')} @{p.name}</button>)}
           <p>{l('access')} · {date(state.me.expires)}</p>
-          <button onClick={()=>{if(confirm(t('eraseConfirm')))void act('erase')}}>{t('eraseFriends')}</button>
+          <button className="danger" onClick={()=>{if(confirm(t('eraseConfirm')))void act('erase')}}>{t('eraseFriends')}</button>
         </>:view==='inbox'?<>
           {!!requests.length&&<h2>{l('requests')}</h2>}
           {requests.map(p=><div className="member" key={p.id}>
-            <strong>@{p.name} · {l(p.outgoing?'pending':'incoming')}</strong>
+            <div className="requestName"><Medal motif={pins[p.badge]!}/><strong>@{p.name} · {l(p.outgoing?'pending':'incoming')}</strong></div>
             {!p.outgoing&&<button onClick={()=>act('accept',{id:p.id})}>{t('acceptAsk')}</button>}
             <button className="link" onClick={()=>act('remove',{id:p.id})}>{p.outgoing?t('backOut'):t('declineAsk')}</button>
             <button className="link" onClick={()=>act('block',{id:p.id})}>{t('ban')}</button>
           </div>)}
-          <h2>{l('find')}</h2><p>{l('exact')}</p>
+          <div className="friendSearch">
+          <div className="contactHint"><Medal motif="postcard"/><div><h2>{t(!contacts.length?'emptyContacts':'invitePeople')}</h2><p>{l('exact')}</p></div></div>
           <form className="exchange" onSubmit={e=>{
             e.preventDefault()
             const name=String(new FormData(e.currentTarget).get('username')).trim().replace(/^@/,'').toLowerCase()
@@ -170,6 +173,7 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
             </div>}
             <p>{l('once')} {l('inviteNote')}</p>
           </details>
+          </div>
           {!!contacts.length&&<><h2>{t('friends')} · {contacts.length}</h2><button onClick={()=>challenge()}>{t('roundNew')} →</button></>}
           {contacts.map(p=><div className="member" key={p.id}>
             <div className="mini"><Medal motif={pins[p.badge]!}/><b>@{p.name}</b></div>
@@ -203,9 +207,9 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
   </section>
 }
 
-export function FriendModes({initial,children}:{initial:string,children:React.ReactNode}){
-  const {i18n}=useTranslation()
-  const [invite,change]=useState(initial)
+export function FriendModes({initial,children,privacy}:{initial:string,children:React.ReactNode,privacy:boolean}){
+  const {t,i18n}=useTranslation()
+  const [invite,change]=useState(privacy?'net-':initial)
   const online=invite.startsWith('net-')
   const enabled=sharedAvailable()
   useEffect(()=>{
@@ -215,7 +219,7 @@ export function FriendModes({initial,children}:{initial:string,children:React.Re
   },[])
   if(!enabled)return children
   return <>
-    <div className="pills">{(['manual','network'] as const).map((k,i)=><button key={k} aria-pressed={online===!!i} onClick={()=>change(i?'net-':'')}>{labels[k][i18n.language==='pt-PT'?1:0]}</button>)}</div>
-    {online?<Network initial={invite.replace(/^net-/,'')}/>:children}
+    <div className="pills pageTabs friendModes" role="group" aria-label={t('connectChoice')}>{(['manual','network'] as const).map((k,i)=><button key={k} aria-pressed={online===!!i} onClick={()=>change(i?'net-':'')}>{labels[k][i18n.language==='pt-PT'?1:0]}</button>)}</div>
+    {online?<Network entry={privacy&&invite==='net-'?'privacy':undefined} initial={invite.replace(/^net-/,'')}/>:children}
   </>
 }

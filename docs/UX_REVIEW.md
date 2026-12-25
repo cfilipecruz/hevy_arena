@@ -4,7 +4,7 @@ Scope is the local candidate. This is a task-based expert walkthrough and browse
 
 ## Product treatment
 
-Keep the opening promise. Use independent and guided entry for histories with four or more distinct training days. Short histories go straight to an explanation of what counts and the remaining days. No fabricated identity. The optional guide links actual destinations and can be exited from navigation. The same journey can be replayed. Keep four destinations, put evidence and history behind contextual summaries and put a concrete goal on Home.
+Keep the opening promise. Use independent and guided entry for histories with four or more distinct training days. Short histories go straight to an explanation of what counts and the remaining days. No fabricated identity. The optional guide links actual destinations and can be exited from navigation. The same journey can be replayed. Keep five destinations, put evidence and history behind contextual summaries and put a concrete goal on Home.
 
 No design plugin was installed. The previously reviewed [Frontend Design guidance](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md) informed the illustrative direction, typography and visual hierarchy. The candidate uses React, original inline SVG and CSS. No hosted assets, tracking or new dependencies.
 
@@ -22,16 +22,20 @@ Using [Nielsen Norman Group’s ten heuristics](https://www.nngroup.com/articles
 
 | Principle | Evaluation and remaining risk |
 |---|---|
-| System status | Active destination, weekly credits, numeric progress, earned dates and expiry visible. The snapshot cannot predict live changes. |
-| Real-world language | Explain XP and training days. Distinguish week totals from the next credit. Verify that people connect pins with medals. |
-| Control | Direct entry, end guide, replay, Escape and profile controls. Browser Back does not traverse internal views. |
-| Consistency | One pin component with tier marks, status words and set counts. Monitor illustration readability at thumbnail scale. |
-| Error prevention | No award write on replay. Private deletion requires confirmation. Missing evidence withholds the portrait. |
-| Recognition | Visible requirements, next unlock and set filters reduce recall. Secret conditions intentionally withheld. |
-| Efficiency | Direct path and ledger filters. Short histories bypass the full reveal. |
-| Minimalism | Compact portrait, prominent goal and progression, recent and upcoming pin strip. Review dense mission tabs on small screens. |
-| Recovery | Retry for sync, translated failures, removable filters and empty states. No refresh recovery for intentionally ephemeral private review. |
-| Help | Contextual evidence, mission reasons and replay. Recheck comprehension with outside testers. |
+| System status | The XP chip distinguishes a gain from a balance. Completed days have a tick and a numeric credit. Session status reports when the browser checked. |
+| Real-world language | Filters, Sort by, XP Breakdown and History have direct equivalents in European Portuguese. Humor stays in the collectible names and observations. |
+| User control | Undo a profile choice by selecting the automatic option. Stop tracking, clear a planned day or replay onboarding. Browser Back restores the main destination. |
+| Consistency | One set of spacing and surface tokens, accessible segmented buttons, aligned front regions and the same tier controls on both faces. |
+| Error prevention | Offer only earned display items. Keep scoring boundaries fixed. The inbox requires an explicit visit and deletion still needs confirmation. |
+| Recognition | Show the medal art and next unlock on Home. Mark the current tier and label days. Small tier targets should still be tried on physical devices. |
+| Efficiency | Go straight from Profile settings to the appropriate friend controls. Skip onboarding without losing an explicitly saved tip preference. |
+| Minimalism | A single prominent quest replaces repeated progress displays. Calendar credits expand individually. Monthly bars lead to the full history. |
+| Recovery | Clear filters resets sorting and category. Invalid invitations show an error and accept another code. A private snapshot cannot be recovered after closure. |
+| Help | Eligibility, XP allocation, profile choices and code safety stay close to the relevant action. Test understanding of the two invitation modes with unfamiliar users. |
+
+### Rendered review
+
+The phone review found uneven medal art and title positions, repeated weekly progress and a misaligned statistics row when labels wrapped. The refinement reserves card regions, makes milestones expandable and anchors values above their labels. The tablet review checked the two-column player layout and calendar alongside quest shortcuts. Desktop review covered filters, long titles, density and the revealed card back. Browser checks cover both languages and the nine sizes listed in [Night Press](NIGHT_PRESS.md).
 
 ## Accessibility and release
 

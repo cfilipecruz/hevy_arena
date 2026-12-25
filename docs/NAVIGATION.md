@@ -4,7 +4,7 @@ Home, Medals, Quests, Friends and Profile are available after onboarding. At 760
 
 ## Quests
 
-**For you** features the next reachable weekly target from recent active weeks. The featured XP amount belongs to that milestone. The weekly path shows all three credits. Track a goal or match the number of training days in a selected past week, capped at three. The pick changes Home for the visit. Guided visitors also see an optional discovery hint. XP comes only from the first eligible workout on each of the first three distinct local training days, with no second payment for a replay or challenge.
+**For you** features the next reachable weekly target from recent active weeks. The featured XP amount belongs to that milestone. The calendar and three daily XP entries form one section. Open an entry to see the goal, its rules and any available tracking action. Track a goal or match the number of training days in a selected past week, capped at three. The pick changes Home for the visit. Guided visitors also see an optional discovery hint. XP comes only from the first eligible workout on each of the first three distinct local training days, with no second payment for a replay or challenge.
 
 **Weekly path** uses local calendar dates. Today is available only if it has no qualifying start. The recommended target and past-week rematches cannot exceed the number of distinct days still possible, capped at three. Select a day to inspect its credit, sticker or frequency over the four previous weeks. An open day can be marked as a tentative return, visible on Home for the current visit. This mark is held in memory, sends no reminder and cannot award credit. Resetting the sample week clears it. An earlier weekly card can start a reachable rematch.
 
@@ -18,8 +18,16 @@ Home, Medals, Quests, Friends and Profile are available after onboarding. At 760
 
 For a hands-on demo, open Quests → Replay sample week → Past self → Take the challenge. Open Events and join the event, then return to For you. Add two demo workouts to match the initial profile’s target and earn its sticker. The third brings the week's total to 135 XP. Reset restores the sample. The rehearsal reuses the scoring engine with a fictional calendar in memory. It is unavailable on personal profiles.
 
+## Profile and preferences
+
+Overview shows the chosen title, personality, level and rank. Six bars count distinct local training days by calendar month, including months with no logged days. All active months shows the full list. The milestone timeline pairs the first eligible training day with the latest level change. Expand Personality history for changes sustained for two days. The three showcase slots use recent medals until personalized. Edit showcase and Settings → Customize profile edit the same selection. Ranks and medal backs also offer title selection.
+
+Language, warm accents, motion reduction and explicit tip preferences use this browser's storage when available. System motion reduction takes precedence. Selecting a guided or direct entry still works independently of a saved tip preference. Titles and featured medal IDs persist per fictional sample only. Private selections stay in memory. There is no cross-device preference sync. Calendar rules stay fixed to the device time zone and Monday weeks. Changing a scoring boundary could alter historical XP.
+
+In Settings, the manual code shortcut opens invitation and blocking preferences for an existing identity. On the local test server, the shared inbox shortcut opens its separate controls. Each requires a local identity. The session check time is the last successful status read in this browser. The service does not provide a separate last successful workout sync timestamp.
+
 ## Privacy and validation
 
 The sample controls belong to the explicit demo. Session status resolves before showing the landing page. Live connection details collapse after a usable snapshot arrives. Disconnect remains available through the Hevy connection disclosure or Profile settings. A Friends invite returns to the landing route.
 
-Run tests/quests.spec.ts, tests/network.spec.ts and tests/navigation.spec.ts with the browser suite. It checks six viewport sizes, both supported languages, touch target dimensions, goal selection, social entry, browser back and the absence of sample controls during a mocked personal session. Browser emulation cannot assess a physical handset's gestures or screen reader output.
+Run tests/design.spec.ts, tests/quests.spec.ts, tests/network.spec.ts and tests/navigation.spec.ts with the browser suite. It checks nine viewport sizes, both supported languages, touch target dimensions, goal selection, social entry, browser back and the absence of sample controls during a mocked personal session. Browser emulation cannot assess a physical handset's gestures or screen reader output.

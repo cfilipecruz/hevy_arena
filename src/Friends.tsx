@@ -1,15 +1,16 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {alias,challenge,cheer,circleStore,createCircle,decide,forget,invite,pack,unpack,type Circle,type Message} from './circle'
 import {Medal} from './Medal'
+import {badges} from './team'
 import {FriendModes} from './Network'
 import './friends.css'
 
-export function Friends({initial=''}:{initial?:string}){
-  return <FriendModes initial={initial}><ManualFriends initial={initial}/></FriendModes>
+export function Friends({initial='',privacy}:{initial?:string,privacy?:'manual'|'shared'}){
+  return <FriendModes initial={initial} privacy={privacy==='shared'}><ManualFriends initial={initial} privacy={privacy==='manual'}/></FriendModes>
 }
 
-function ManualFriends({initial}:{initial:string}){
+function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
   const {t,i18n}=useTranslation()
   const [state,set]=useState<Circle>()
   const [busy,wait]=useState(true)
@@ -31,6 +32,10 @@ function ManualFriends({initial}:{initial:string}){
     window.addEventListener('hashchange',incoming)
     return ()=>window.removeEventListener('hashchange',incoming)
   },[])
+  const settings=useRef<HTMLDetailsElement>(null)
+  useEffect(()=>{
+    if(privacy&&state)settings.current?.querySelector('summary')?.focus()
+  },[privacy,!!state])
   const date=(n:number)=>new Date(n).toLocaleDateString(i18n.language,{dateStyle:'medium'})
   async function run(work:()=>Promise<void>,problem='localFail'){
     if(busy)return
@@ -60,11 +65,15 @@ function ManualFriends({initial}:{initial:string}){
   const won=state?.rounds.some(r=>r.team.length>1&&r.yes.length===r.team.length)
   return <section className="circle">
     <div className="circleHead"><div><small>{t('circleStep')}</small><h1>{t('friends')}</h1>
-      {state?<b>{alias(state.me)}</b>:<p>{t('circleIntro')}</p>}</div><Medal motif="bag" tier={1}/></div>
+      {state?<b>{alias(state.me)}</b>:<p>{t('circleIntro')}</p>}</div><div className="friendsArt"><Medal motif="toast" tier={1}/><Medal motif="link"/></div></div>
     {error&&<p role="alert">{t(error)}</p>}
-    {!state?busy?<p>{t('readLocal')}</p>:<><p>{t('circlePrivacy')}</p>
-      <button onClick={()=>run(async()=>set(await circleStore(await createCircle())))}>{t('createCircle')}</button>
-    </>:<fieldset disabled={busy}>
+    {!state?busy?<p>{t('readLocal')}</p>:<div className="firstContact">
+      <div><h2>{t('invitePeople')}</h2><p>{t(privacy?'activationNote':'firstContactStep')}</p>
+        <button onClick={()=>run(async()=>set(await circleStore(await createCircle())))}>{t('createCircle')} <span aria-hidden="true">→</span></button></div>
+      <div><p>{t('manualSummary')}</p>
+        <details><summary>{t('codeSafety')}</summary><p>{t('sendTip')}</p><p>{t('circlePrivacy')}</p></details></div>
+    </div>:<fieldset disabled={busy}>
+      {!state.friends.length&&<div className="contactHint"><Medal motif="postcard"/><b>{t('friendEmpty')}</b></div>}
       <div className="exchange">
         <button onClick={()=>change(invite)}>{t('makeInvite')} <span aria-hidden="true">＋</span></button>
         <form onSubmit={e=>{e.preventDefault();void run(async()=>{display('');review(await unpack(state,input))},'badCode')}}>
@@ -74,7 +83,7 @@ function ManualFriends({initial}:{initial:string}){
       </div>
       {pending&&<article className="sendCode">
         <h2>{t(({friend:'friendAsk',cheer:'cheerAsk',yes:'replyYes',no:'replyNo'})[pending.action])}</h2>
-        <b>{alias(pending.from)} · {t('circleExpiry')} {date(pending.expires)}</b>
+        <div className="mini"><Medal motif="postcard"/><b>{alias(pending.from)} · {t('circleExpiry')} {date(pending.expires)}</b></div>
         <div className="pills">
           <button onClick={()=>change(s=>decide(s,pending,true))}>{t(['yes','no'].includes(pending.action)?'recordReply':'acceptAsk')}</button>
           {pending.action!=='no'&&<button onClick={()=>change(s=>decide(s,pending,false))}>{t('declineAsk')}</button>}
@@ -86,10 +95,10 @@ function ManualFriends({initial}:{initial:string}){
         {location.protocol!=='file:'&&<button onClick={()=>copy(link)}>{t('copyURL')}</button>}
         <button onClick={()=>{display('');report('')}}>{t('closeCode')}</button></div></article>}
       <span role="status">{notice&&t(notice)}</span>
-      {!state.friends.length?<p>{t('friendEmpty')}</p>:<>
+      {!!state.friends.length&&<>
         <h2>{t('cheerTitle')}</h2><details><summary>{t('proof')}</summary><p>{t('cheerHelp')}</p></details>
         {state.friends.map(id=><div className="member" key={id}>
-          <label><input type="checkbox" checked={team.includes(id)} disabled={team.length>=6&&!team.includes(id)} onChange={()=>pick(team.includes(id)?team.filter(k=>k!==id):[...team,id])}/>{alias(id)}</label>
+          <label><input type="checkbox" checked={team.includes(id)} disabled={team.length>=6&&!team.includes(id)} onChange={()=>pick(team.includes(id)?team.filter(k=>k!==id):[...team,id])}/><Medal motif={badges[id.charCodeAt(0)%badges.length]!}/>{alias(id)}</label>
           <details><summary>{t('settings')}</summary>
             <p>{t('forgetHelp')}</p>
             <button onClick={()=>change(s=>forget(s,id,false))}>{t('dropFriend')}</button>
@@ -105,21 +114,23 @@ function ManualFriends({initial}:{initial:string}){
         const ended=r.expires<=Date.now()||r.no.length>0
         return <article className="chain" key={r.id}>
           <b>{t(complete?'chainWon':ended?'roundEnd':'awaitReply')} · {r.yes.length}/{r.team.length}</b>
+          <progress aria-label={t('cheerTitle')} value={r.yes.length} max={r.team.length}/>
           <p>{t('circleExpiry')} · {date(r.expires)}</p>
           {r.team.map(id=>r.yes.includes(id)||ended?<p key={id}>{r.yes.includes(id)?'✓':'–'} {alias(id)}</p>:
             <button className="link" key={id} onClick={()=>run(()=>show(state,cheer(state,r,id)))}>{t('sendTo')} {alias(id)}</button>)}
           {(complete||ended)&&<button onClick={()=>change(s=>{const next=challenge(s,r.team);return cheer(s,next,r.team[0]!)})}>{t('rematch')}</button>}
         </article>})}
-      <details><summary>{t('codesList')}</summary>
+      <details><summary>{t('codesList')} · {[...state.invitations,...state.replies].filter(m=>m.expires>Date.now()).length}</summary>
         {[...state.invitations,...state.replies].filter(m=>m.expires>Date.now()).map(m=><div key={m.id}>
           <button className="link" onClick={()=>run(()=>show(state,m))}>{m.action==='friend'?t('requestSent')+' '+m.id.slice(0,6):t('replySent')+' '+alias(m.to)} · {date(m.expires)}</button>
           {m.action==='friend'&&<button onClick={()=>change(s=>{s.invitations=s.invitations.filter(i=>i.id!==m.id)})}>{t('cancelInvite')}</button>}</div>)}
       </details>
-      <details><summary>{t('friendHelp')}</summary><p>{t('circlePrivacy')}</p>
+      <details ref={settings} open={privacy}><summary>{t('friendHelp')}</summary><p>{t('circlePrivacy')}</p>
         <label><input type="checkbox" checked={state.paused} onChange={()=>change(s=>{s.paused=!s.paused})}/>{t('pauseFriends')}</label>
         <p>{t('forgetHelp')}</p>
+        {!!state.blocked.length&&<h2>{t('blockedUsers')}</h2>}
         {state.blocked.map(id=><button key={id} onClick={()=>change(s=>{s.blocked=s.blocked.filter(k=>k!==id)})}>{t('unban')} {alias(id)}</button>)}
-        <button onClick={()=>{if(confirm(t('eraseConfirm')))void run(async()=>{
+        <button className="danger" onClick={()=>{if(confirm(t('eraseConfirm')))void run(async()=>{
           await circleStore(state,true);set(undefined);display('');review(undefined);pick([]);write('')
         })}}>{t('eraseFriends')}</button>
       </details>

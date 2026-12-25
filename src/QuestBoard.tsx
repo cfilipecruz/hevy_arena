@@ -8,6 +8,7 @@ import {sharedAvailable} from './Inbox'
 import {eventArt} from './Events'
 import {PracticeRoom,type Trial} from './TeamRounds'
 import {invite} from './team'
+import {XP} from './Player'
 import {Sprint} from './Sprint'
 
 export type Tracking={
@@ -56,7 +57,7 @@ export function Featured({book,title,goal,aim,from,choose,recap,why}:Tracking&{
     <div className="questMeter">
       <b>{Math.min(count,goal)} / {goal}</b>
       <progress aria-label={title} value={Math.min(count,goal)} max={goal}/>
-      <strong>✦ +{scores[goal-1]} XP</strong>
+      <XP value={scores[goal-1]!} gain/>
     </div>
     <div className="questButtons">
       {won?<button onClick={()=>recap(book.current)}>{t('openRecap')} →</button>:
@@ -125,7 +126,7 @@ export function Archive({book,visit,recap}:Board){
     {weeks.slice(0,limit).map(w=><button key={w.start} onClick={()=>recap(w.start)}>
       <Medal motif={archiveMotif(book,w)}/>
       <span><small>{formatted(w.start,i18n.language)} – {formatted(w.start+6,i18n.language)}</small>
-        {t('questsStatus',{count:Math.min(3,w.days.length)})} · +{w.xp} XP</span><b>→</b>
+        {t('questsStatus',{count:Math.min(3,w.days.length)})} <XP gain value={w.xp}/></span><b>→</b>
     </button>)}
     {weeks.length>limit&&<button className="link" onClick={()=>more(limit+6)}>{t('olderWeeks')} +</button>}
   </section>

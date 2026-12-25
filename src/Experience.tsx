@@ -10,6 +10,7 @@ import {calendar} from './questPlan'
 import { formatted,journal } from './journal'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import {useDisplay,personalities as icons,XP} from './Player'
 import { Medal, type Motif } from './Medal'
 import { examples, sample, rehearse, type portrait } from './portrait'
 import './reveal.css'
@@ -18,7 +19,6 @@ import './studio.css'
 import './journey.css'
 import './navigation.css'
 import './quests.css'
-const icons:Record<string,Motif> = { daylight:'daylight',dawn:'dawn',night:'night',weekend:'calendar',freestyle:'bolt' }
 type Result = ReturnType<typeof portrait>
 const destinations=['home','collection','missions','friends','profile'] as const
 type Destination=typeof destinations[number]
@@ -40,8 +40,8 @@ function Navigation({page,visit}:{page:Destination,visit:(page:Destination)=>voi
     </button>)}</nav>
 }
 
-type Access={historyThrough?:number,vault?:boolean}
-export function Experience({result,expiry,historyThrough,vault}:Access&{result?:Result,expiry?:number}) {
+type Access={historyThrough?:number,vault?:boolean,connection?:{checked:number,total:number}}
+export function Experience({result,expiry,connection,historyThrough,vault}:Access&{result?:Result,expiry?:number}) {
   const { t } = useTranslation()
   const [index,setIndex] = useState(0)
   const snapshot=useMemo(()=>result??sample(index),[index,result])
@@ -50,11 +50,11 @@ export function Experience({result,expiry,historyThrough,vault}:Access&{result?:
       <button className="link" onClick={()=>setIndex((index+1)%examples.length)}>{t('switchProfile')} ↻</button>
       {index!==examples.indexOf('veteran') && <button className="link" onClick={()=>setIndex(examples.indexOf('veteran'))}>{t('tryHistory',{defaultValue:'5Y'})}</button>}
     </div>}
-    <InboxScope key={index}><Journey vault={vault} historyThrough={historyThrough} key={index} personal={!!result} data={snapshot} expiry={expiry}/></InboxScope>
+    <InboxScope key={index}><Journey connection={connection} example={result?undefined:examples[index]} vault={vault} historyThrough={historyThrough} key={index} personal={!!result} data={snapshot} expiry={expiry}/></InboxScope>
   </>
 }
 
-function Journey({data:base,expiry,personal,historyThrough,vault}:Access&{data:Result,expiry?:number,personal:boolean}) {
+function Journey({data:base,example,connection,expiry,personal,historyThrough,vault}:Access&{example?:string,data:Result,expiry?:number,personal:boolean}) {
   const { t, i18n } = useTranslation()
   const [practice,simulate]=useState<number>()
   const data=useMemo(()=>personal||practice===undefined?base:rehearse(base,practice),[personal,base,practice])
@@ -67,7 +67,17 @@ function Journey({data:base,expiry,personal,historyThrough,vault}:Access&{data:R
       return flags.filter(k=>['guided','direct','weeklyCard','versus','events','rankPath'].includes(k))
     }catch{return []}
   })
-  const guided=tips.includes('guided')
+  const [guidance,setGuidance]=useState<boolean|undefined>(()=>{
+    try{
+      const value=localStorage.getItem('arena.guidance')
+      if(value!==null)return value==='1'
+    }catch{ /* Use the onboarding choice. */ }
+  })
+  const guided=guidance??tips.includes('guided')
+  function preference(value:boolean){
+    setGuidance(value)
+    try{localStorage.setItem('arena.guidance',value?'1':'0')}catch{ /* Memory only. */ }
+  }
   function note(key:string){
     remember(previous=>{
       const next=[...new Set([...previous.filter(k=>!['direct','guided'].includes(key)||!['direct','guided'].includes(k)),key])]
@@ -82,6 +92,7 @@ function Journey({data:base,expiry,personal,historyThrough,vault}:Access&{data:R
   })
   const [step,guide]=useState<'off'|'points'|'pin'|'mission'>('off')
   const focus = useRef<HTMLHeadingElement>(null)
+  const [privacy,openPrivacy]=useState<'manual'|'shared'>()
   const friendsFocus = useRef<HTMLDivElement>(null)
   const [picked,pick]=useState<{week:number,goal:number,from?:number}>()
   const [day,markDay]=useState<number>()
@@ -92,13 +103,14 @@ function Journey({data:base,expiry,personal,historyThrough,vault}:Access&{data:R
     function restore(event:PopStateEvent){
       const key=event.state?.arenaPage
       if(!destinations.includes(key))return
-      guide('off');setPage(key)
+      guide('off');openPrivacy(undefined);setPage(key)
       requestAnimationFrame(()=>{(focus.current??friendsFocus.current)?.focus({preventScroll:true});window.scrollTo(0,0)})
     }
     window.addEventListener('popstate',restore)
     return ()=>window.removeEventListener('popstate',restore)
   },[])
-  function go(to:Page) {
+  function go(to:Page,settings?:'manual'|'shared') {
+    openPrivacy(settings)
     if (expiry && to!=='intro' && ready) {
       try { sessionStorage.setItem('arena.seen',String(expiry)) } catch { /* optional */ }
     }
@@ -117,7 +129,8 @@ function Journey({data:base,expiry,personal,historyThrough,vault}:Access&{data:R
   }
   const book=useMemo(()=>journal(data),[data])
   const [reactions,save]=useState<Record<number,string>>({})
-  const [pin,wear]=useState('')
+  const display=useDisplay(example)
+  const {pin,wear}=display
   const n = (value:number)=>value.toLocaleString(i18n.language)
   const medals=book.collected
   const title = ready?t(id):t(days?'forming':'empty')
@@ -168,8 +181,9 @@ function Journey({data:base,expiry,personal,historyThrough,vault}:Access&{data:R
   const selectedDay=week.slots.find(s=>s.day===day&&s.open)?.day
   const aim=picked?.week===book.current&&picked.goal<=week.ceiling?picked.goal:undefined
   const target=missions.find(m=>m.target===(aim??week.target)&&m.progress<m.target)
+  const nextAward=book.upcoming[0]
   const reason=week.basis.count>=3?t('rest'):week.basis.count===week.ceiling?t('calendarFull'):
-    !ready?next:t('return',{xp:scores[week.basis.count]})
+    t('return',{xp:scores[week.basis.count]})
   return <>
     <Navigation page={page==='intro'||page==='reveal'?'home':page} visit={key=>{guide('off');go(key)}}/>
     {step!=='off'&&<aside className="coach">
@@ -179,8 +193,8 @@ function Journey({data:base,expiry,personal,historyThrough,vault}:Access&{data:R
       {step==='pin'&&<button onClick={()=>{guide('mission');go('missions')}}>{t('firstMission')} →</button>}
       <button className="link" onClick={()=>guide('off')}>{t('dismiss')}</button>
     </aside>}
-    {page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
-      <Profile vault={vault} guided={guided} preference={v=>note(v?'guided':'direct')} seen={tips} note={note} data={data} book={book} pin={pin} wear={wear} personal={personal} live={!!expiry}/>
+    {page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
+      <Profile vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection historyThrough={historyThrough} key={step==='pin'?'first':'browse'} first={step==='pin'} book={book} pin={pin} wear={wear}/>
     </section> : page==='missions' ? <section className="quests">
@@ -201,33 +215,34 @@ function Journey({data:base,expiry,personal,historyThrough,vault}:Access&{data:R
         </div>
       </section>
       <div className="panels dashboard">
-        <section className="objective"><small>{t('weekly')} · +{book.history.get(book.current)?.xp??0} XP</small>
+        <section className="objective">
+          <div className="objectiveHead"><small>{t('weekly')}</small>
+            <XP gain value={target?scores[target.target-1]!:book.history.get(book.current)?.xp??0}/></div>
           <h2>{t(target?missionKey(book.current,target.target):'done')}</h2>
-          <div className="segments" aria-hidden="true">{missions.map(m=><span key={m.id} className={m.target===m.progress?'lit':''}/>)}</div>
-          {target && <b>{t('missionProgress',{done:target.progress,goal:target.target})}</b>}
-          <p>{reason}</p>
+          {target?<><b>{t('missionProgress',{done:target.progress,goal:target.target})}</b>
+            <div className="segments" aria-hidden="true">{missions.slice(0,target.target).map(m=><span key={m.id} className={m.target===m.progress?'lit':''}/>)}</div></>:<p>{reason}</p>}
           {selectedDay!==undefined&&<p className="plannedDate">◆ {t('planDate',{date:formatted(selectedDay,i18n.language)})}</p>}
-
           <button onClick={()=>{guide('off');go('missions')}}>{t('goalAction')} →</button>
         </section>
-        <section><small>{t('rank')}</small>
-          <div className="strip"><b>{t('current',{level:data.level})} · {t(data.rank)}</b><span>{n(data.xp)} XP</span></div>
-          <progress aria-label={t('rank')} value={data.xp-data.floor} max={data.next-data.floor}/>
+        <section className="levelPanel">
+          <div className="objectiveHead"><small>{t('current',{level:data.level})}</small><XP value={data.xp}/></div>
+          <h2>{t(data.rank)}</h2>
           <p>{t('until',{xp:n(data.next-data.xp),level:data.level+1})}</p>
-          <details><summary>{t('breakdown')}</summary>
+          <progress aria-label={t('rank')} value={data.xp-data.floor} max={data.next-data.floor}/>
+          <div className="levelLinks"><details><summary>{t('breakdown')}</summary>
             <RankHint data={data}/><p>{t('allocation')}</p>
             {data.credits.map(({value,count},i)=><div className="audit" key={value}>
               <span>{t('creditDay',{day:i+1})} · {n(count)} × {value}</span><b>{n(count*value)} XP</b>
             </div>)}
           </details>
-          <Ledger book={book}/>
+          <Ledger book={book}/></div>
         </section>
-        <section className="reward"><small>{t('collection')}</small>
-
+        <section className="reward">
           {medals[0] && <div className="mini"><Medal motif={medals[0].motif} tier={medals[0].tier}/><div>
-            <small>{t('recentMedal')}</small><div>{t(medals[0].motif)}</div></div></div>}
-          {book.upcoming[0] && <div className="nextPin"><small>{t('nextUnlock')} · {Math.min(book.upcoming[0].goal,book.upcoming[0].value)}/{book.upcoming[0].goal}</small>
-            <b>{t(book.upcoming[0].motif)}</b></div>}
+            <small>{t('recentMedal')}</small><b>{t(medals[0].motif)}</b></div></div>}
+          {nextAward&&<div className="mini nextPin"><Medal motif={nextAward.motif} tier={nextAward.tier} locked/><div>
+            <small>{t('nextUnlock')} · {Math.min(nextAward.goal,nextAward.value)}/{nextAward.goal}</small>
+            <b>{t(nextAward.motif)}</b></div></div>}
           <button onClick={()=>{guide('off');go('collection')}}>{t('viewAll')} →</button>
         </section>
 

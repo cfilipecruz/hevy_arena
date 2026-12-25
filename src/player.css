@@ -1,0 +1,77 @@
+.showcase,.circleHead { position:relative; isolation:isolate; display:flex; align-items:center; gap:var(--pad); padding:var(--pad); border-radius:var(--radius) }
+.myProfile .showcase { background:var(--surface); margin:0 }
+.showcase .pin { width:23%; max-width:142px; margin:0 }
+.showcase>div { flex:1; min-width:0 }
+.showcase h2 { font-size:clamp(1.48rem,4vw,2.85rem); font-style:italic; letter-spacing:-.05em; text-transform:uppercase; margin:6px 0 }
+.showcase p { margin:0 0 var(--s2) }
+.rankLine { max-width:520px; gap:var(--s2) }
+.rankLine progress { flex:1; min-width:44px }
+.totals,.rankGallery { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--s2); margin:var(--s5) 0 var(--s3) }
+.totals>div { display:flex; flex-direction:column-reverse; text-align:center; justify-content:start }
+.totals dd { font-weight:900; font-size:clamp(1.45rem,3vw,2.1rem); margin:0; letter-spacing:-.05em; line-height:1 }
+.totals dt { min-height:2.4em; color:var(--muted); font-size:.9rem; margin-top:var(--s2); line-height:1.2 }
+.playerGrid,.settings,.seasonList { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap); align-items:start }
+.playerGrid { row-gap:var(--s5) }
+.playerGrid section,.settings section { min-width:0; padding:var(--pad); border-radius:var(--radius); background:var(--plate) }
+.playerGrid section:nth-child(n+3) { background:none; padding-block:0 }
+.playerGrid h2,.settings h2 { margin:0 0 var(--s4) }
+.playerGrid details,.settings details { margin-top:var(--s2) }
+.playerGrid p,.settings p,.seasonEntry p { font-size:.94rem; margin:var(--s2) 0 }
+.habits .audit { background:var(--plate); border-radius:var(--control); padding:var(--s3); margin-top:var(--s2) }
+.habits .audit b { color:var(--lavender) }
+.podium { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s2); align-items:start }
+.podium details { background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 18%,var(--plate)),transparent); border-radius:var(--control); text-align:center; font-size:.82rem }
+.podium summary { display:block; font-size:.87rem; line-height:1.2; color:var(--paper); text-align:center; overflow-wrap:anywhere; padding:var(--s2) var(--s1) }
+.podium summary::after { display:none }
+.podium details[open] { background:var(--ink); padding-bottom:var(--s3) }
+.podium details[open] b { color:var(--accent) }
+.podium .pin { width:95%; max-width:108px; margin-bottom:var(--s3) }
+.podium small { color:var(--accent); letter-spacing:.03em }
+.monthly small { color:var(--muted) }
+.bars { display:flex; gap:var(--s2); margin:var(--s4) 0 }
+.bars>div { flex:1; display:flex; align-items:center; justify-content:end; flex-direction:column; gap:var(--s2); font-size:.85rem }
+.bars i { width:80%; max-width:42px; border-radius:7px; background:var(--lavender) }
+.bars>div:last-child i { background:var(--lime) }
+.bars span { color:var(--muted) }
+.monthRow { display:flex; justify-content:space-between; padding-block:var(--s1); color:var(--muted) }
+.timeline>div { display:flex; gap:var(--s4); align-items:center; margin:var(--s4) 0 }
+.timeline p { margin:var(--s1) 0 }
+.timeline .pin { margin:0; width:52px; flex:none }
+.rankGallery>div { display:flex; align-items:center; flex-direction:column; padding:var(--s4); border-radius:var(--radius); text-align:center; background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 22%,var(--plate)),var(--plate)) }
+.rankGallery .pin { width:80%; max-width:150px; margin:0 auto var(--s4) }
+.rankGallery b { min-height:2.9em }
+.rankGallery p { font-size:var(--caption) }
+.rankGallery button,.rankGallery span { margin-top:auto; padding:var(--s2); font-size:var(--caption) }
+.rankGallery button { background:var(--accent) }
+.rankGallery button[aria-pressed=true] { color:var(--lime); background:var(--ink) }
+.seasonList>p { grid-column:1/-1; margin:0 }
+.seasonEntry { padding:var(--s4); background:var(--surface); border-radius:var(--radius) }
+.seasonEntry .pin { float:right; width:20%; margin:0 }
+.seasonEntry h2 { margin:var(--s2) 0 }
+.seasonEntry .sticker { margin-top:var(--s4) }
+.seasonTour .seasonList { grid-template-columns:minmax(0,1fr) }
+.settings { align-items:stretch }
+.settings label,.customize label { min-height:48px; align-items:center; gap:var(--s3); color:var(--paper); padding:var(--s2) 0; cursor:pointer }
+.settings label:has(input) { justify-content:start; flex-wrap:nowrap }
+.settings label em { display:block; font-size:var(--caption); color:var(--muted); font-style:normal }
+.settings select,.customize select { width:min(100%,230px) }
+.customize label,.settings label:has(select) { flex-wrap:wrap; gap:var(--s1); font-size:.93rem }
+.settings .link { padding-inline:0 }
+@media(max-width:850px){
+ .settings select,.customize select { width:100% }
+ .podium { gap:var(--s1) }
+ .podium summary { font-size:.8rem }
+ .rankGallery { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:700px){
+ .playerGrid,.settings,.seasonList { grid-template-columns:minmax(0,1fr) }
+ .playerGrid section:nth-child(n+3) { padding-inline:var(--s1) }
+ .showcase { gap:var(--s3) }
+ .showcase small { font-size:.7rem; letter-spacing:.035em }
+ .showcase h2 { font-size:clamp(1.13rem,5vw,1.58rem) }
+ .showcase p { font-size:.88rem }
+ .totals { gap:var(--s1) }
+ .totals dt { font-size:clamp(.73rem,3vw,.86rem); text-wrap:balance }
+ .rankGallery>div { padding:var(--s3) }
+ .rankGallery .pin { max-width:110px }
+}

@@ -1,6 +1,6 @@
 .albumMenu { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; margin-bottom:8px }
 .albumMenu details { margin-left:auto; min-width:0 }
-.albumMenu details[open] { width:100% }
+.albumMenu > details[open] { width:100% }
 .albumMenu details p { font-size:.92rem }
 .refine { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:8px }
 .refine label { display:grid; gap:4px; font-size:.84rem }
@@ -15,14 +15,16 @@ main .album { grid-template-columns:repeat(auto-fill,minmax(min(192px,100%),1fr)
  .scene:hover .showBack .pin { translate:0 -3px }
  .showBack .pin { transition:translate .2s ease-out }
 }
-.face { position:absolute; inset:0; display:flex; flex-direction:column; background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--accent) 21%,#1b1e22),#1d2026 75%); border-radius:18px; -webkit-backface-visibility:hidden; backface-visibility:hidden; padding:8px; overflow:hidden }
+.face { position:absolute; inset:0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) 48px; background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--accent) 21%,#1b1e22),#1d2026 75%); border-radius:18px; -webkit-backface-visibility:hidden; backface-visibility:hidden; padding:8px; overflow:hidden }
 .tone3 .face { background:radial-gradient(ellipse at 55% 25%,#64359a,#281837 80%) }
 .face.verso { transform:rotateY(180deg); background:color-mix(in srgb,var(--accent) 10%,#15161b) }
 .album .face button { display:flex; color:var(--paper); background:transparent; border:none; font-size:.95rem; line-height:1.2; text-align:center; justify-content:center; padding:4px; width:100%; overflow-wrap:anywhere; border-radius:10px }
 .album .face button:focus-visible,.album .cardScroll:focus-visible { outline:2px solid #fff; outline-offset:-2px }
-.album .face .showBack { flex-direction:column; flex:1; min-height:0; gap:6px; align-items:center }
-.album .showBack b { font-size:clamp(.94rem,1.35vw,1.12rem); letter-spacing:-.02em }
-.album .showBack .pin { width:100%; max-width:164px; flex:1; min-height:0; margin:0 auto 4px }
+.album .face .showBack { flex-direction:column; min-height:0; gap:0; align-items:stretch; justify-content:start; padding:2px }
+.album .showBack b { font-size:1rem; line-height:1.12; flex:0 0 3.55em; min-height:0; text-wrap:balance; letter-spacing:-.02em; padding-top:.14em }
+.album .showBack .pin { width:100%; max-width:160px; flex:1 1 0; min-height:0; margin:4px auto 10px }
+.album .showBack .cardDate { flex:none; margin-top:3px; font-size:.8rem; color:#e1e2eb; font-weight:500; line-height:1.35 }
+.album .face small { flex:none }
 .album .showBack .pin.dormant { filter:saturate(.6) brightness(.82) }
 .album .face small { color:var(--accent); font-size:.76rem; letter-spacing:.04em; line-height:1.25 }
 .album .face .showFront { flex-direction:column; align-items:stretch; gap:9px; font-size:.88rem; font-weight:400; line-height:1.3; min-height:100% }
@@ -39,5 +41,21 @@ main .album { grid-template-columns:repeat(auto-fill,minmax(min(192px,100%),1fr)
  .album .scene { height:clamp(258px,72vw,296px) }
  .face { padding:5px; border-radius:14px }
  .album .face small { font-size:.7rem }
+ .album .showBack b { font-size:clamp(.81rem,3.8vw,.94rem) }
+ .album .showBack .cardDate { font-size:.72rem }
  .album .showBack .pin { max-width:136px }
 }
+.filterHelp { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px }
+.albumMenu .filterHelp details { margin-top:0 }
+.albumMenu .filterHelp summary { font-size:.9rem }
+@media(min-width:700px) and (max-width:940px){
+ main .album { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px }
+ .album .showBack b { font-size:.91rem }
+}
+@media(min-width:941px) and (max-width:1100px){
+ main .album { grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px }
+ .album .showBack b { font-size:.93rem }
+}
+/* Keep the reserved footer clickable when a medal has no tier controls. */
+.album .showBack:only-child { grid-row:1/-1; padding-bottom:50px }
+.album .cardScroll:only-child { grid-row:1/-1 }

@@ -1,6 +1,4 @@
 /* Quest board */
-.quests .questTabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; background:var(--plate); border-radius:14px; padding:4px; margin-block:12px 18px }
-.quests .questTabs button { padding:6px; min-height:44px; line-height:1.15; font-size:clamp(.78rem,2vw,1rem) }
 .featureQuest {
   position:relative; isolation:isolate; display:grid; grid-template-columns:55% 45%;
   grid-template-areas:'head art' 'copy art' 'meter art' 'actions art';
@@ -37,17 +35,13 @@
 .pastRoute { --tint:#96eaff; background:linear-gradient(120deg,#1d3740,#14262d) }
 .eventRoute { --tint:#ffb98e; background:linear-gradient(120deg,#462d2a,#30201e) }
 .playbook .pin,.questArchive .pin { width:76px; margin:0; flex:none }
-.prizePeek { grid-column:1/-1; margin:0; border-block:1px solid var(--edge) }
+.prizePeek { grid-column:1/-1; margin:0 }
 .prizePeek summary { font-size:1rem; padding:10px 0 }
 .prizePeek summary b { font-size:.98rem; color:var(--lime) }
 .prizePeek .pin,.questArchive .pin { width:54px }
 .playbook>.link { justify-self:start; padding:0; min-height:44px }
 .weekTools { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 }
 .weekTools button { font-size:.92rem; color:var(--lime) }
-.quests .trail .pin { float:right; width:62px; margin:0 6px }
-.quests .trail section { display:flow-root }
-.quests .trail section small { font-size:.72rem; letter-spacing:.045em }
-.quests .trail section h2 { letter-spacing:-.04em }
 .questArchive button:not(.link) { padding:12px 0; border-radius:0; border-bottom:1px solid var(--edge); background:none; font-size:1.05rem }
 .questArchive .link { margin:14px auto; display:block }
 .race,.seasonTour,.teamCover { display:flex; gap:clamp(16px,4vw,48px); align-items:center; margin:18px 0; border-radius:20px; padding:var(--pad); background:linear-gradient(115deg,#173842,#1a2530) }
@@ -65,7 +59,7 @@
 .edition span[role=status] { display:block; margin-top:10px }
 .seasonTour { background:var(--plate) }
 .seasonDots { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px }
-.seasonDots span { color:var(--muted); border:1px dashed; padding:5px 10px; font-size:.86rem; border-radius:20px }
+.seasonDots span { color:var(--muted); border:1px solid; padding:5px 10px; font-size:.86rem; border-radius:20px }
 .seasonDots .earned { border-style:solid; color:var(--lime) }
 .questArchive small { letter-spacing:.04em }
 @media(hover:hover) {
@@ -79,8 +73,6 @@
   @keyframes glint { 0%,45% { opacity:0 } }
 }
 @media(max-width:760px) {
-  .quests .questTabs { margin:10px 0 12px; gap:0 }
-  .quests .questTabs button { padding:4px 1px }
   .featureQuest { grid-template-columns:55% 45%; grid-template-areas:'head head' 'copy art' 'meter meter' 'actions actions'; padding:16px; gap:12px 0; border-radius:18px }
   .questHeading { justify-content:space-between }
   .questHeading small,.questHeading span { font-size:.75rem; letter-spacing:.035em }
@@ -106,7 +98,6 @@
   .race>.pin,.seasonTour>.pin { float:right; width:25% }
   .quests .edition { display:grid; grid-template-columns:minmax(0,1fr) }
   .edition .pin { max-width:120px }
-  .quests .trail .pin { width:56px }
   .questArchive button:not(.link) { gap:10px; font-size:.94rem }
   .questArchive small { font-size:.7rem }
 }
@@ -129,26 +120,20 @@
 .quests .network .compose label:has(input) { justify-content:start }
 @media(max-width:480px) {
   .demoTools button { font-size:.78rem; padding:6px }
-  .quests .questTabs { margin-top:6px }
   .questCopy p { max-width:95% }
   .questCopy b { font-size:.8rem }
 }
 .recapGoals { border-block:1px solid #81674455; padding:4px 0 }
 .recapGoals summary { color:#352342 }
 .recapGoals>div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 14px; padding:8px 0; font-size:.92rem }
-.questBanner button.link { background:none; color:var(--paper); margin-inline-start:0 }
 .quests .edition>div:first-child>b { display:block }
-.quests .chosenFlag { display:inline-block; white-space:nowrap; padding-left:0 }
 .quests .seasonTour small { display:block; font-size:.75rem; letter-spacing:.045em }
 @media(min-width:761px) {
-  .questBanner { flex-wrap:wrap }
   .questBanner>div { flex:1 1 270px }
   .questCopy h2 { font-size:clamp(2rem,4.4vw,4rem) }
   .featureQuest { column-gap:2%; grid-template-columns:54% 44% }
 }
 @media(max-width:480px) {
-  .quests .trail .chosenFlag { display:block; margin-top:4px }
-  .quests .questBanner button.link { min-height:44px }
   .quests .seasonTour small { font-size:.7rem }
 }
 
@@ -165,11 +150,82 @@
 .weekStrip p { font-size:.94rem; margin:8px 0 0 }
 .slotDetail { margin-top:14px }
 .slotDetail button { margin-top:12px; background:#d2baff }
-.dashboard .plannedDate { color:#dac6ff; font-weight:bold }
 @media(max-width:500px){
   .weekStrip { padding:8px; border-radius:12px }
   .slotRow { gap:3px }
   .slotRow button span { font-size:.72rem }
   .weekStrip p { font-size:.86rem }
   .slotDetail { margin:12px 4px 4px }
+}
+/* One weekly goal with a day picker and expandable XP entries. */
+.questLayout { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:0 var(--gap) }
+.questLayout :is(.questTabs,.featureQuest) { grid-column:1/-1 }
+.weekPlan,.explore { margin-top:var(--gap); min-width:0 }
+.weekPlan .weekLabel,.weekPlan .weekStrip { margin:0 0 var(--s3) }
+.weekPlan .weekLabel b { font-size:.8rem }
+.weekPlan .weekLabel h2,.quests .questBanner h2 { font-size:var(--section); letter-spacing:-.035em }
+.weekPlan .weekStrip p { font-size:var(--caption) }
+.weekPlan .optional { padding:0; margin:0 }
+.weekPlan .optional summary { font-size:var(--caption); color:var(--muted) }
+.panels.trail { display:block; margin:0 }
+.panels.trail section { background:none; padding:0; border:0 }
+.trail details { margin:0 }
+.trail summary { width:100%; gap:var(--s3); padding:var(--s2) var(--s1); color:var(--paper); min-height:54px }
+.trail summary::after { margin-left:0; width:12px; color:var(--muted) }
+.dayIndex { display:grid; place-items:center; background:var(--plate); border-radius:50%; width:30px; height:30px; color:var(--muted); flex:none }
+.cleared .dayIndex { color:var(--lime); background:var(--accent-surface) }
+.chosen .dayIndex { color:var(--ink); background:var(--lavender) }
+.chosenFlag { margin-left:var(--s2); color:var(--lavender); font-size:.8rem }
+.trail .xp { margin-left:auto; background:#393028; color:var(--gold) }
+.cleared .xp { background:var(--accent-surface); color:var(--lime) }
+.trail details[open] { background:var(--plate); border-radius:var(--control); padding:0 var(--s3) var(--s3) }
+.trail details p { margin:var(--s2) 0; font-size:.94rem }
+.stepInfo .pin { float:right; margin:0 0 var(--s3) var(--s3); width:65px }
+.stepInfo h2 { margin:var(--s2) 0 }
+.stepInfo progress { display:inline-block; width:52%; margin-right:var(--s2) }
+.trail .stepInfo b { font-size:.9rem }
+.weekPlan .weekTools { margin:var(--s1) 0; gap:0 var(--s3) }
+.weekPlan .optional[open] { padding-block:var(--s2) }
+.weekPlan .optional p { font-size:var(--caption) }
+.weekPlan .weekTools button { font-size:var(--caption); padding-inline:0 }
+.explore .playbook { margin:0; gap:var(--s3) }
+.explore .prizePeek { padding-inline:var(--s2) }
+.explore .prizePeek summary { min-height:68px }
+.explore .questBanner { display:flex; gap:var(--s4); align-items:center; background:var(--surface); padding:var(--s4); border-radius:var(--radius); margin-top:var(--s3) }
+.questBanner .pin { width:18%; max-width:76px; margin:0 }
+.questBanner h2 { margin:0 0 var(--s2) }
+.questBanner button { padding:var(--s2) var(--s3); font-size:var(--caption) }
+.questBanner button:not(.link) { background:var(--lavender) }
+.explore .discovery,.explore .inboxJump,.explore .teamReturn { width:100%; margin:0 0 var(--s3) }
+.questView>label { margin-top:var(--s4) }
+.questArchive .xp { margin-left:var(--s1); font-size:.8rem }
+@media(min-width:761px){
+ .questLayout { grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) }
+ .explore .playbook { grid-template-columns:minmax(0,1fr) }
+ .explore .playbook>button:not(.link) { font-size:1.04rem; padding:var(--s4); gap:var(--s3) }
+ .explore .playbook .pin { width:56px }
+ .sprinter { max-width:360px }
+ .featureQuest { row-gap:var(--s3) }
+}
+@media(min-width:761px) and (max-width:920px){
+ .questLayout { grid-template-columns:minmax(0,1.18fr) minmax(0,1fr) }
+ .weekStrip { padding:10px }
+ .slotRow { gap:4px }
+ .questBanner button.link { display:block; padding-left:0 }
+ .explore .questBanner { gap:var(--s3) }
+ .questButtons button { font-size:.9rem }
+}
+@media(max-width:760px){
+ .explore .questBanner { padding:var(--s3) }
+ .questBanner button { padding:var(--s2); font-size:.8rem }
+ .weekPlan { margin-top:var(--s4) }
+ .weekPlan .weekLabel { justify-content:space-between }
+ .questView>label { display:grid; grid-template-columns:minmax(0,1fr) }
+ .questView>label select { width:100% }
+}
+@media(max-width:480px){
+ .chosenFlag { display:block; margin:0 }
+ .trail summary { gap:var(--s2) }
+ .questBanner .pin { width:16% }
+ .explore .questBanner { gap:var(--s2) }
 }

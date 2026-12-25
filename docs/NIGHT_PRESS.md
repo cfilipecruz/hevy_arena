@@ -5,17 +5,17 @@ Run the project check and then `arena.cmd exec -- wrangler dev --local` on Windo
 ## Reading order
 
 - Landing introduces the promise and offers a fictional profile. A private invitation shows the existing consent disclosure.
-- Overview leads with identity, the evidence for it and one joke. How it works explains the scoring proposal. Progression shows lifetime XP and the distance to the next level. A single action opens the newest medal.
-- Collection lets people reopen each earned medal and read the criteria. Missions shows weekly progress and explains that rest carries no penalty.
-- Language follows the existing preference. The sample switch now cycles through six histories, including two with insufficient evidence. Refresh resets the demo.
+- Home leads with the illustrated personality and one observation. The primary action opens Quests. Progress shows the rank, level, total XP and distance to the next level. XP Breakdown explains credits. XP history lists individual days.
+- Medals keeps its rarity gradients and tier controls. Quests features one goal and a calendar with expandable daily credits. Friends separates manual exchanges from the local review inbox. Profile groups the showcase, ranks, seasons and settings.
+- Eight sample histories include two with insufficient evidence. [Navigation](NAVIGATION.md) documents what persists.
 
 ## Component rules
 
-Use Mark in the header and Medal for a collectible. Each medal has a unique SVG namespace, an optional sky illustration or stamped glyph, a localized legend and the shared curved barbell. Repeat its name in readable HTML. Keep the text meaningful without color or motion.
+Use the original SVG artwork with a readable name in HTML. Share the XP chip for rewards and balances. Use the same segmented navigation for Quests, Profile and the two Friends modes. Single-stage medals reserve space for a tier row without adding a disabled control.
 
-Graphite frames the screen, raised plates group related content, lime marks actions and active navigation. Ember introduces a reward. Reserve the warm paper surface for the native dialog. Use large italic lettering for the identity and compact monospace labels for context. Limit each panel to one primary action.
+The spacing scale in `src/system.css` is 4, 8, 12, 16, 24 and 32 pixels. Controls use a 12 px radius, grouped surfaces 20 px, compact labels a monospace face and personality titles bold italic display type. Lime marks active navigation and primary actions. Amber is the optional warm accent. Lavender marks player progress and social surfaces. Paper is reserved for recaps and certificates. Prefer spacing over separators.
 
-A medal settles over 520 ms, the dialog rises over 220 ms and controls respond in 140 ms. Reduced motion removes all three effects. A reveal never delays access to text. Escape closes the dialog and restores focus.
+At phone widths the five-item dock stays at the bottom. Tablet layouts pair the weekly plan with secondary activities and use four or five medal columns. Recheck both languages at 320, 375, 390, 430, 768, 820, 1024, 1280 and 1440 CSS pixels. Test motion and reduced motion, keyboard focus after a flip, and full-size long names.
 
 ## Integration boundary
 

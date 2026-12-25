@@ -40,7 +40,7 @@
 .teamCard>button:not(.link) { background:var(--accent); color:#14141e }
 .teamCard>details { margin-top:0 }
 .teamCard>details summary { color:var(--accent) }
-.roundStamp { border-top:1px dashed #ffffff55; padding-top:14px; margin:18px 0 }
+.roundStamp { border-top:1px solid var(--edge); padding-top:14px; margin:18px 0 }
 .roundStamp b { font-size:1.2rem; color:var(--accent) }
 .roundStamp p { margin:4px 0 }
 @media(max-width:600px){

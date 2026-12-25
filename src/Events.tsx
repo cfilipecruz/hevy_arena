@@ -65,11 +65,12 @@ export function Seasons({book}:{book:Journal}){
     if(event.hits!==undefined) types.add(event.key)
     seasons.set(key,types)
   }
-  return <section><p>{t('seasonRule')}</p>
+  return <section className="seasonList"><p>{t('seasonRule')}</p>
     {!seasons.size && <p>{t('noArchive')}</p>}
-    {[...seasons].reverse().map(([id,types])=><div className="audit" key={id}>
+    {[...seasons].reverse().map(([id,types])=><div className="seasonEntry" key={id}>
+      <Medal motif="festival" tier={types.size>=3?2:0} locked={types.size<3}/>
       <div><small>{id} · {types.size}/4</small><h2>{t(types.size>=3?'tourTitle':'seasonGoal')}</h2>
-        <p>{[...types].map(key=>t(key+'Title')).join(' · ')}</p></div>
+        <div className="seasonDots">{[...types].map(key=><span className="earned" key={key}>✓ {t(key+'Title')}</span>)}</div></div>
       {types.size>=3 && <span className="sticker wild">★ {id}</span>}
     </div>)}
   </section>
