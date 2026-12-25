@@ -63,3 +63,13 @@
 .compose[open] details:not([open])>summary::after { content:' +' }
 .compose .composeTools label { justify-content:stretch }
 .network .teamCard.chain { background:linear-gradient(118deg,var(--wash),#1c1c27); border-left:3px solid var(--accent) }
+.inboxJump { display:flex; text-align:left; width:100%; justify-content:flex-start; margin:12px 0; gap:14px; padding:12px 18px; background:linear-gradient(115deg,#3b2b5b,#252435); color:var(--paper); border-radius:16px }
+.inboxJump span { flex:1 }
+.inboxJump small { display:block; font-size:.75rem; letter-spacing:.05em; color:#d5c5ff }
+.inboxJump .pin { width:56px; margin:0; flex:none }
+.inboxJump b { color:#d5c5ff }
+@media(max-width:480px){
+  .inboxJump { gap:10px; padding:12px; font-size:.92rem }
+  .inboxJump small { font-size:.69rem; letter-spacing:.03em }
+  .inboxJump .pin { width:46px }
+}

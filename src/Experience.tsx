@@ -1,4 +1,5 @@
 import type {Practice} from './team'
+import {InboxScope} from './Inbox'
 import { Friends } from './Friends'
 import { Ledger } from './Ledger'
 import { scores } from './lab/progression'
@@ -49,7 +50,7 @@ export function Experience({result,expiry,historyThrough,vault}:Access&{result?:
       <button className="link" onClick={()=>setIndex((index+1)%examples.length)}>{t('switchProfile')} ↻</button>
       {index!==examples.indexOf('veteran') && <button className="link" onClick={()=>setIndex(examples.indexOf('veteran'))}>{t('tryHistory',{defaultValue:'5Y'})}</button>}
     </div>}
-    <Journey vault={vault} historyThrough={historyThrough} key={index} personal={!!result} data={snapshot} expiry={expiry}/>
+    <InboxScope key={index}><Journey vault={vault} historyThrough={historyThrough} key={index} personal={!!result} data={snapshot} expiry={expiry}/></InboxScope>
   </>
 }
 

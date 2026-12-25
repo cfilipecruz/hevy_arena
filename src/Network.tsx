@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {badges as pins,finished,prompts,type Person,type Round} from './team'
+import {useInbox,call,autoUpdates,sharedAvailable,sortTurns,type Jump,type InboxState as State} from './Inbox'
 import {Composer,TeamCard,useRoundClock} from './TeamRounds'
 import {Medal} from './Medal'
 
@@ -10,7 +11,6 @@ const labels={
   exact:['Search by exact Arena name. Only people who allow search appear.','Procura pelo nome Arena exato. Só aparecem pessoas que permitem a pesquisa.'],
   active:['Open rounds','Rondas abertas'],copied:['Copied','Copiado'],
   inviteNote:['Local test only. Use a second browser profile on this computer.','Teste local. Usa outro perfil de navegador neste computador.'],
-  updates:['Check for invitations while this screen is open','Procurar convites enquanto este ecrã estiver aberto'],
   account:['Choose an Arena username','Escolhe um nome Arena'],
   explain:['Only your chosen name and badge are shared. Search starts off. This local test account lasts 30 days in this browser. Losing the cookie loses access. No Hevy data or automatic workout scores.','Só partilhas o nome e o emblema que escolheres. A pesquisa começa desativada. A conta de teste local dura 30 dias neste navegador. Se perderes o cookie, perdes o acesso. Sem dados do Hevy ou pontuação de treinos.'],
   name:['Username','Nome de utilizador'],format:['3–20 letters, digits or underscores. Start with a letter.','3–20 letras, algarismos ou sublinhados. Começa com uma letra.'],
@@ -26,15 +26,8 @@ const labels={
   buddy:['Official spotter','Ajudante oficial'],alerts:['Invitations','Convites'],access:['Device access ends','O acesso termina']
 } as const
 type Key=keyof typeof labels
-type State={me:Person&{discover:number,expires:number},peers:(Person&{outgoing:number,accepted:number})[],blocked:Person[],quests:Round[],members:{round_id:string,member:string}[]}
-async function call<T>(action:string,fields:object={}):Promise<T>{
-  const response=await fetch('/api/social',{method:'POST',headers:{'X-Arena-Social':'1','Content-Type':'application/json'},body:JSON.stringify({action,...fields}),redirect:'error'})
-  if(!response.ok)throw Error()
-  return response.json()
-}
-export const sharedAvailable=()=>['http://127.0.0.1:8787','http://localhost:8787'].includes(location.origin)
-
-export function Network({initial,embedded=false}:{initial:string,embedded?:boolean}){
+export function Network({initial,embedded=false,entry}:{initial:string,embedded?:boolean,entry?:Jump}){
+  const session=useInbox()
   const {t,i18n}=useTranslation()
   const l=(k:Key)=>labels[k][i18n.language==='pt-PT'?1:0]
   const [state,set]=useState<State>()
@@ -44,10 +37,11 @@ export function Network({initial,embedded=false}:{initial:string,embedded?:boole
   const [value,write]=useState(initial)
   const [result,found]=useState<Person|null>()
   const [team,pick]=useState<string[]>([])
-  const [view,change]=useState<'inbox'|'quest'|'privacy'>(embedded?'quest':'inbox')
-  const [updates,notify]=useState(()=>{try{return sessionStorage.getItem('arena.inbox.poll')!=='off'}catch{return true}})
+  const [view,change]=useState<'inbox'|'quest'|'privacy'>(entry==='requests'?'inbox':embedded?'quest':'inbox')
+  const [updates,notify]=useState(autoUpdates)
   const [composer,show]=useState(false)
-  const [archive,review]=useState(false)
+  const [archive,review]=useState(entry==='roundArchive')
+  const [historyFirst,prioritize]=useState(entry==='roundArchive')
   const inviteURL=location.origin+'/?circle#friend=net-'+code
   async function copy(text:string){
     try{await navigator.clipboard.writeText(text);report('copied')}catch{report(undefined);document.querySelector<HTMLInputElement>('.network input[readonly][value="'+text+'"]')?.select()}
@@ -59,6 +53,7 @@ export function Network({initial,embedded=false}:{initial:string,embedded?:boole
   const date=(n:number)=>new Date(n*1000).toLocaleString(i18n.language,{dateStyle:'medium',timeStyle:'short'})
   const refresh=async()=>{
     const s=await call<State>('state')
+    session?.authorize(s.me?.id)
     set(s.me?s:undefined);found(undefined)
     pick(ids=>ids.filter(id=>s.me&&s.peers.some(p=>p.accepted&&p.id===id)))
   }
@@ -87,7 +82,7 @@ export function Network({initial,embedded=false}:{initial:string,embedded?:boole
       try{
         const next=await call<State>('state')
         if(cancelled)return
-        if(next.me?.id!==identity){set(undefined);display('');found(undefined);pick([]);return}
+        if(next.me?.id!==identity){session?.authorize(undefined);set(undefined);display('');found(undefined);pick([]);return}
         set(next)
         pick(ids=>ids.filter(id=>next.peers.some(p=>p.accepted&&p.id===id)))
       }catch{if(!cancelled)report('failure')}
@@ -103,7 +98,7 @@ export function Network({initial,embedded=false}:{initial:string,embedded?:boole
     if(action==='request')write('')
     if(action==='decline')review(true)
     await refresh()
-    if(action==='start'){pick([]);show(false);change('quest')}
+    if(action==='start'){prioritize(false);pick([]);show(false);change('quest')}
     if(action==='erase'){write('');change('inbox');pick([]);show(false)}
   })
   const nameInput=<input required aria-label={l('name')} placeholder={l('name')} name="username" pattern={state?'@?[a-zA-Z][a-zA-Z0-9_]{2,19}':'[a-zA-Z][a-zA-Z0-9_]{2,19}'} maxLength={state?21:20} onChange={()=>found(undefined)} autoComplete="off"/>
@@ -114,7 +109,7 @@ export function Network({initial,embedded=false}:{initial:string,embedded?:boole
   const rounds=state?.quests??[]
   const now=useRoundClock(rounds)
   const past=rounds.filter(q=>finished(q,now))
-  const active=rounds.filter(q=>!finished(q,now))
+  const active=rounds.filter(q=>!finished(q,now)).sort(sortTurns)
   const waiting=active.filter(q=>q.status==='waiting').length
   const latest=past[0]
   const Title=embedded?'h2':'h1'
@@ -129,12 +124,13 @@ export function Network({initial,embedded=false}:{initial:string,embedded?:boole
         </form></>:<>
         <div className="pills">
           <button aria-pressed={view==='inbox'} onClick={()=>change('inbox')}>{t('friends')}{incoming?' · '+incoming:''}</button>
-          <button aria-pressed={view==='quest'} onClick={()=>change('quest')}>{l('quest')} · {waiting}</button>
+          <button aria-pressed={view==='quest'} onClick={()=>{prioritize(false);change('quest')}}>{l('quest')} · {waiting}</button>
           <button aria-pressed={view==='privacy'} onClick={()=>change('privacy')}>{t('settings')}</button>
           <button onClick={()=>run(refresh)}>{l('refresh')} ↻</button>
         </div>
         {view==='privacy'?<>
-          <label><input type="checkbox" checked={updates} onChange={()=>{notify(!updates);try{sessionStorage.setItem('arena.inbox.poll',updates?'off':'on')}catch{ /* current visit only */ }}}/>{l('updates')}</label>
+          {session&&<label><input type="checkbox" checked={session.visible} onChange={()=>session.show(!session.visible)}/>{t('boardInbox')}</label>}
+          <label><input type="checkbox" checked={updates} onChange={()=>{notify(!updates);try{sessionStorage.setItem('arena.inbox.poll',updates?'off':'on')}catch{ /* current visit only */ }}}/>{t('boardUpdates')}</label>
           <p>{l('handle')}</p>
           <label><input type="checkbox" checked={!!state.me.discover} onChange={()=>act('profile',{discover:!state.me.discover,badge:state.me.badge})}/>{l('findable')}</label>
           <label>{l('appearance')}<select value={state.me.badge} onChange={e=>act('profile',{discover:!!state.me.discover,badge:+e.target.value})}>
@@ -184,16 +180,17 @@ export function Network({initial,embedded=false}:{initial:string,embedded?:boole
             </details></div>)}
           {!!contacts.length&&<div className="mini"><Medal motif="link" tier={0}/>{l('buddy')}</div>}
         </>:<>
-          {!contacts.length?<button onClick={()=>change('inbox')}>{l('find')}</button>:
+          {historyFirst?<button onClick={()=>{prioritize(false);review(false)}}>← {t('boardMore')}</button>:!contacts.length?<button onClick={()=>change('inbox')}>{l('find')}</button>:
             <Composer contacts={contacts} team={team} pick={pick} open={composer} show={show}
               start={setup=>act('start',setup)}/>}
           <div aria-live="polite">
             {latest&&!archive&&<div className="mini"><Medal motif={latest.progress===latest.total?'crown':'moon'}/>
               <b>{t(prompts[latest.objective].name)} · {t(latest.progress===latest.total?'roundWon':latest.declined?'roundDeclined':'roundTime')}</b></div>}
           </div>
-          {!!past.length&&<button className="link" aria-expanded={archive} onClick={()=>review(!archive)}>{t('roundHistory')} · {past.length} {archive?'−':'+'}</button>}
-          {!!active.length&&<h2>{l('active')} · {active.length}</h2>}
-          {[...active,...(archive?past:[])].map(q=>
+          {historyFirst?<h2>{t('boardArchive')} · {past.length}</h2>:!!past.length&&<button className="link" aria-expanded={archive} onClick={()=>review(!archive)}>{t('roundHistory')} · {past.length} {archive?'−':'+'}</button>}
+          {historyFirst&&!past.length&&<p>{t('roundEmpty')}</p>}
+          {!historyFirst&&!!active.length&&<h2>{l('active')} · {active.length}</h2>}
+          {[...(historyFirst?[]:active),...(archive?past:[])].map(q=>
             <TeamCard key={q.id} q={q} now={now} replay={q.host===state.me.id} move={action=>{
               if(action==='rematch'){
                 const team=state.members.filter(m=>m.round_id===q.id).map(m=>m.member)

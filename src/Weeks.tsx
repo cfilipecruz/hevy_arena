@@ -4,6 +4,8 @@ import {finished} from './team'
 import {WeekStrip,weekdayShort,type DayChoice} from './WeekStrip'
 import {calendar,plan} from './questPlan'
 export {plan} from './questPlan'
+import {BoardInbox} from './Inbox'
+import {Network} from './Network'
 import {scores} from './lab/progression'
 import { Events,eventFor,Sticker } from './Events'
 import { useState } from 'react'
@@ -75,7 +77,8 @@ export function Weeks({book,reactions,react,guided,seen,note,teamUp,trial,select
   const goals=[1,2,3]
   const week=calendar(book)
   const target=aim??week.target
-  const tab=['past','weeklyCard','archive'].includes(mode)?'archive':mode==='friends'||mode==='events'?mode:'nowWeek'
+  const jump=mode==='requests'||mode==='rounds'||mode==='roundArchive'?mode:undefined
+  const tab=['past','weeklyCard','archive','roundArchive'].includes(mode)?'archive':jump?'friends':mode==='friends'||mode==='events'?mode:'nowWeek'
   const board={book,visit,recap}
   const duel=comparison(book,span,back)
   const seal=current && comparison(book,4,4,current.start+7).matched
@@ -101,6 +104,7 @@ export function Weeks({book,reactions,react,guided,seen,note,teamUp,trial,select
         why={basis.weeks?t('basis',basis):t('begin')}/>
       {guided&&next&&<button key={next} className="discovery" onClick={()=>visit(next)}>
         <small>✦ {t('nextTip')}</small> {t(next==='weeklyCard'?'discoverCard':next==='versus'?'discoverPast':'discoverEvent')} →</button>}
+      <BoardInbox jump={visit}/>
       {!!playing&&<button className="teamReturn" onClick={()=>visit('friends')}><Medal motif="link"/>{t('practiceReturn')} · {playing} →</button>}
       <Playbook {...board} following={following}/>
     </>}
@@ -115,7 +119,9 @@ export function Weeks({book,reactions,react,guided,seen,note,teamUp,trial,select
         {entries.map(w=><option key={w.start} value={w.start}>{range(w.start)}</option>)}
       </select>
     </label>}
-    {mode==='archive'?<>
+    {jump?<><button className="link" onClick={()=>visit(jump==='roundArchive'?'archive':'nowWeek')}>← {t(jump==='roundArchive'?'history':'forYou')}</button>
+      <Network key={jump} embedded entry={jump} initial=""/></>:mode==='archive'?<>
+      <BoardInbox jump={visit} archive/>
       {!!ended&&<button className="teamReturn" onClick={()=>visit('friends')}><Medal motif="link"/>{t('practiceTag')} · {t('roundHistory')} · {ended} →</button>}
       <Archive {...board}/>
     </>:mode==='friends'?<FriendQuests teamUp={teamUp} trial={trial}/>:mode==='events'?<Events book={book} following={following} follow={follow} recap={recap}/>:mode==='versus'?<>
