@@ -53,6 +53,12 @@ Would Hevy consider a narrowly scoped, optional mutual match service? We propose
 
 Please confirm whether you would support this model, the required review, withdrawal and deletion callbacks, permitted retention window, and rate limits. Until then, Arena will use its own opt-in invitations and will not attempt to infer relationships.
 
+### Requested API and permissions for review
+
+The [OAuth response](https://developers.hevy.com/authentication) can include username and profile picture even with workout-only access. Arena does not publish or index these fields. We request separate written permission for exact verified username lookup between registered users. The owner must opt in to discovery and separately choose whether to display a picture. Please provide a way to confirm a rename, deletion, privacy change or withdrawal before returning a result. We will hide stale matches and invalidate outstanding invitations on withdrawal.
+
+For automatic suggestions we request a separate read-only mutual-match scope, an authenticated paginated list of opaque invitation handles restricted to mutual opt-ins, expiry metadata and a single-use redemption operation that rechecks both parties' consent. Please return an indistinguishable unavailable outcome for hidden, unmatched and blocked accounts. A signed invalidation event for revoked grants, blocks and relationship changes would allow immediate cleanup. These are proposed capabilities only. No endpoint, scope or permission is assumed.
+
 ## Optional partnership discussion
 
 Would Hevy be interested in sponsoring future cosmetic editions or optional partner benefits? We would first agree on eligibility, fulfillment, terms and privacy review. No participant data would go to commercial partners without separate permission. Nothing is promised or redeemable in the application.
