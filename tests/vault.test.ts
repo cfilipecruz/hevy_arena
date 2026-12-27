@@ -7,9 +7,9 @@ import {evaluatePrivate} from '../worker/vault'
 
 const origin='http://localhost:3000'
 const cookie='1'.repeat(64),other='2'.repeat(64)
-async function setup(){
+async function setup(afterPage?:(db:DatabaseSync)=>void, afterList?:(db:DatabaseSync)=>void){
   const db=new DatabaseSync(':memory:')
-  for(const name of readdirSync('migrations').filter(k=>/^000[1-6]_/.test(k)).sort()){
+  for(const name of readdirSync('migrations').filter(k=>k.endsWith('.sql')).sort()){
     db.exec(readFileSync('migrations/'+name,'utf8'))
   }
   for(const identity of [cookie,other]){
@@ -22,7 +22,12 @@ async function setup(){
     prepare(sql:string){
       const stmt=db.prepare(sql)
       return {bind:(...args:string[])=>({
-        run:()=>({meta:stmt.run(...args)}),first:()=>stmt.get(...args),all:()=>({results:stmt.all(...args)})
+        run:()=>({meta:stmt.run(...args)}),first:()=>stmt.get(...args),all:()=>{
+          const results=stmt.all(...args)
+          if(sql.includes('SELECT workout,started')) afterPage?.(db)
+          if(sql.includes('FROM credentials')) afterList?.(db)
+          return {results}
+        }
       })}
     }
   }}
@@ -32,8 +37,83 @@ async function setup(){
       'Content-Length':String(body.length),'Content-Type':'application/json',Origin:from,Cookie:'local-session='+identity
     },body},env)
   }
-  return {db,post}
+  async function portrait(){
+    const response=await app.request(origin+'/api/auth/hevy/session',{headers:{
+      Cookie:'local-session='+cookie,'X-Arena-Portrait':'1'
+    }},env)
+    return response.json()
+  }
+  return {db,post,portrait}
 }
+test('a later event page holds private awards even with an empty staging table',async()=>{
+  const {db,post,portrait}=await setup()
+  db.exec('UPDATE connections SET events_page=2')
+  expect((await portrait()).portrait).toBeNull()
+  expect((await post()).status).toBe(409)
+  db.exec('UPDATE connections SET events_page=1')
+  expect((await post()).status).toBe(200)
+})
+test('portrait and vault include every page and replay eligibility corrections',async()=>{
+  const {db,post,portrait}=await setup()
+  const owner=await hash(cookie)
+  db.prepare(`WITH RECURSIVE rows(i) AS (
+    VALUES(1) UNION ALL SELECT i+1 FROM rows WHERE i<4095
+  ) INSERT INTO activity SELECT ?, 'sample-'||i, ?+i, 1 FROM rows`).run(owner,Date.UTC(2020,0,1))
+  const add=db.prepare('INSERT INTO activity VALUES (?,?,?,?)')
+  add.run(owner,'warmup',Date.UTC(2020,0,2),0)
+  expect((await portrait()).portrait).toHaveLength(4096)
+  expect((await post()).status).toBe(200)
+  add.run(owner,'extra',Date.UTC(2020,0,3),1)
+  const full=await portrait()
+  expect(full.total).toBe(4098)
+  expect(full.portrait).toHaveLength(4097)
+  expect(full.portrait).toContain(Date.UTC(2020,0,3))
+  expect(full.portrait).toContain(Date.UTC(2020,0,1))
+  const issue=await post({action:'issue',id:'debut',consent:true})
+  expect(issue.status).toBe(200)
+  const {code}=await issue.json()
+  expect(await (await post({action:'verify',code})).json()).toMatchObject({status:'valid'})
+  db.prepare("UPDATE activity SET eligible=0 WHERE session=? AND workout='extra'").run(owner)
+  expect((await portrait()).portrait).toHaveLength(4096)
+  expect((await post()).status).toBe(200)
+})
+test('an edit between pages rejects the mixed snapshot and the next read recovers',async()=>{
+  let pages=0
+  const {db,portrait,post}=await setup(database=>{
+    if(++pages===1 || pages===3){
+      database.exec("UPDATE activity SET started=started+1 WHERE workout='sample-1'")
+    }
+  })
+  const owner=await hash(cookie)
+  db.prepare(`WITH RECURSIVE rows(i) AS (
+    VALUES(1) UNION ALL SELECT i+1 FROM rows WHERE i<512
+  ) INSERT INTO activity SELECT ?, 'sample-'||i, ?+i, 1 FROM rows`).run(owner,Date.UTC(2020,0,1))
+  expect((await portrait()).portrait).toBeNull()
+  expect((await post()).status).toBe(409)
+  expect((await portrait()).portrait).toHaveLength(513)
+  expect((await post()).status).toBe(200)
+})
+
+test('a deletion during receipt lookup invalidates the award list',async()=>{
+  const {post}=await setup(undefined,db=>db.exec('DELETE FROM activity'))
+  expect((await post()).status).toBe(409)
+})
+
+test('twenty years of daily training preserve the first award and every start',async()=>{
+  const {db,portrait,post}=await setup()
+  const owner=await hash(cookie)
+  const first=Date.UTC(2000,0,1)
+  db.prepare(`WITH RECURSIVE rows(i) AS (
+    VALUES(0) UNION ALL SELECT i+1 FROM rows WHERE i<7304
+  ) INSERT INTO activity SELECT ?, 'day-'||i, ?+i*86400000, 1 FROM rows`).run(owner,first)
+  const {portrait:times}=await portrait()
+  expect(times.toSorted((a:number,b:number)=>a-b)).toEqual([
+    ...Array.from({length:7305},(_,i)=>first+i*86400000),Date.UTC(2020,0,1)
+  ])
+  const {awards}=await (await post()).json()
+  expect(awards).toContainEqual(expect.objectContaining({id:'debut',date:first/86400000}))
+})
+
 test('owner audit requires session, same origin, settled change feed and known eligibility',async()=>{
   const {db,post}=await setup()
   expect((await post({},'',origin)).status).toBe(401)

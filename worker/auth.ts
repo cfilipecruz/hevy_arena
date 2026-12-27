@@ -2,6 +2,7 @@ import { now, random, hash, exchange, establish, erase, sync, lifetime, type Bin
 import { Hono } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
 import { vault } from './vault'
+import { readHistory } from './history'
 
 export const auth = new Hono<{ Bindings: Bindings & {ARENA_PRIVATE_VAULT?:string} }>()
 const production = 'https://hevy-arena.fromfilipecruz.workers.dev'
@@ -94,19 +95,16 @@ auth.get('/callback', async c => {
 auth.get('/session', async c => {
   const cookie = getCookie(c, sessionName(new URL(c.req.url).origin === production)) ?? ''
   if (!valid.test(cookie)) return c.json({ connected: false })
+  const session = await hash(cookie)
   const info = await c.env.DB.prepare(
     `SELECT page,expires,events_due<=unixepoch() AS reconcile_due,
-      (SELECT count(*) FROM activity WHERE session=c.session) AS total,
-      CASE WHEN ?=1 AND page=0 AND events_due>unixepoch() AND events_started=0
-        AND NOT EXISTS (SELECT 1 FROM workout_events WHERE session=c.session)
-        AND NOT EXISTS (SELECT 1 FROM activity WHERE session=c.session AND eligible IS NULL)
-        AND (SELECT count(*) FROM activity WHERE session=c.session AND eligible=1)<=4096
-      THEN (SELECT json_group_array(started) FROM activity WHERE session=c.session AND eligible=1)
-      END AS portrait
+      (SELECT count(*) FROM activity WHERE session=c.session) AS total
       FROM connections c WHERE session=? AND expires>unixepoch()`
-  ).bind(c.req.header('X-Arena-Portrait') === '1' ? 1 : 0, await hash(cookie)).first<{ portrait: string | null; page: number; total: number; expires: number; reconcile_due: number }>()
+  ).bind(session).first<{ page: number; total: number; expires: number; reconcile_due: number }>()
+  const snapshot = info && c.req.header('X-Arena-Portrait') === '1'
+    ? await readHistory(c.env.DB, session) : null
   return c.json(info ? { connected: true, ...info, connectedAt:info.expires-lifetime,
-    vault:new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1', portrait: info.portrait ? JSON.parse(info.portrait) : null } : { connected: false })
+    vault:new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1', portrait: snapshot?.starts ?? null } : { connected: false })
 })
 
 auth.post('/sync', async c => {
