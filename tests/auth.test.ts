@@ -130,7 +130,7 @@ test('in-flight page cannot restore deleted activity', async () => {
   const { call, mock } = await connect()
   mock.mockImplementationOnce(async () => {
     await call('disconnect')
-    return Response.json({ workouts: [workout] })
+    return Response.json({ page: 1, page_count: 1, workouts: [workout] })
   })
   await call('sync')
   expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
@@ -140,7 +140,7 @@ test('one refresh under contention and a new pair for the next renewal', async (
   const { call, mock } = await connect()
   db.exec('UPDATE connections SET refresh_at=0')
   mock.mockResolvedValueOnce(Response.json({ ...grant, access_token: 'new', refresh_token: 'next' }))
-    .mockResolvedValueOnce(Response.json({ workouts: [] }))
+    .mockResolvedValueOnce(Response.json({ page: 1, page_count: 0, workouts: [] }))
   await Promise.all([call('sync'), call('sync')])
   expect(mock).toHaveBeenCalledTimes(3)
   expect(mock.mock.calls[2]?.[1].headers.Authorization).toBe('Bearer new')
@@ -261,7 +261,7 @@ test('mismatched workout is never saved and disconnect deletes queued data', asy
 
 async function history() {
   const client = await connect()
-  client.mock.mockResolvedValueOnce(Response.json({ workouts: [workout] }))
+  client.mock.mockResolvedValueOnce(Response.json({ page: 1, page_count: 1, workouts: [{ ...workout, exercises: [] }] }))
   await client.call('sync')
   db.exec('UPDATE connections SET checked_at=0')
   return client
@@ -269,6 +269,82 @@ async function history() {
 const removed = { type: 'deleted', id: workout.id, deleted_at: '2026-10-13T10:00:00Z' }
 const updated = { type: 'updated', workout }
 const changes = (events: unknown[], page = 1, page_count = 1) => Response.json({ events, page, page_count })
+
+test('invalid history pages never advance the cursor or save a partial batch', async () => {
+  const { call, mock } = await connect()
+  for (const body of [
+    { page: 1, workouts: [workout] },
+    { page_count: 1, workouts: [workout] },
+    { page: 1, page_count: 1.5, workouts: [workout] },
+    { page: 1, page_count: 0, workouts: [workout] },
+    { page: 2, page_count: 2, workouts: [workout] },
+    { page: 1, page_count: 2, workouts: [] },
+    { page: 1, page_count: 1, workouts: [workout, { id: 'later', start_time: 1 }] },
+  ]) {
+    db.exec('UPDATE connections SET checked_at=0')
+    mock.mockResolvedValueOnce(Response.json(body))
+    expect(await (await call('sync')).json()).toEqual({ status: 'retry' })
+    expect(await (await call('session')).json()).toMatchObject({ page: 1, total: 0, portrait: null })
+  }
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(Response.json({ page: 1, page_count: 0, workouts: [] }))
+  await maintain(env)
+  expect(await (await call('session')).json()).toMatchObject({ page: 0, checkedThrough: null, portrait: null })
+})
+
+test('failed checks hide evidence through backoff and resume from the last committed checkpoint', async () => {
+  const { call, mock } = await history()
+  const session = async () => (await call('session')).json()
+  mock.mockRejectedValueOnce(new Error('timeout'))
+  await maintain(env)
+  expect(await session()).toMatchObject({ portrait: null, checkedThrough: null, reconcile_due: 0 })
+  expect(Number(db.prepare('SELECT events_started FROM connections').get()?.events_started)).toBeGreaterThan(0)
+  db.exec('UPDATE connections SET checked_at=0,events_due=0')
+  mock.mockResolvedValueOnce(changes([]))
+  await maintain(env)
+  expect(await session()).toMatchObject({ portrait: [], checkedThrough: expect.any(Number) })
+
+  db.exec('UPDATE connections SET checked_at=0,events_due=0,events_since=unixepoch()-720')
+  const previous = (await session()).checkedThrough
+  mock.mockResolvedValueOnce(new Response(null, { status: 503 }))
+  expect(await (await call('sync')).json()).toEqual({ status: 'retry' })
+  expect(await session()).toMatchObject({ portrait: null, checkedThrough: previous, reconcile_due: 0 })
+  db.exec('UPDATE connections SET checked_at=0')
+  const before = mock.mock.calls.length
+  expect(await (await call('sync')).json()).toEqual({ status: 'retry' })
+  expect(mock.mock.calls).toHaveLength(before)
+  db.exec('UPDATE connections SET checked_at=0,events_due=0')
+  mock.mockResolvedValueOnce(changes([removed]))
+  await maintain(env)
+  expect(mock.mock.calls[before]?.[0]).toBe(mock.mock.calls[before - 1]?.[0])
+  expect(await session()).toMatchObject({ portrait: [], total: 0 })
+  expect((await session()).checkedThrough).toBeGreaterThan(previous)
+})
+
+test('session requires a committed, idle snapshot without staged changes or a spent grant', async () => {
+  const { call } = await history()
+  const portrait = async () => (await (await call('session')).json()).portrait
+  db.exec('UPDATE connections SET events_due=unixepoch()+600')
+  expect(await portrait()).toBeNull()
+  db.exec('UPDATE connections SET events_since=unixepoch()')
+  expect(await portrait()).toEqual([])
+  db.exec('UPDATE connections SET busy_until=unixepoch()+90')
+  expect(await portrait()).toBeNull()
+  db.exec('UPDATE connections SET busy_until=0; INSERT INTO activity_changes(session,workout) SELECT session,workout FROM activity')
+  expect(await portrait()).toBeNull()
+  db.exec("DELETE FROM activity_changes; UPDATE connections SET credentials=''")
+  expect(await portrait()).toBeNull()
+})
+
+test('a late response does not release a replacement sync lease', async () => {
+  const { call, mock } = await connect()
+  mock.mockImplementationOnce(async () => {
+    db.exec('UPDATE connections SET busy_until=unixepoch()+180')
+    return new Response(null, { status: 503 })
+  })
+  await call('sync')
+  expect(db.prepare('SELECT busy_until>unixepoch() AS locked FROM connections').get()?.locked).toBe(1)
+})
 
 test('scheduled reconciliation removes a deleted workout and its queued retry exactly once', async () => {
   const { call, mock } = await history()
@@ -290,15 +366,20 @@ test('incomplete pages stay private until retry and older events cannot resurrec
   const { call, mock } = await history()
   mock.mockResolvedValueOnce(changes([removed], 1, 2))
   await maintain(env)
-  expect(await (await call('session')).json()).toMatchObject({ total: 1 })
+  expect(await (await call('session')).json()).toMatchObject({ total: 1, portrait: null, checkedThrough: null })
+  const checkpoint = db.prepare('SELECT events_started FROM connections').get()?.events_started
   db.exec('UPDATE connections SET checked_at=0')
   mock.mockResolvedValueOnce(new Response(null, { status: 503 }))
   await maintain(env)
   expect(db.prepare('SELECT events_since,events_page FROM connections').get()).toMatchObject({ events_since: 0, events_page: 2 })
   db.exec('UPDATE connections SET checked_at=0,events_due=0')
+  mock.mockResolvedValueOnce(changes([], 2, 2))
+  await maintain(env)
+  expect(await (await call('session')).json()).toMatchObject({ total: 1, portrait: null, checkedThrough: null })
+  db.exec('UPDATE connections SET checked_at=0,events_due=0')
   mock.mockResolvedValueOnce(changes([updated], 2, 2))
   await maintain(env)
-  expect(await (await call('session')).json()).toMatchObject({ total: 0 })
+  expect(await (await call('session')).json()).toMatchObject({ total: 0, portrait: [], checkedThrough: checkpoint })
   expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
 })
 
@@ -341,7 +422,7 @@ test('only a complete private portrait returns eligible starts and reconciles ef
   const record = (reps:number) => ({...workout,exercises:[{sets:[{type:'normal',reps}]}]})
   const portrait = async () => (await (await call('session')).json()).portrait
   expect(await portrait()).toBeNull()
-  mock.mockResolvedValueOnce(Response.json({workouts:[record(3),{id:'empty',start_time:workout.start_time,exercises:[]}]}))
+  mock.mockResolvedValueOnce(Response.json({page:1,page_count:1,workouts:[record(3),{id:'empty',start_time:workout.start_time,exercises:[]}]}))
   await call('sync')
   expect(await portrait()).toBeNull()
   for (const reps of [3,0,2]) {

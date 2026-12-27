@@ -1,5 +1,5 @@
 import { eligibility } from './eligibility'
-import { reconcile, type Cursor } from './reconcile'
+import { reconcile, validPage, type Cursor } from './reconcile'
 import { hash, now, lifetime } from './identity'
 export { hash, now, lifetime } from './identity'
 import type { D1Database } from '@cloudflare/workers-types'
@@ -12,7 +12,7 @@ export type Bindings = {
 }
 type Tokens = { access_token: string; refresh_token: string; expires_in: number }
 type Connection = Cursor & {
-  credentials: string; refresh_at: number; page: number
+  credentials: string; refresh_at: number; page: number; busy_until: number
 }
 const bytes = new TextEncoder()
 const hex = (b: Uint8Array) => Array.from(b, n => n.toString(16).padStart(2, '0')).join('')
@@ -112,19 +112,20 @@ async function readPage(env: Bindings, row: Connection, token: string) {
     return 'retry'
   }
   if (!response.ok) return 'retry'
-  const body = await response.json() as { workouts: unknown; page_count?: number; page?: number }
+  const body = await response.json() as { workouts: unknown; page_count: number; page: number }
   const list = body?.workouts
-  if (!Array.isArray(list) || list.length > 5 || (body.page !== undefined && body.page !== row.page)) return 'retry'
+  if (!Array.isArray(list) || !validPage(body, row.page, list.length)) return 'retry'
   const batch = []
   for (const item of list) {
-    const time = Date.parse(item?.start_time)
-    if (typeof item?.id !== 'string' || !item.id || !Number.isFinite(time)) return 'retry'
+    if (typeof item?.id !== 'string' || !item.id.trim() || typeof item.start_time !== 'string') return 'retry'
+    const time = Date.parse(item.start_time)
+    if (!Number.isFinite(time)) return 'retry'
     batch.push(env.DB.prepare(
       'INSERT INTO activity(session,workout,started,eligible) SELECT session,?,?,? FROM connections WHERE session=? AND page=? ' +
       'ON CONFLICT(session,workout) DO UPDATE SET started=excluded.started,eligible=excluded.eligible'
     ).bind(await hash(row.account + ':' + item.id), time, eligibility(item), row.session, row.page))
   }
-  const more = list.length > 0 && (typeof body.page_count === 'number' ? row.page < body.page_count : list.length === 5)
+  const more = row.page < body.page_count
   batch.push(env.DB.prepare('UPDATE connections SET page=? WHERE session=? AND page=?')
     .bind(more ? row.page + 1 : 0, row.session, row.page))
   await env.DB.batch(batch)
@@ -159,8 +160,9 @@ async function readEvent(env: Bindings, row: Connection, token: string, event: P
   }
   if (!response.ok) return 'retry'
   const item = await response.json() as { id?: string; start_time?: string }
-  const time = Date.parse(item?.start_time ?? '')
-  if (item?.id !== id || !Number.isFinite(time)) return 'retry'
+  if (item?.id !== id || typeof item.start_time !== 'string') return 'retry'
+  const time = Date.parse(item.start_time)
+  if (!Number.isFinite(time)) return 'retry'
   await env.DB.batch([
     env.DB.prepare(
       'INSERT INTO activity(session,workout,started,eligible) SELECT session,?,?,? FROM connections ' +
@@ -200,11 +202,14 @@ export async function sync(env: Bindings, session: string, scheduled = false) {
     ).bind(session).first<Pending>()
     if (pending) return await readEvent(env, row, token, pending)
     if (row.page) return await readPage(env, row, token)
-    return row.events_due <= now() ? await reconcile(env, row, token) : 'complete'
+    if (row.events_due <= now()) return await reconcile(env, row, token)
+    return row.events_started || !row.events_since ? 'retry' : 'complete'
   } catch {
     return 'retry'
   } finally {
-    await env.DB.prepare('UPDATE connections SET busy_until=0 WHERE session=?').bind(session).run()
+    // A delayed invocation must never clear a newer invocation's lease.
+    await env.DB.prepare('UPDATE connections SET busy_until=0 WHERE session=? AND busy_until=?')
+      .bind(session, row.busy_until).run()
   }
 }
 
