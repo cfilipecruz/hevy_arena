@@ -2,6 +2,7 @@ import { now, random, hash, exchange, establish, erase, sync, lifetime, type Bin
 import { Hono } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
 import { vault } from './vault'
+import { historyReady } from './history'
 
 export const auth = new Hono<{ Bindings: Bindings & {ARENA_PRIVATE_VAULT?:string} }>()
 const production = 'https://hevy-arena.fromfilipecruz.workers.dev'
@@ -97,10 +98,7 @@ auth.get('/session', async c => {
   const info = await c.env.DB.prepare(
     `SELECT page,expires,events_due<=unixepoch() AS reconcile_due,
       (SELECT count(*) FROM activity WHERE session=c.session) AS total,
-      CASE WHEN ?=1 AND page=0 AND events_due>unixepoch() AND events_started=0
-        AND NOT EXISTS (SELECT 1 FROM workout_events WHERE session=c.session)
-        AND NOT EXISTS (SELECT 1 FROM activity WHERE session=c.session AND eligible IS NULL)
-        AND (SELECT count(*) FROM activity WHERE session=c.session AND eligible=1)<=4096
+      CASE WHEN ?=1 AND ${historyReady}
       THEN (SELECT json_group_array(started) FROM activity WHERE session=c.session AND eligible=1)
       END AS portrait
       FROM connections c WHERE session=? AND expires>unixepoch()`
