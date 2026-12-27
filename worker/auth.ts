@@ -2,6 +2,8 @@ import { now, random, hash, exchange, establish, erase, sync, lifetime, type Bin
 import { Hono } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
 import { vault } from './vault'
+import { readHistory } from './history'
+import {profileEnabled,progress} from './progress'
 
 export const auth = new Hono<{ Bindings: Bindings & {ARENA_PRIVATE_VAULT?:string} }>()
 const production = 'https://hevy-arena.fromfilipecruz.workers.dev'
@@ -25,6 +27,7 @@ auth.use('*', async (c, next) => {
 })
 
 auth.route('/vault', vault)
+auth.route('/progress',progress)
 
 auth.post('/start', async c => {
   const origin = new URL(c.req.url).origin
@@ -94,25 +97,40 @@ auth.get('/callback', async c => {
 auth.get('/session', async c => {
   const cookie = getCookie(c, sessionName(new URL(c.req.url).origin === production)) ?? ''
   if (!valid.test(cookie)) return c.json({ connected: false })
+  const session = await hash(cookie)
   const info = await c.env.DB.prepare(
     `SELECT page,expires,events_due<=unixepoch() AS reconcile_due,
-      (SELECT count(*) FROM activity WHERE session=c.session) AS total,
-      CASE WHEN ?=1 AND page=0 AND events_due>unixepoch() AND events_started=0
-        AND NOT EXISTS (SELECT 1 FROM workout_events WHERE session=c.session)
-        AND NOT EXISTS (SELECT 1 FROM activity WHERE session=c.session AND eligible IS NULL)
-        AND (SELECT count(*) FROM activity WHERE session=c.session AND eligible=1)<=4096
-      THEN (SELECT json_group_array(started) FROM activity WHERE session=c.session AND eligible=1)
-      END AS portrait
+      (SELECT count(*) FROM activity WHERE session=c.session) AS total
       FROM connections c WHERE session=? AND expires>unixepoch()`
-  ).bind(c.req.header('X-Arena-Portrait') === '1' ? 1 : 0, await hash(cookie)).first<{ portrait: string | null; page: number; total: number; expires: number; reconcile_due: number }>()
-  return c.json(info ? { connected: true, ...info, connectedAt:info.expires-lifetime,
-    vault:new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1', portrait: info.portrait ? JSON.parse(info.portrait) : null } : { connected: false })
+  ).bind(session).first<{ page: number; total: number; expires: number; reconcile_due: number }>()
+  const snapshot = info && c.req.header('X-Arena-Portrait') === '1'
+    ? await readHistory(c.env.DB, session) : null
+  const profile=snapshot&&profileEnabled(new URL(c.req.url).origin,c.env)
+    ? await c.env.DB.prepare('SELECT generation FROM connections WHERE session=? AND expires>unixepoch()')
+      .bind(session).first<{generation:string}>():null
+  return c.json(info ? { ...(profile?{generation:profile.generation,revision:snapshot?.revision}:{}),connected: true, ...info, connectedAt:info.expires-lifetime,
+    vault:new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1', portrait: snapshot?.starts ?? null } : { connected: false })
 })
 
 auth.post('/sync', async c => {
   const cookie = getCookie(c, sessionName(new URL(c.req.url).origin === production)) ?? ''
   if (!valid.test(cookie)) return c.body(null, 401)
   return c.json({ status: await sync(c.env, await hash(cookie)) })
+})
+
+auth.post('/logout',async c=>{
+  const secure=new URL(c.req.url).origin===production
+  const name=sessionName(secure)
+  const cookie=getCookie(c,name)??''
+  if(valid.test(cookie)){
+    const session=await hash(cookie)
+    await c.env.DB.batch([
+      c.env.DB.prepare('UPDATE connections SET expires=0 WHERE session=?').bind(session),
+      c.env.DB.prepare('DELETE FROM connections WHERE session=?').bind(session)
+    ])
+  }
+  setCookie(c,name,'',{path:'/',httpOnly:true,secure,sameSite:'Lax',maxAge:0})
+  return c.body(null,204)
 })
 
 auth.post('/disconnect', async c => {
