@@ -1,4 +1,6 @@
 {
+  "privateQR": "Show private QR code",
+  "scanPrivate": "Scan privately and paste the text into Verify code in your connected session. Anyone who sees this image can copy your code.",
   "tagline": "Hevy records your workouts. Arena discovers what kind of gym person you've become.",
   "status": "An independent companion for Hevy, currently in development.",
   "language": "Language",

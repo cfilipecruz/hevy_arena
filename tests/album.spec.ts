@@ -141,6 +141,8 @@ test('certificate opens only an owner-issued code and links to private verificat
     await page.locator('.flipped .receipt').click()
     if(!i)await page.getByText(en.issuePrivate).click()
     await expect(page.locator('.receiptCode code')).toHaveText(code)
+    await page.getByText(en.privateQR,{exact:true}).click()
+    await expect(page.getByRole('img',{name:en.privateQR})).toBeVisible()
     await page.getByText(en.close,{exact:true}).click()
   }
   await page.locator('.dock button').last().click()

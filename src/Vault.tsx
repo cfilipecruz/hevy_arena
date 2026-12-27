@@ -1,6 +1,7 @@
 import {trainingZone} from './portrait'
 import {useEffect,useState} from 'react'
 import {useTranslation} from 'react-i18next'
+import {encode} from 'uqr'
 import {formatted} from './journal'
 import './vault.css'
 
@@ -28,6 +29,7 @@ export function Receipt({id,earned}:{id:string,earned:number}){
   return <section className="receiptCode" aria-live="polite">
     {!record?t('waiting'):record.code&&record.issued?<><b>{t('certCode')}</b>
       <code tabIndex={0}>{record.code}</code>
+      <PrivateQR value={record.code}/>
       <p>{t('issuedAt')} · {new Date(record.issued*1000).toLocaleString(i18n.language,{timeZone:record.zone})} · {record.zone}</p>
       <p>{t('verifyPath')}</p></>:record.status==='unissued'?<button onClick={()=>issue(n=>n+1)}>{t('issuePrivate')}</button>:
       <p>{t(record.status==='limit'?'codeLimit':'codeRefresh')} {record.zone}</p>}
@@ -53,7 +55,7 @@ export function Vault(){
   const date=(seconds:number)=>new Date(seconds*1000).toLocaleString(lang,{dateStyle:'medium',timeStyle:'short',timeZone:checking?verifiedZone:book?.zone})
   const name=(a:Entry)=>(a.title??t(a.motif!))+' · '+t(['bronze','silver','gold','legendary'][a.tier]!)
   const current=checking?receipt:book?.awards.find(a=>a.id===id)??book?.awards[0]
-  async function run(action:'issue'|'audit'|'verify'|'revoke'){
+  async function run(action:'open'|'issue'|'audit'|'verify'|'revoke'){
     wait(true);warn('');record('');display(undefined);show(false)
     if(action!=='verify')type('')
     const send=async(method:string)=>{
@@ -71,7 +73,9 @@ export function Vault(){
       }else if(action==='audit'){
         setBook(data);check(false)
         choose(data.awards.find((a:Entry)=>!!a.title)?.id??'')
-      }else if(action==='issue'){
+      }else if(action==='open' && !data.code){
+        warn(t('codeRefresh'))
+      }else if(action==='issue'||action==='open'){
         type(data.code);show(true);check(true);display({...data.award,issued:data.issued});rememberZone(data.zone);record(data.status)
         setBook(undefined)
       }else{
@@ -106,6 +110,7 @@ export function Vault(){
           {book.awards.map(a=><option key={a.id} value={a.id}>{name(a)}</option>)}
         </select></label>:<p>{t('noResults')}</p>}
       </>}
+      {shown&&code&&<PrivateQR value={code}/>}
       {status&&<p role="status">{status==='valid'?label('Valid · issued to you','Válido · emitido para ti'):
         status==='corrected'?label('Invalid after correction','Inválido após correção'):
         status==='revoked'?label('Revoked','Revogado'):label('No matching private certificate','Nenhum certificado privado encontrado')}</p>}
@@ -116,10 +121,25 @@ export function Vault(){
         <b>{t('earnedDate')} {formatted(current.date,lang)}</b>
         <p>{current.historical?label('Historical import','Histórico importado'):label('Since connecting','Desde a ligação')} · {current.value} / {current.goal}</p>
         <p>{label('Active days at unlock','Dias ativos na conquista')} · {current.days}</p>
-        {current.issued?<>{!checking&&<button onClick={()=>run('issue')}>{t('showCode')}</button>}<p>{label('Issued','Emitido')} · {date(current.issued)}</p>
+        {current.issued?<>{!checking&&<button onClick={()=>run('open')}>{t('showCode')}</button>}<p>{label('Issued','Emitido')} · {date(current.issued)}</p>
           <button onClick={()=>{if(confirm(label('Revoke this certificate?','Revogar este certificado?')))void run('revoke')}}>{label('Revoke','Revogar')}</button></>:
           <button onClick={()=>run('issue')}>{label('Issue my private certificate','Emitir o meu certificado privado')}</button>}
       </article>}
     </fieldset>
   </section>
+}
+
+function PrivateQR({value}:{value:string}){
+  const {t}=useTranslation()
+  const {data}=encode(value,{ecc:'M',border:4})
+  const path=data.map((row,y)=>row.map((dark,x)=>dark?`M${x} ${y}h1v1h-1z`:'').join('')).join('')
+  return <details>
+    <summary>{t('privateQR')}</summary>
+    <svg role="img" aria-label={t('privateQR')} width="240" style={{maxWidth:'100%',height:'auto'}}
+      viewBox={`0 0 ${data.length} ${data.length}`} shapeRendering="crispEdges">
+      <rect width="100%" height="100%" fill="white"/>
+      <path d={path} fill="black"/>
+    </svg>
+    <p>{t('scanPrivate')}</p>
+  </details>
 }
