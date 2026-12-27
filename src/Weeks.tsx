@@ -35,7 +35,7 @@ export function comparison(book:Journal,span:2|4|8,back:number,end=book.current)
   return {former,recent,earlier,latest,before,after,ready,matched:ready&&after>=before}
 }
 
-export function Weeks({book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
+export function Weeks({initial,suggested,goalKey,book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{initial:string,suggested:number,goalKey:string,trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
   const {t,i18n}=useTranslation()
   const {aim,choose,following,follow}=tracking
   const practice=trial?.state?.rounds??[]
@@ -60,7 +60,7 @@ export function Weeks({book,reactions,react,guided,seen,note,teamUp,trial,select
     set(key);link(false);open(undefined);reveal()
     if(extras.includes(key))note(key)
   }
-  const [mode,set]=useState('nowWeek')
+  const [mode,set]=useState(initial)
   const [span,resize]=useState<2|4|8>(4)
   const [linked,link]=useState(false)
   const [back,look]=useState(4)
@@ -77,7 +77,7 @@ export function Weeks({book,reactions,react,guided,seen,note,teamUp,trial,select
   const previous=current?entries[entries.indexOf(current)+1]:undefined
   const goals=[1,2,3]
   const week=calendar(book)
-  const target=aim??week.target
+  const target=aim??suggested
   const jump=mode==='requests'||mode==='rounds'||mode==='roundArchive'?mode:undefined
   const tab=['past','weeklyCard','archive','roundArchive'].includes(mode)?'archive':jump?'friends':mode==='friends'||mode==='events'?mode:'nowWeek'
   const board={book,visit,recap}
@@ -102,7 +102,7 @@ export function Weeks({book,reactions,react,guided,seen,note,teamUp,trial,select
     </div>
     {mode==='nowWeek'&&<>
       <Featured {...tracking} book={book} goal={target} title={t(missionKey(start,target))} recap={recap}
-        why={basis.weeks?t('basis',basis):t('begin')}/>
+        why={goalKey!=='autoPace'&&!aim?t('yourChoice')+' · '+t(goalKey):basis.weeks?t('basis',basis):t('begin')}/>
     </>}
     {['versus','ahead','weeklyCard','past'].includes(mode)&&<div className="weekTools">
       <button className="link" onClick={()=>visit('nowWeek')}>← {t('nowWeek')}</button>

@@ -1,6 +1,6 @@
+import {IntentFields,type Intent} from './Intent'
 import {sharedAvailable} from './Inbox'
 import {Vault} from './Vault'
-import { Seasons } from './Events'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatted, monday, stamp, type Snapshot, type Journal } from './journal'
@@ -44,12 +44,12 @@ export function Story({data}:{data:Snapshot}) {
 }
 
 export function preferences(){
-  for(const name of ['noMotion','warm']) {
+  for(const name of ['noMotion','warm','comfort','largeText','contrast']) {
     try {document.documentElement.classList.toggle(name,localStorage.getItem('arena.'+name)==='1')}catch{ /* device storage unavailable */ }
   }
 }
 
-type ProfileProps={vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
+type ProfileProps={intent:Intent,vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
   data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,connection?:{checked:number,total:number,zone:string,change:(value:string)=>void}}
 
 function Settings(props:ProfileProps) {
@@ -61,17 +61,17 @@ function Settings(props:ProfileProps) {
       <label>{t('language')}<select value={i18n.language} onChange={e=>void i18n.changeLanguage(e.target.value)}>
         <option value="en" lang="en">English</option><option value="pt-PT" lang="pt-PT">Português (Portugal)</option>
       </select></label>
-      {['noMotion','warm'].map(name=><label key={name}>
+      {['noMotion','warm','comfort','largeText','contrast'].map(name=><label key={name}>
         <input type="checkbox" aria-label={t(name)} defaultChecked={document.documentElement.classList.contains(name)}
           onChange={event=>{
             const value=event.currentTarget.checked
             document.documentElement.classList.toggle(name,value)
             try {localStorage.setItem('arena.'+name,value?'1':'0')}catch{ /* tab only */ }
-          }}/><span>{t(name)}<em>{t(name==='warm'?'warmNote':'motionNote')}</em></span></label>)}
+          }}/><span>{t(name)}<em>{t(name==='noMotion'?'motionNote':name+'Note')}</em></span></label>)}
       <p>{t('devicePrefs')}</p>
     </section>
     <section>
-      <h2>{t('trainingPrefs')}</h2>
+      <h2>{t('trainingPrefs')}</h2><IntentFields intent={props.intent}/>
       <label><input type="checkbox" aria-label={t("guidance")} checked={guided} onChange={e=>preference(e.target.checked)}/>
         <span>{t("guidance")}<em>{t('guideNote')}</em></span></label>
       <details><summary>{t('playerEdit')}</summary><Customize {...props}/></details>
@@ -109,9 +109,10 @@ export function Profile(props:ProfileProps){
   const ready=data.days>=4
   const stats=[[data.sessions,'sessions'],[data.days,'days'],[data.weeks,'active'],[book.collected.length,'collection']] as const
   return <>
-    <div className="pills pageTabs" role="group" aria-label={t('profile')}>{['yourStory','rankPath','seasons','settings'].map(tab=>
+    <div className="pills pageTabs" role="group" aria-label={t('profile')}>{['yourStory','rankPath','history','settings'].map(tab=>
       <button key={tab} onClick={()=>{set(tab);if(tab==="rankPath")note(tab)}} aria-pressed={tab===mode}>{t(tab)}</button>)}</div>
-    {live&&vault&&mode==='credentials'?<Vault key={i18n.language}/>:mode==='seasons'?<Seasons book={book}/>:mode==='settings'?<Settings {...props}/>:<>
+    {live&&vault&&mode==='credentials'?<Vault key={i18n.language}/>:mode==='history'?<div className="playerGrid">{data.days?<Activity data={data} book={book}/>:<p>{t('noArchive')}</p>}
+      <section><h2>{t('identity')}</h2><Story data={data}/></section></div>:mode==='settings'?<Settings {...props}/>:<>
       <div className="showcase">
         <Medal motif={selected?.motif??personalities[data.personality]??'bag'} tier={selected?.tier??(data.level>=8?2:data.level>=4?1:0)}/>
         <div><small>{t('privateLabel')} · {t('current',{level:data.level})}</small>
@@ -128,19 +129,19 @@ export function Profile(props:ProfileProps){
           {data.level>=level?<button aria-pressed={!selected&&rank===id} onClick={()=>wear(id)}>{t(!selected&&rank===id?'pinned':'display')}</button>:<span>{t('locked')}</span>}
         </div>)}</div>
       </>:<>
-        <dl className="totals" aria-label={t('numbers')}>{stats.map(([value,key])=><div key={key}>
+        <details><summary>{t('numbers')}</summary><dl className="totals" aria-label={t('numbers')}>{stats.map(([value,key])=><div key={key}>
           <dt>{t(key)}</dt><dd>{value.toLocaleString(i18n.language)}</dd>
-        </div>)}</dl>
+        </div>)}</dl></details>
         {guided&&!seen.includes('rankPath')&&<button className="discovery" onClick={()=>{set('rankPath');note('rankPath')}}>{t('discoverReward')} →</button>}
         <div className="playerGrid">
           <section><h2>{t('featureMedals')}</h2>
             {book.earned.length?<><Showcase display={display} book={book}/>
               <details><summary>{t('editDisplay')}</summary><Customize {...props}/></details></>:<p>{t('emptyMedals')}</p>}
           </section>
-          {!!data.days&&<Activity book={book} data={data}/>}
+
           <section className="habits"><h2>{t('identity')}</h2>
             <div className="mini"><Medal motif={personalities[data.personality]??'bag'}/><b>{t(data.personality)}</b></div>
-            {ready?<Story data={data}/>:<p>{t('remaining',{count:4-data.days})}</p>}
+            {ready?<details><summary>{t('proof')}</summary><Story data={data}/></details>:<p>{t('remaining',{count:4-data.days})}</p>}
           </section>
         </div>
       </>}
