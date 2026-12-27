@@ -1,3 +1,4 @@
+import {PersonalQuest,IllustratedWeek,type Studio} from './Studio'
 import {Archive,Featured,FriendQuests,PastRace,Playbook,type Tracking} from './QuestBoard'
 import {type Trial,useRoundClock} from './TeamRounds'
 import {finished} from './team'
@@ -35,7 +36,7 @@ export function comparison(book:Journal,span:2|4|8,back:number,end=book.current)
   return {former,recent,earlier,latest,before,after,ready,matched:ready&&after>=before}
 }
 
-export function Weeks({book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
+export function Weeks({studio,book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{studio?:Studio,trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
   const {t,i18n}=useTranslation()
   const {aim,choose,following,follow}=tracking
   const practice=trial?.state?.rounds??[]
@@ -101,6 +102,7 @@ export function Weeks({book,reactions,react,guided,seen,note,teamUp,trial,select
         <button key={key} aria-pressed={tab===key} onClick={()=>visit(key)}>{t(key==='nowWeek'?'forYou':key==='archive'?'history':key)}</button>)}
     </div>
     {mode==='nowWeek'&&<>
+      {studio&&<PersonalQuest studio={studio}/>}
       <Featured {...tracking} book={book} goal={target} title={t(missionKey(start,target))} recap={recap}
         why={basis.weeks?t('basis',basis):t('begin')}/>
     </>}
@@ -144,6 +146,7 @@ export function Weeks({book,reactions,react,guided,seen,note,teamUp,trial,select
     </>:mode==='weeklyCard'?current?<article key={current.start} className="paper">
       {linked&&<div><button onClick={()=>{link(false);set('versus');reveal()}}>← {t('backCompare')}</button></div>}
       <small>ARENA / {range(current.start)}</small>
+      {studio&&<IllustratedWeek studio={studio} week={current}/>}
       <h2>{t(current.days.length===1?'single':current.days.length===2?'doubleWeek':'fullWeek')}</h2>
       {seal&&<details className="syncSeal"><summary>✦ {t('matchSeal')}</summary><p>{t('matchDetail')}</p></details>}
       {echo(book,current.start).hit!==undefined && <b>★ {t('echoWon')}</b>}

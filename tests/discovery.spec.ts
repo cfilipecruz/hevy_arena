@@ -1,0 +1,36 @@
+import {test,expect} from '@playwright/test'
+import en from '../src/locales/en.json' with {type:'json'}
+
+test('sample challenges unlock a wearable stamp and an illustrated archive download',async({page})=>{
+  await page.setViewportSize({width:320,height:820})
+  await page.goto('/?demo')
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).first().click()
+  await click(en.skip)
+  await click(en.missions)
+  await page.locator('.studio summary').click()
+  await page.locator('.studio button').filter({hasText:'Set target'}).click()
+  await expect(page.locator('.studio')).toContainText('Goal stamp')
+  const quest=page.locator('.studio')
+  await quest.locator('select').first().selectOption({index:1})
+  await quest.getByRole('button',{name:/Match the last active week/}).click()
+  await quest.getByRole('button',{name:/Set target/}).click()
+  await quest.getByRole('button',{name:'Replay',exact:true}).click()
+  await expect(quest.locator('h3 + p')).toContainText('2/2')
+  await click(en.profile)
+  await page.getByText('Exercise log',{exact:true}).first().click()
+  await expect(page.locator('.studio')).toContainText('Bench press')
+  await page.locator('.studio summary').nth(1).click()
+
+
+  await expect(page.locator('.studio progress')).toHaveAttribute('value','6')
+  await page.locator('.studio summary').last().click()
+  await page.locator('.studio select').last().selectOption('stamp')
+  await expect(page.locator('.lockerBand')).toContainText('Goal stamp')
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await click(en.missions)
+  await page.getByRole('button',{name:en.weeklyCard}).first().click()
+  await expect(page.locator('.paper svg[role="img"]').first()).toContainText('Goal stamp')
+  const download=page.waitForEvent('download')
+  await page.getByRole('button',{name:/SVG/}).click()
+  expect((await download).suggestedFilename()).toMatch(/^arena-\d+\.svg$/)
+})

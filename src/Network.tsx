@@ -5,6 +5,7 @@ import {useInbox,call,autoUpdates,sharedAvailable,sortTurns,type Jump,type Inbox
 import {Composer,TeamCard,useRoundClock} from './TeamRounds'
 import {Medal} from './Medal'
 
+import {TeamHonours} from './TeamHonours'
 const labels={
   network:['Shared inbox','Caixa partilhada'],manual:['Manual codes','Códigos manuais'],
   handle:['You can choose the same name you use on Hevy. Arena names are self-chosen and unverified. Confirm with your friend before accepting.','Podes usar o mesmo nome que usas no Hevy. Os nomes Arena são escolhidos por cada pessoa, sem verificação. Confirma com o teu amigo antes de aceitar.'],
@@ -188,6 +189,7 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
             <Composer contacts={contacts} team={team} pick={pick} open={composer} show={show}
               start={setup=>act('start',setup)}/>}
           <div aria-live="polite">
+            <TeamHonours rounds={rounds}/>
             {latest&&!archive&&<div className="mini"><Medal motif={latest.progress===latest.total?'crown':'moon'}/>
               <b>{t(prompts[latest.objective].name)} · {t(latest.progress===latest.total?'roundWon':latest.declined?'roundDeclined':'roundTime')}</b></div>}
           </div>

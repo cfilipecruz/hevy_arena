@@ -1,5 +1,6 @@
 import {sharedAvailable} from './Inbox'
 import {Vault} from './Vault'
+import {Locker,type Studio} from './Studio'
 import { Seasons } from './Events'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -49,7 +50,7 @@ export function preferences(){
   }
 }
 
-type ProfileProps={vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
+type ProfileProps={studio?:Studio,vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
   data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,connection?:{checked:number,total:number}}
 
 function Settings(props:ProfileProps) {
@@ -117,6 +118,7 @@ export function Profile(props:ProfileProps){
           <div className="rankLine"><progress aria-label={t('rank')} value={data.xp-data.floor} max={data.next-data.floor}/><XP value={data.xp}/></div>
         </div>
       </div>
+      {mode==='yourStory'&&props.studio&&<Locker studio={props.studio}/>}
       {mode==='rankPath'?<>
         <details><summary>{t('proof')}</summary><p>{t('rankInfo')} {t('ranksIntro')}</p></details>
         <div className="rankGallery">{ranks.map(([id,level],i)=><div key={id} className={'tone'+i}>
