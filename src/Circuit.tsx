@@ -25,16 +25,21 @@ function Exhibition(){
 export function Circuit({book,events}:{book:Journal,events:()=>void}){
   const {t,i18n}=useTranslation()
   const date=(day:number)=>formatted(day,i18n.language)
-  const {now,past}=seasons(book)
+  const {now,past,placed,editions}=seasons(book)
+  const [ink,choose]=useState(()=>{
+    try{return localStorage.getItem('arena.seasonInk')??''}catch{return ''}
+  })
+  const selected=editions.find(row=>row.theme===ink)
   const event=eventFor(book,book.current)
   const bonus=event.hits!==undefined
   const won=now.weeks>=8
-  return <div className={'circuit '+now.theme}>
+  return <div className={'circuit '+(selected?.theme??now.theme)}>
     <article className="seasonArt">
       <div>
         <small>{date(now.start)} – {date(now.end)}</small>
         <h2>{t(now.theme)}</h2>
-        <b>{t(now.inactive?'parked':!now.weeks?'unplaced':'division')} · {t(now.division)}</b>
+        <b>{t(now.inactive?'parked':!now.weeks?'unplaced':'division')} · {t(placed?'castIron':now.division)}</b>
+        {placed&&<p>{t('earlyIron')}</p>}
         <progress value={Math.min(now.points,divisions.at(-1)![1])} max={divisions.at(-1)![1]} aria-label={t('seasonPoints')}/>
         <div className="track">{divisions.map(([k,n])=><span key={k}>{now.points>=n?'✓ ':''}{n}</span>)}</div>
         <p><b>{now.points} {t('seasonPoints')}</b> · {now.next?t('nextDivision',{points:now.next[1]-now.points,name:t(now.next[0])}):t('peak')}</p>
@@ -43,6 +48,16 @@ export function Circuit({book,events}:{book:Journal,events:()=>void}){
       <div className="seasonPrize"><Medal motif={now.motif} tier={won?3:Math.min(2,now.index)}/>
         <b>{won?'✓ ':''}{t('souvenir')} · {Math.min(8,now.weeks)}/8</b></div>
     </article>
+    {editions.length>0&&<label>{t('seasonInk')}
+      <select value={selected?.theme??''} onChange={event=>{
+        const value=event.target.value
+        choose(value)
+        try{localStorage.setItem('arena.seasonInk',value)}catch{/* Session only */}
+      }}>
+        <option value="">{t('seasonAuto')}</option>
+        {[...new Set(editions.map(row=>row.theme))].map(theme=><option key={theme} value={theme}>{t(theme)}</option>)}
+      </select>
+    </label>}
     <div className="seasonPair">
       <section><small>{t('weekly')}</small><h2>{t(event.key+'Event')}</h2>
         <p>{t(event.key+'Rule')}</p>

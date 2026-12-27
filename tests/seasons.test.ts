@@ -46,3 +46,10 @@ test('duplicates, concentrated activity and event farming cannot replace returni
   expect(threshold(2)).toBe(100)
   expect(rankFor(35)).toBe('foundry')
 })
+test('placement lasts one active week and edition access follows corrected history',()=>{
+  const days=Array.from({length:10},(_,i)=>-7*(i+1))
+  expect(simulate([...days,0],1)).toMatchObject({placed:true,now:{points:10},editions:[{weeks:10}]})
+  expect(simulate([...days,0,7],8).placed).toBe(false)
+  expect(simulate([...days,0],28).placed).toBe(false)
+  expect(simulate([0],1)).toMatchObject({placed:false,editions:[]})
+})

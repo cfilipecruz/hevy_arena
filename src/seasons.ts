@@ -36,7 +36,13 @@ export function seasons(book:Journal){
     entries.add(start)
     if(quarter(start)<quarter(book.current))archive.add(quarter(start))
   }
-  return {now:standing(entries,book.current),past:[...archive].reverse().map(id=>standing(entries,firstMonday(id+1)-7))}
+  const now=standing(entries,book.current)
+  const past=[...archive].sort((a,b)=>b-a).map(id=>standing(entries,firstMonday(id+1)-7))
+  const prior=past[0]
+  const returning=prior?.id===now.id-1 && prior.index>=3 && !prior.inactive
+  const placed=returning && now.weeks===1 && !now.inactive
+  const editions=[now,...past].filter(row=>row.weeks>=8)
+  return {now,past,placed,editions}
 }
 
 // A fixed fictional season. No journal, identity or real score enters this function.

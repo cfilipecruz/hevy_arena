@@ -1,4 +1,7 @@
 {
+  "seasonInk": "Cores de época conquistadas",
+  "seasonAuto": "Usar a época atual",
+  "earlyIron": "O resultado da época anterior deu-te acesso ao Ferro Fundido uma semana ativa mais cedo. Os pontos recomeçam do zero.",
   "olderCard": "Cartão anterior",
   "newerCard": "Cartão seguinte",
   "cardDelta": "{{direction}} · Diferença de dias de treino face a {{date}} — {{count}}",

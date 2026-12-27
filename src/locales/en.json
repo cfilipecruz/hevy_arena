@@ -1,4 +1,7 @@
 {
+  "seasonInk": "Earned season colours",
+  "seasonAuto": "Follow this season",
+  "earlyIron": "Your previous finish put you in Cast Iron one active week early. Points start fresh.",
   "olderCard": "Older card",
   "newerCard": "Newer card",
   "cardDelta": "{{direction}} · {{count}} training days difference from {{date}}",
