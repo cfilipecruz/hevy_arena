@@ -27,7 +27,7 @@ for(const language of ['en','pt-PT']){
       for(let stage=0;stage<4;stage++){
         await stages.evaluateAll((groups,i)=>groups.forEach(g=>g.querySelectorAll('button')[i]!.click()),stage)
         expect(await offsets()).toEqual(initial)
-        const overflow=await page.locator('.showBack b,.cardDate').evaluateAll(nodes=>nodes.filter(el=>
+        const overflow=await page.locator('.showBack b,.cardDate,.showFront,.cardActions button').evaluateAll(nodes=>nodes.filter(el=>
           el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+2).map(el=>el.textContent))
         expect(overflow,'Names and dates at '+width).toEqual([])
       }

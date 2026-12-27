@@ -1,11 +1,14 @@
 # Collection and evidence
 
-The journal rebuilds from normalized qualifying days in chronological order. Each day uses the earliest eligible local hour. Incomplete records hold the authenticated portrait. Rules use calendar days and Monday weeks, with no fixed offset or 24-hour assumptions. The calendar set uses Gregorian civil dates as optional discoveries. It gives no holiday bonus. Device timezone changes can reclassify local dates. The vault fixes an IANA timezone at first access during the connection.
+The journal rebuilds from normalized qualifying days in chronological order. Each day uses the earliest eligible local hour. Incomplete records hold the authenticated portrait. Rules use calendar days and Monday weeks, with no fixed offset or 24-hour assumptions. The calendar set uses Gregorian civil dates as optional discoveries. It gives no holiday bonus. The training zone defaults to the device zone and can be set in live Settings. Changes reclassify local dates. The vault fixes an IANA timezone at first access during the connection.
 
 ## Evolving stages
 
 | Family | Bronze / Silver / Gold / Legendary | Evidence |
 | --- | --- | --- |
+| The 3 PM meeting | 5 / 30 / 100 / 300 | Days starting between 14:00 and 17:59 |
+| Cover to cover | 2 / 8 / 24 / 48 | Months with activity in both the first and the final seven days |
+| Pit crew | 1 / 4 / 8 / 16 | Seasons with eight active weeks |
 | Frequent flyer | 25 / 75 / 250 / 750 | Distinct training days |
 | Long-term relationship | 1 / 2 / 4 / 7 | Elapsed calendar anniversaries at a visit |
 | Steady hand | 2 / 6 / 16 / 36 | Months containing three separate training weeks |
@@ -23,10 +26,10 @@ Each entry uses a stable rule ID, version, tier, target, progress and first qual
 
 ## Interaction and checks
 
-Use the five-year sample, open Medals → Filters, select Evolving, then choose any of the four in-card controls. The crown marks the highest earned tier, ticks mark earlier stages and Roman numerals indicate future ones. The selected tile has a filled background. Tap the art or press Enter or Space to rotate. Scroll long backs independently. Turn back by tapping the text or using Escape. Certificate viewing is a separate explicit action.
+Use the five-year sample, open Medals → Filters, select Evolving, then choose any of the four in-card controls. The crown marks the highest earned tier, ticks mark earlier stages and Roman numerals indicate future ones. The selected tile has a filled background. Tap the art or press Enter or Space to rotate. Backs are fixed. Open the certificate for detailed evidence. Turn back by tapping the text or using Escape. Certificate viewing is a separate explicit action.
 
 The front reserves the same space for the illustration, three-line name, rarity and award date or lock state. Only evolving medals get a tier control. On a single-stage medal the reserved footer is part of the flip target. The back can use the whole height when there are no tiers. Clear filters restores the original sorting as well.
 
-The card uses a perspective parent and a rotating preserve-3d child with two backface-hidden faces. See [DeSandro](https://3dtransforms.desandro.com/card-flip), [the W3Schools working example](https://www.w3schools.com/howto/howto_css_flip_card.asp) and [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/backface-visibility). The 560 ms transition is suppressed by reduced motion. The geometry test samples the actual transform at 40, 89, 138 and 180 degrees and compares all grid coordinates.
+The card uses a perspective parent and a rotating preserve-3d child with two backface-hidden faces. See [DeSandro](https://3dtransforms.desandro.com/card-flip), [the W3Schools working example](https://www.w3schools.com/howto/howto_css_flip_card.asp) and [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/backface-visibility). The 840 ms transition is suppressed by reduced motion. A separate real-time test watches the same DOM node cross the edge. The geometry test samples the actual transform at 40, 89, 138 and 180 degrees and compares all grid coordinates.
 
 Local tests use invented data. The separate owner audit replayed connected workout pages in memory with the same eligibility function and Europe/Lisbon calendar. It checked ID uniqueness, pagination, a repeated first page, reversed order and inclusion/exclusion of the day of each unlock. This is a snapshot, not an independent production database reconciliation. Production load, session parity, consent, real-device assistive technology and Hevy review remain release gates. Exercise preference, strength, repetitions and duration awards are intentionally absent until supported by reliable authorized evidence.

@@ -70,10 +70,16 @@ test('live history separates import from new awards and only offers enabled priv
   await page.getByText(en.skip).click()
   await page.locator('nav button').nth(1).click()
   await page.getByRole('button',{name:en.star,exact:true}).click()
-  await expect(page.locator('.flipped .verso')).toContainText(en.imported)
+  await page.locator('.flipped .receipt').click()
+  if(!await page.locator('.certificate details[open]').count())await page.locator('.certificate summary').click()
+  await expect(page.locator('.certificate')).toContainText(en.imported)
+  await page.getByText(en.close,{exact:true}).click()
   await page.keyboard.press('Escape')
   await page.getByRole('button',{name:en.bolt,exact:true}).click()
-  await expect(page.locator('.flipped .verso')).toContainText(en.fresh)
+  await page.locator('.flipped .receipt').click()
+  await page.locator('.certificate summary').click()
+  await expect(page.locator('.certificate')).toContainText(en.fresh)
+  await page.getByText(en.close,{exact:true}).click()
   await page.locator('nav button').last().click()
   await expect(page.locator('.vault')).toHaveCount(0)
   vault=true
@@ -82,4 +88,34 @@ test('live history separates import from new awards and only offers enabled priv
   await page.locator('.vault summary').click()
   await expect(page.getByText('Verify code')).toBeVisible()
   await expect(page.locator('.samples')).toHaveCount(0)
+})
+test('uninterrupted rotation passes its edge on the same element and respects both motion settings',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto('/?demo')
+  await page.getByText(en.skip).click()
+  await page.locator('nav button').nth(1).click()
+  const card=page.locator('.scene').first()
+  const frames=await card.evaluate(async scene=>{
+    const rotor=scene.querySelector('.rotor')!
+    const sample=()=>{
+      if(scene.querySelector('.rotor')!==rotor)throw Error('replaced rotor')
+      return new DOMMatrix(getComputedStyle(rotor).transform).m11
+    }
+    const cos=[sample()]
+    scene.querySelector<HTMLButtonElement>('.showBack')!.click()
+    const start=performance.now()
+    do{
+      await new Promise(requestAnimationFrame)
+      cos.push(sample())
+    }while(performance.now()-start<1200&&cos.at(-1)!>-.999)
+    return cos
+  })
+  expect(frames[0]).toBe(1)
+  expect(frames.some(c=>Math.abs(c)<.28)).toBe(true)
+  expect(frames.at(-1)).toBeLessThan(-.99)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await expect(card.locator('.rotor')).toHaveCSS('transition-duration','0s')
+  await page.evaluate(()=>document.documentElement.classList.add('noMotion'))
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await expect(card.locator('.rotor')).toHaveCSS('transition-duration','0s')
 })

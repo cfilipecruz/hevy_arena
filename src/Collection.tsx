@@ -22,16 +22,15 @@ export function album(book:Journal){
   })
 }
 type Card=ReturnType<typeof album>[number]
-function TradingCard({book,historyThrough,card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=>void}&Display){
+function TradingCard({card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=>void}&Display){
   const {t,i18n}=useTranslation()
   const {stages,current,base}=card
   const [preview,pick]=useState<number>()
-  const [back,turn]=useState(first)
+  const [back,turn]=useState(false)
   const front=useRef<HTMLButtonElement>(null), reverse=useRef<HTMLButtonElement>(null)
   const moveFocus=useRef(false)
-  const scroller=useRef<HTMLDivElement>(null)
+  const interacted=useRef(false)
   const a=stages.find(s=>s.tier===preview)??base
-  const next=stages[a.tier+1]
   const sealed=hidden(a)
   const name=t(sealed?'hide':a.motif)
   const rarity=t(metals[a.tier]!)
@@ -39,6 +38,7 @@ function TradingCard({book,historyThrough,card,pin,wear,first,certify}:{card:Car
   const unlocked=a.date!==undefined
   const date=(day:number)=>formatted(day,i18n.language)
   function flip(){
+    interacted.current=true
     moveFocus.current=true
     turn(!back)
   }
@@ -47,8 +47,19 @@ function TradingCard({book,historyThrough,card,pin,wear,first,certify}:{card:Car
     moveFocus.current=false
     ;(back?reverse:front).current?.focus({preventScroll:true})
   },[back])
-  useEffect(()=>{if(scroller.current)scroller.current.scrollTop=0},[preview,back])
-  useEffect(()=>{if(first)reverse.current?.focus()},[first])
+  useEffect(()=>{
+    // Paint the original front before demonstrating the first turn.
+    if(!first)return
+    let frame=0
+    const initial=requestAnimationFrame(()=>{
+      frame=requestAnimationFrame(()=>{
+        if(interacted.current)return
+        moveFocus.current=true
+        turn(true)
+      })
+    })
+    return ()=>{cancelAnimationFrame(initial);cancelAnimationFrame(frame)}
+  },[first])
   function controls(){
     if(!a.family)return null
     return <div className="stepsIn" role="group" aria-label={t('stages')}>
@@ -75,26 +86,21 @@ function TradingCard({book,historyThrough,card,pin,wear,first,certify}:{card:Car
         {controls()}
       </div>
       <div className="face verso" inert={!back} aria-hidden={!back}>
-        <div className="cardScroll" ref={scroller} tabIndex={0} role="group" aria-label={name} onClick={e=>{if(e.target===e.currentTarget)flip()}}>
+        <div className="cardCopy">
           <button className="showFront" ref={reverse} onClick={flip} aria-label={t('flipBack')+' · '+name}>
             <small>{rarity} ↶</small>
             <b>{name}</b>
             {sealed?<span>{t(['bear','planet','cassette'].includes(a.motif)?a.motif+'Hint':'unknown')}</span>:<>
               <em>{t(a.motif+'Quip')}</em>
               <span>{rule(a)}</span>
-              <strong>{t(unlocked?'credited':'locked')} · {a.atUnlock??a.value} / {a.goal}</strong>
-              {a.date!==undefined&&historyThrough!==undefined&&<b>{t(a.date<=historyThrough?'imported':'fresh')}</b>}
-              {a.date!==undefined&&<span>{t('earnedDate')} · {date(a.date)}<br/>{t('earnedWeek')} · {[...book.history.keys()].filter(k=>k<=a.date!).length}</span>}
-              {a.witness!==undefined&&<span>{t('startHour')} · {String(a.witness).padStart(2,'0')}:00–{String(a.witness).padStart(2,'0')}:59</span>}
-              {book.first!==undefined&&<span>{t('sinceStart')} · {date(book.first)}</span>}
-              {next&&<span>{t('futureStage')} · {t(metals[next.tier]!)}<br/>{rule(next)}</span>}
-              {unlocked&&<span>{t('rewardOnly')} · v{a.version}</span>}
+              {a.date===undefined?<strong>{a.value} / {a.goal}</strong>:<strong><span className="sr">{t('earnedDate')}</span>✓ {date(a.date)}</strong>}
             </>}
           </button>
-          {unlocked&&<>
-            <button className="wear" aria-pressed={pin===a.id} onClick={()=>wear(pin===a.id?'':a.id)}>{t(pin===a.id?'pinned':'pin')}</button>
+          {unlocked&&<div className="cardActions">
+            <button className="wear" aria-label={t(pin===a.id?'pinned':'pin')} title={t(pin===a.id?'pinned':'pin')} aria-pressed={pin===a.id} onClick={()=>wear(pin===a.id?'':a.id)}>
+              <span className="sr">{t(pin===a.id?'pinned':'pin')}</span>{pin===a.id?'★':'☆'}</button>
             <button className="receipt" onClick={()=>certify(a)}>{t('certificate')}</button>
-          </>}
+          </div>}
         </div>
         {controls()}
       </div>
@@ -141,13 +147,20 @@ export function Collection(props:Display){
     {!list.length&&<p role="status">{t('noResults')}</p>}
     <div className="shelf album">{list.map(c=><TradingCard key={c.base.family??c.base.id} {...props} first={first&&c.base.id==='debut'} card={c}
       certify={a=>{select(a);dialog.current?.showModal()}}/>)}</div>
-    <dialog ref={dialog} aria-labelledby="award" className={'tone'+item?.tier}>
+    <dialog ref={dialog} onClose={()=>select(undefined)} aria-labelledby="award" className={'awardPaper tone'+item?.tier}>
       {item&&<div className="certificate">
         <small>ARENA · {t('privateLabel')}</small>
         <h2 id="award">{t('certificate')}</h2>
         <Medal motif={item.motif} tier={item.tier}/><h3>{t(item.motif)}</h3>
         <p>{t(item.motif+'Info',{count:item.goal})}{item.family&&item.tier===3?' '+t('threeYears'):''}</p>
         <b>{formatted(item.date!,i18n.language)} · {t(metals[item.tier]!)}</b>
+        <details><summary>{t('proof')}</summary>
+          {props.historyThrough!==undefined&&<p>{t(item.date!<=props.historyThrough?'imported':'fresh')}</p>}
+          <p>{t('credited')} · {item.atUnlock??item.value} / {item.goal} · v{item.version}</p>
+          <p>{t('earnedWeek')} · {[...book.history.keys()].filter(k=>k<=item.date!).length}</p>
+          {item.witness!==undefined&&<p>{t('startHour')} · {String(item.witness).padStart(2,'0')}:00–{String(item.witness).padStart(2,'0')}:59</p>}
+          {book.first!==undefined&&<p>{t('sinceStart')} · {formatted(book.first,i18n.language)}</p>}
+        </details>
         <p>{t('certNote')}</p>
       </div>}
       <button onClick={()=>dialog.current?.close()}>{t('close')}</button>
