@@ -1,5 +1,6 @@
 import type {Practice} from './team'
 import {InboxScope} from './Inbox'
+import {Ribbon,useStudio} from './Studio'
 import { Friends } from './Friends'
 import { Ledger } from './Ledger'
 import { scores } from './lab/progression'
@@ -97,6 +98,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   const [picked,pick]=useState<{week:number,goal:number,from?:number}>()
   const [day,markDay]=useState<number>()
   const [trial,updateTrial]=useState<Practice>()
+
   const [following,follow]=useState<number>()
   useEffect(()=>{
     // Only the destination is stored. History never contains an identity or training evidence.
@@ -128,6 +130,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     })
   }
   const book=useMemo(()=>journal(data),[data])
+  const studio=useStudio(personal?undefined:book,data.level,trial)
   const [reactions,save]=useState<Record<number,string>>({})
   const display=useDisplay(example)
   const {pin,wear}=display
@@ -194,7 +197,8 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       <button className="link" onClick={()=>guide('off')}>{t('dismiss')}</button>
     </aside>}
     {page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
-      <Profile vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
+      <Profile studio={studio} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
+
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection historyThrough={historyThrough} key={step==='pin'?'first':'browse'} first={step==='pin'} book={book} pin={pin} wear={wear}/>
     </section> : page==='missions' ? <section className="quests">
@@ -205,8 +209,9 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
           <button className="link" onClick={()=>{pick(undefined);markDay(undefined);follow(undefined);simulate(practice===undefined?0:undefined)}}>{t(practice===undefined?'demoWeek':'demoExit')} ↻</button>
         </div>}
       </div>
-      <Weeks selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={follow} choose={(goal,from)=>pick(goal?{week:book.current,goal,from}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
+      <Weeks studio={studio} selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={follow} choose={(goal,from)=>pick(goal?{week:book.current,goal,from}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
     </section> : <>
+      {studio&&<Ribbon visit={page=>{guide('off');go(page)}} studio={studio}/>}
       <section className="hero portrait">
         <div className="art">{medal}</div>
         <div className="copy">{identity}

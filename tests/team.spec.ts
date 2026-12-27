@@ -27,6 +27,7 @@ for(const [width,copy] of [[320,pt],[390,en],[1024,en]] as const){
     await click(copy.practiceReturn)
     await click(copy.roundFiveDo)
     await expect(page.locator('.teamWin')).toContainText(copy.fivePin)
+    await expect(page.locator('.practiceRoom .studio summary')).toContainText('1 ★')
     await tab(copy.history)
     await page.locator('.teamReturn').click()
     await expect(page.locator('.teamWin')).toHaveCount(1)

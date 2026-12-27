@@ -1,0 +1,27 @@
+.studio {
+  margin-block: 1rem;
+  padding: clamp(12px,3vw,24px);
+  background: var(--plate);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  color: var(--paper);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.studio summary,details.studio>summary { cursor:pointer; padding: 14px 0; font-weight: 750 }
+.studio details { border-top: 1px solid var(--edge) }
+.studio label { display:grid; gap:6px; margin-block:12px; min-width:0 }
+.studio select { width:100%; min-width:0; color:var(--paper); background:var(--ink); padding:10px; font:inherit; border:1px solid var(--muted); border-radius:10px; min-height:44px }
+.studio .choices {display:flex; flex-wrap:wrap; gap:8px; margin-block:12px}
+.studio .choices [aria-pressed=false] { background:var(--ink); color:var(--paper); border:1px solid var(--muted) }
+.lockerBand { padding:16px; border-radius:14px; color:#101213; background:var(--lime); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-block:12px }
+.lockerBand button.link { color:inherit; text-decoration:underline; text-underline-offset:3px }
+.lockerBand.ember { background:#ff996d }
+.lockerBand.ice { background:#91e8ff }
+.lockerBand i { display:inline-block; font-size:1.6rem; font-style:normal }
+@media(prefers-reduced-motion:no-preference){
+  .lockerBand i { animation:pinSwing 2s ease-in-out 2 }
+  @keyframes pinSwing { 50% { transform:rotate(22deg) scale(1.15) } }
+}
+.illustrated svg {display:block; width:100%; max-width:440px; margin:16px auto}
+.illustrated button { color:#fff9e9; background:#17191c; max-width:100%; overflow-wrap:anywhere; min-height:44px }
