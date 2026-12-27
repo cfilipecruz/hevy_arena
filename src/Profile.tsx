@@ -123,8 +123,8 @@ export function Profile(props:ProfileProps){
       </div>
       {mode==='rankPath'?<>
         <details><summary>{t('proof')}</summary><p>{t('rankInfo')} {t('ranksIntro')}</p></details>
-        <div className="rankGallery">{ranks.map(([id,level],i)=><div key={id} className={'tone'+i}>
-          <Medal motif={(['bag','locker','rocket','crown'] as const)[i]!} tier={i} locked={data.level<level}/>
+        <div className="rankGallery">{ranks.map(([id,level],i)=><div key={id} className={'tone'+Math.floor(i/3)}>
+          <Medal motif={(['bag','bolt','locker','alarm','rocket','anchor','crown','turntable','book','helm','dragon','mammoth'] as const)[i]!} tier={Math.floor(i/3)} locked={data.level<level}/>
           <b>{t(id)}</b><p>{t('current',{level})} · {threshold(level).toLocaleString(i18n.language)} XP</p>
           {data.level>=level?<button aria-pressed={!selected&&rank===id} onClick={()=>wear(id)}>{t(!selected&&rank===id?'pinned':'display')}</button>:<span>{t('locked')}</span>}
         </div>)}</div>

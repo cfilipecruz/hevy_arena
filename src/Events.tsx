@@ -76,7 +76,7 @@ export function Seasons({book}:{book:Journal}){
   </section>
 }
 
-function SeasonTour({book}:{book:Journal}){
+export function SeasonTour({book}:{book:Journal}){
   const {t}=useTranslation()
   const quarter=(day:number)=>stamp(day).getUTCFullYear()*4+Math.floor(stamp(day).getUTCMonth()/3)
   const designs=new Set([...book.history.keys()].filter(start=>quarter(start)===quarter(book.current))

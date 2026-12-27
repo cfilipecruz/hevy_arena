@@ -90,10 +90,10 @@ function Status() {
       </div>
   return (
     <>
-    <header><Mark/>
+    <header><Mark/><div id="seasonSlot"/>
       <label>
         <span>{t('language')}</span>
-        <select value={i18n.language} onChange={event => {
+        <select aria-label={t('language')} value={i18n.language} onChange={event => {
           const language = event.currentTarget.value
           void i18n.changeLanguage(language)
         }}>

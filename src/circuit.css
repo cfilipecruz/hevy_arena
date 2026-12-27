@@ -1,0 +1,49 @@
+#seasonSlot { margin-left:auto }
+#seasonSlot:empty { display:none }
+.seasonNav { background:#39314c; color:#ecdcff; padding:6px 14px; gap:6px }
+.seasonNav[aria-current] { background:#e2cdff; color:#20142f }
+.seasonNav svg { width:21px; height:21px }
+.circuit { --sky:#492d49; --light:#ffc091; margin-top:1rem }
+.superBloom { --sky:#203e37; --light:#c1ec9a }
+.highTide { --sky:#1c3e66; --light:#99eaf4 }
+.lastLight { --sky:#39275b; --light:#ebc0ff }
+.seasonArt { display:grid; grid-template-columns:1.55fr 1fr; align-items:center; padding:var(--pad); border-radius:var(--radius);
+ background:radial-gradient(circle at 79% 45%,color-mix(in srgb,var(--light) 17%,transparent),transparent 30%),linear-gradient(133deg,var(--sky),#181823) }
+.seasonArt h2 { font-style:italic; font-size:clamp(2rem,4vw,4rem); text-transform:uppercase; margin:12px 0; color:var(--light) }
+.seasonArt small,.seasonPair small,.seasonPrize b { color:var(--light) }
+.seasonArt progress { margin-top:1.4rem; width:100% }
+.seasonArt progress::-webkit-progress-value { background:var(--light) }
+.seasonArt progress::-moz-progress-bar { background:var(--light) }
+.track { display:flex; justify-content:space-between; margin-block:5px; font-size:.8rem }
+.seasonPrize { text-align:center; font-size:.88rem }
+.seasonPrize svg { width:80%; max-width:225px }
+.seasonPair { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); margin:var(--gap) 0 }
+.seasonPair section,.circuit>details { background:var(--ink); padding:var(--pad); border-radius:var(--radius) }
+.seasonPair h2,.former h3,.former p { margin:.4rem 0 }
+.seasonPair button { display:flex; margin-top:1rem; background:var(--light); color:#201626 }
+.former { display:flex; gap:var(--gap); margin-block:1rem; align-items:center }
+.former svg { width:20%; max-width:84px; flex:none; margin:0 }
+.circuit>details { padding-block:8px }
+.exhibition ol { padding-left:1.5rem }
+.exhibition li { padding:8px }
+.exhibition strong { float:right }
+@media(max-width:620px){
+ header:has(.seasonNav) { gap:4px }
+ header:has(.seasonNav) .mark { font-size:1.3rem; gap:2px }
+ header:has(.seasonNav) .mark svg { width:26px }
+ header:has(.seasonNav) label span,.seasonNav svg { display:none }
+ header:has(.seasonNav) select,.seasonNav { padding:4px 7px; font-size:.83rem }
+ .seasonPair,.seasonArt { grid-template-columns:minmax(0,1fr) }
+ .seasonPrize { grid-row:1; margin-bottom:12px }
+ .seasonPrize svg { max-width:118px }
+ .seasonArt { text-align:center }
+ .seasonArt progress { margin-top:.7rem }
+ .seasonArt p { margin-bottom:0 }
+ .seasonPair button { width:100% }
+}
+@media(max-width:410px) {
+ .podium { grid-template-columns:1fr; gap:0 }
+ .podium summary { display:flex; text-align:left; justify-content:flex-start; gap:.9rem; font-size:.94rem }
+ .podium .pin { width:3.3rem; margin:0; flex:none }
+ .podium details { margin-top:.4rem }
+}

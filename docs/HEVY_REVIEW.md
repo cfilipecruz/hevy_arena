@@ -8,7 +8,7 @@ Hevy Arena is an independent companion for people who already log workouts in He
 
 We request permission to read workouts, their changes and individual workouts after signed creation notifications. We use OAuth, never write workouts and do not provide a replacement tracker. Our registered app also lists read-exercise and read-profile. We do not call those extra endpoints. Please confirm how we can narrow the existing registration to read-workout without replacing the app and how reviewers and Labs judges can use their own accounts.
 
-Cloudflare hosts the application and processes requests. D1 stores session, account and workout digests, timestamps, a proposed nullable eligibility flag, cursors and encrypted OAuth credentials. A webhook ID is encrypted for retrieval. Temporary change rows are removed when a pass commits. We do not persist workout titles, notes, profile photos or raw responses. Disconnecting in Arena deletes the connection and dependent active rows. Hevy authorization can also be revoked in Apps and AI plugins. Remote revocation is detected on rejected API access or renewal. In the pilot sessions expire after 24 hours and the next successful scheduled cleanup removes expired data.
+Cloudflare hosts the application and processes requests. D1 stores session, account and workout digests, timestamps, a nullable eligibility flag, cursors and encrypted OAuth credentials. A webhook ID is encrypted for retrieval. Temporary change rows are removed when a pass commits. We do not persist workout titles, notes, profile photos or raw responses. Disconnecting in Arena deletes the connection and dependent active rows. Hevy authorization can also be revoked in Apps and AI plugins. Remote revocation is detected on rejected API access or renewal. In the pilot sessions expire after 24 hours and the next successful scheduled cleanup removes expired data.
 
 ## Reviewer walkthrough once access is approved
 
@@ -62,3 +62,10 @@ For automatic suggestions we request a separate read-only mutual-match scope, an
 ## Optional partnership discussion
 
 Would Hevy be interested in sponsoring future cosmetic editions or optional partner benefits? We would first agree on eligibility, fulfillment, terms and privacy review. No participant data would go to commercial partners without separate permission. Nothing is promised or redeemable in the application.
+
+## Review sequence for this candidate
+
+1. Confirm the private pilot, eligibility flags, time-zone summaries, home recommendations and corrected-history handling. Request explicit permission for recipient-only, connection-limited achievement credentials and deletion on disconnect. An Arena code confirms issuance under the identified rule.
+2. Seek approval for optional, minimized training duration and exercise-family summaries. Define correction and deletion semantics before any new collection. Request explicit permission separately for personal record comparisons.
+3. Prioritize opt-in verified identity discovery and mutual-match handles, followed by consent for accepting challenges and sharing only a qualifying-week count with a specific team. Require withdrawal, blocking and invitations to be enforced across both accounts.
+4. Request separate permission for friends-only season standings, cooperative totals and wider divisions. Specify the audience, point cap, season reset, visibility expiry and appeals. Keep leaderboards fictional until written permission, consent, trustworthy server scoring and a tested erasure mechanism are in place. Public certificates would require an additional recipient grant and explicit approval.

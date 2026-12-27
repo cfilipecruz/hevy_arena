@@ -8,7 +8,9 @@ const dateIndex = (day: string) => {
 const week = (index: number) => Math.floor((index + 3) / 7)
 export const scores = [100, 25, 10]
 export const threshold = (level: number) => 25 * (level - 1) * (level + 2)
-export const rankFor = (level:number) => level>=13?'icon':level>=8?'veteran':level>=4?'regular':'rookie'
+export const ranks=[['rookie',1],['spotter',2],['regular',4],['paceSetter',6],['veteran',8],['rackKeeper',10],['icon',13],
+  ['platePilot',16],['ironPoet',20],['pressChief',24],['steelSage',29],['foundry',35]] as const
+export const rankFor=(level:number)=>ranks.findLast(([,minimum])=>level>=minimum)?.[0]??'rookie'
 const milestones = [
   ['debut', 'days', 1], ['double', 'days', 2], ['ten', 'days', 10],
   ['month', 'weeks', 4], ['season', 'weeks', 12], ['encore', 'returns', 1],

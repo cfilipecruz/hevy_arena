@@ -1,6 +1,6 @@
 # Arena navigation
 
-Home, Medals, Quests, Friends and Profile are available after onboarding. At 760 CSS pixels or narrower, a five-column bottom bar reserves safe space for the device inset. A sticky top row takes over on larger displays. Browser back and forward restore destinations in the current document. Only the destination is added to browser history. The compact language control remains in the header.
+Home, Medals, Quests, Friends and Profile are available after onboarding. At 760 CSS pixels or narrower, a five-column bottom bar reserves safe space for the device inset. A sticky top row takes over on larger displays. Browser back and forward restore destinations in the current document. Only the destination is added to browser history. The compact language control and primary [Seasons](CIRCUIT.md) destination share the header.
 
 ## Quests
 
@@ -20,9 +20,9 @@ For a hands-on demo, open Quests → Replay sample week → Past self → Take t
 
 ## Profile and preferences
 
-Overview shows the chosen title, personality, level and rank. Six bars count distinct local training days by calendar month, including months with no logged days. All active months shows the full list. The milestone timeline pairs the first eligible training day with the latest level change. Expand Personality history for changes sustained for two days. The three showcase slots use recent medals until personalized. Edit showcase and Settings → Customize profile edit the same selection. Ranks and medal backs also offer title selection.
+Overview shows the chosen title, personality, level and rank. History groups the calendar and personality evidence. Six bars count distinct local training days by calendar month, including months with no logged days. All active months shows the full list. The milestone timeline pairs the first eligible training day with the latest level change. Expand Personality history for changes sustained for two days. The three showcase slots use recent medals until personalized. Edit showcase and Settings → Customize profile edit the same selection. Ranks and medal backs also offer title selection.
 
-Language, warm accents, motion reduction and explicit tip preferences use this browser's storage when available. System motion reduction takes precedence. Selecting a guided or direct entry still works independently of a saved tip preference. Titles and featured medal IDs persist per fictional sample only. Private selections stay in memory. There is no cross-device preference sync. Calendar rules stay fixed to the device time zone and Monday weeks. Changing a scoring boundary could alter historical XP.
+Language, text size, contrast, comfort, training goals, challenge preferences, warm accents, motion reduction and explicit tip preferences use this browser's storage when available. System motion reduction takes precedence. Selecting a guided or direct entry still works independently of a saved tip preference. Titles and featured medal IDs persist per fictional sample only. Private selections stay in memory. There is no cross-device preference sync. Live Settings can override the default device time zone. The vault locks its first zone. Weeks start on Monday. Changing a scoring boundary could alter historical XP.
 
 In Settings, the manual code shortcut opens invitation and blocking preferences for an existing identity. On the local test server, the shared inbox shortcut opens its separate controls. Each requires a local identity. The session check time is the last successful status read in this browser. The service does not provide a separate last successful workout sync timestamp.
 

@@ -1,3 +1,5 @@
+import {createPortal} from 'react-dom'
+import {Circuit} from './Circuit'
 import {IntentFields,useIntent} from './Intent'
 import type {Practice} from './team'
 import {InboxScope} from './Inbox'
@@ -22,9 +24,9 @@ import './navigation.css'
 import './quests.css'
 type Result = ReturnType<typeof portrait>
 const destinations=['home','collection','missions','friends','profile'] as const
-type Destination=typeof destinations[number]
+type Destination=typeof destinations[number]|'seasons'
 type Page = 'intro'|'reveal'|Destination
-const paths:Record<Destination,string>={
+const paths:Record<Exclude<Destination,'seasons'>,string>={
   home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',
   collection:'M5 3H10L14 10H9ZM14 6 16 3H21L16 10M18 15a6 6 0 1 1-12 0 6 6 0 1 1 12 0M12 13V17M10 15H14',
   missions:'M5 22V3M5 4Q9 1 13 4T21 4V14Q17 17 13 14T5 14',
@@ -33,12 +35,15 @@ const paths:Record<Destination,string>={
 }
 function Navigation({page,visit}:{page:Destination,visit:(page:Destination)=>void}){
   const {t}=useTranslation()
-  return <nav className="dock" aria-label={t('navName')}>{destinations.map(key=>
+  const slot=document.getElementById('seasonSlot')
+  return <>{slot&&createPortal(<button className="seasonNav" aria-current={page==='seasons'?'page':undefined} onClick={()=>visit('seasons')}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 3H18V9A6 6 0 0 1 6 9ZM6 5H2Q2 12 7 11M18 5H22Q22 12 17 11M12 15V21M6 21H18"/></svg>{t('seasons')}</button>,slot)}
+  <nav className="dock" aria-label={t('navName')}>{destinations.map(key=>
     <button type="button" key={key} aria-current={page===key?'page':undefined} onClick={()=>visit(key)}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
         <path d={paths[key]}/>
       </svg>{t(key)}
-    </button>)}</nav>
+    </button>)}</nav></>
 }
 
 type Access={historyThrough?:number,vault?:boolean,connection?:{checked:number,total:number,zone:string,change:(value:string)=>void}}
@@ -105,7 +110,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     // Only the destination is stored. History never contains an identity or training evidence.
     function restore(event:PopStateEvent){
       const key=event.state?.arenaPage
-      if(!destinations.includes(key))return
+      if(key!=='seasons'&&!destinations.includes(key))return
       guide('off');openPrivacy(undefined);setPage(key)
       requestAnimationFrame(()=>{(focus.current??friendsFocus.current)?.focus({preventScroll:true});window.scrollTo(0,0)})
     }
@@ -207,7 +212,9 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       {step==='points'&&<button onClick={()=>{guide('mission');go('missions')}}>{t('firstMission')} →</button>}
       <button className="link" onClick={()=>guide('off')}>{t('dismiss')}</button>
     </aside>}
-    {page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
+    {page==='seasons'?<section><h1 {...heading}>{t('seasons')}</h1>
+      <Circuit book={book} events={()=>{go('missions');setQuestPage('events')}}/>
+    </section>:page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
       <Profile intent={intent} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection vault={vault} historyThrough={historyThrough} key={step==='pin'?'first':'browse'} first={step==='pin'} book={book} pin={pin} wear={wear}/>

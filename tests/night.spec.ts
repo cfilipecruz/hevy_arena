@@ -173,7 +173,7 @@ test('historical credits, event stickers, seasonal stamps and private certificat
   await click(en.grit)
   await click(en.profile)
   await click(en.seasons)
-  await expect(page.getByText(en.tourTitle)).toBeVisible()
+  await expect(page.getByRole('heading',{name:en.tourTitle,exact:true})).toBeVisible()
   await click(en.missions)
   await click(en.history)
   await page.locator('.questArchive button').first().click()
