@@ -811,5 +811,14 @@
   "boomerangQuip": "O horário guardou-te o lugar.",
   "turntable": "Lado B",
   "turntableInfo": "Superar as semanas ativas da época anterior, após 4 ou mais.",
-  "turntableQuip": "Edição só tua."
+  "turntableQuip": "Edição só tua.",
+  "certCode": "Código de verificação privado",
+  "verifyPage": "Verificar certificados",
+  "issuePrivate": "Emitir o meu certificado privado",
+  "showCode": "Mostrar código",
+  "issuedAt": "Emitido",
+  "verifyPath": "Perfil → Verificar certificados → Verificar código",
+  "codePolicy": "Só tu podes verificar a emissão durante esta ligação. A Arena não certifica o desempenho físico.",
+  "codeRefresh": "Atualiza a análise no Perfil. Confirma o fuso horário original.",
+  "codeLimit": "Tenta de novo dentro de um minuto."
 }

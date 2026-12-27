@@ -199,7 +199,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     {page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
       <Profile vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
-      <Collection historyThrough={historyThrough} key={step==='pin'?'first':'browse'} first={step==='pin'} book={book} pin={pin} wear={wear}/>
+      <Collection vault={vault} historyThrough={historyThrough} key={step==='pin'?'first':'browse'} first={step==='pin'} book={book} pin={pin} wear={wear}/>
     </section> : page==='missions' ? <section className="quests">
       <div className="boardTop">
         <h1 {...heading}>{t('missions')}</h1>

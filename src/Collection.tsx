@@ -1,3 +1,4 @@
+import {Receipt} from './Vault'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {Medal} from './Medal'
@@ -6,7 +7,7 @@ import './album.css'
 
 export const metals=['bronze','silver','gold','legendary']
 const hidden=(a:Award)=>a.date===undefined&&a.group==='secret'
-type Display={historyThrough?:number,book:Journal,pin:string,wear:(id:string)=>void,first:boolean}
+type Display={vault?:boolean,historyThrough?:number,book:Journal,pin:string,wear:(id:string)=>void,first:boolean}
 
 export function album(book:Journal){
   const cards=new Map<string,Award[]>()
@@ -161,7 +162,7 @@ export function Collection(props:Display){
           {item.witness!==undefined&&<p>{t('startHour')} · {String(item.witness).padStart(2,'0')}:00–{String(item.witness).padStart(2,'0')}:59</p>}
           {book.first!==undefined&&<p>{t('sinceStart')} · {formatted(book.first,i18n.language)}</p>}
         </details>
-        <p>{t('certNote')}</p>
+        {props.vault?<Receipt key={item.id} id={item.id} earned={item.date!}/>:<p>{t('certNote')}</p>}
       </div>}
       <button onClick={()=>dialog.current?.close()}>{t('close')}</button>
     </dialog>

@@ -9,7 +9,7 @@ const origin='http://localhost:3000'
 const cookie='1'.repeat(64),other='2'.repeat(64)
 async function setup(){
   const db=new DatabaseSync(':memory:')
-  for(const name of readdirSync('migrations').filter(k=>/^000[1-6]_/.test(k)).sort()){
+  for(const name of readdirSync('migrations').filter(k=>/^000[1-8]_/.test(k)).sort()){
     db.exec(readFileSync('migrations/'+name,'utf8'))
   }
   for(const identity of [cookie,other]){
@@ -61,13 +61,19 @@ test('receipt is opt-in, private, idempotent and invalidated by corrected eligib
   const {code}=await issue.json()
   expect(code).toMatch(/^[a-f0-9]{64}$/)
   expect(JSON.stringify(db.prepare('SELECT * FROM credentials').get())).not.toContain(code)
-  expect((await post(requested)).status).toBe(409)
+  expect(await (await post(requested)).json()).toMatchObject({code,status:'valid'})
+  expect(await (await post({action:'open',id:'debut'})).json()).toMatchObject({code})
+  expect((await post({...requested,earned:1})).status).toBe(409)
+  expect(db.prepare('SELECT count(*) AS n FROM credentials').get()?.n).toBe(1)
+  expect(await (await post({action:'open',id:'debut'},other)).json()).toMatchObject({status:'unissued'})
+  expect((await post({...requested,zone:'Asia/Tokyo'})).status).toBe(409)
   const verify={action:'verify',code}
   expect(await (await post(verify,other)).json()).toEqual({status:'unknown'})
   expect(await (await post(verify)).json()).toMatchObject({status:'valid',award:{id:'debut',version:1,days:1}})
   await post({action:'revoke',id:'debut'})
   expect(await (await post(verify)).json()).toEqual({status:'revoked'})
   const replacement=await (await post(requested)).json()
+  expect(replacement.code).not.toBe(code)
   db.exec('UPDATE activity SET eligible=0')
   expect(await (await post({action:'verify',code:replacement.code})).json()).toEqual({status:'corrected'})
   db.exec('DELETE FROM connections')

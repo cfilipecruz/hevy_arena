@@ -111,7 +111,7 @@ export function Profile(props:ProfileProps){
   return <>
     <div className="pills pageTabs" role="group" aria-label={t('profile')}>{['yourStory','rankPath','seasons','settings'].map(tab=>
       <button key={tab} onClick={()=>{set(tab);if(tab==="rankPath")note(tab)}} aria-pressed={tab===mode}>{t(tab)}</button>)}</div>
-    {mode==='seasons'?<Seasons book={book}/>:mode==='settings'?<Settings {...props}/>:<>
+    {live&&vault&&mode==='credentials'?<Vault key={i18n.language}/>:mode==='seasons'?<Seasons book={book}/>:mode==='settings'?<Settings {...props}/>:<>
       <div className="showcase">
         <Medal motif={selected?.motif??personalities[data.personality]??'bag'} tier={selected?.tier??(data.level>=8?2:data.level>=4?1:0)}/>
         <div><small>{t('privateLabel')} · {t('current',{level:data.level})}</small>
@@ -145,6 +145,6 @@ export function Profile(props:ProfileProps){
         </div>
       </>}
     </>}
-    {live&&vault&&<Vault key={i18n.language}/>}
+    {live&&vault&&mode==='yourStory'&&<button onClick={()=>{set('credentials');window.scrollTo(0,0)}}>{t('verifyPage')}</button>}
   </>
 }

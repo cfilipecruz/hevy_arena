@@ -85,7 +85,7 @@ test('live history separates import from new awards and only offers enabled priv
   vault=true
   await page.reload()
   await page.locator('nav button').last().click()
-  await page.locator('.vault summary').click()
+  await page.getByRole('button',{name:en.verifyPage}).click()
   await expect(page.getByText('Verify code')).toBeVisible()
   await expect(page.locator('.samples')).toHaveCount(0)
 })
@@ -118,4 +118,37 @@ test('uninterrupted rotation passes its edge on the same element and respects bo
   await page.evaluate(()=>document.documentElement.classList.add('noMotion'))
   await page.emulateMedia({reducedMotion:'no-preference'})
   await expect(card.locator('.rotor')).toHaveCSS('transition-duration','0s')
+})
+test('certificate opens only an owner-issued code and links to private verification',async({page})=>{
+  const portrait=Array.from({length:5},(_,i)=>Date.UTC(2025,0,i+1,15))
+  await page.route('**/api/auth/hevy/session',r=>r.fulfill({json:{
+    connected:true,total:5,portrait,vault:true,expires:Math.floor(Date.now()/1000)+3600,page:0,reconcile_due:0
+  }}))
+  const code='c'.repeat(64),actions:string[]=[]
+  await page.route('**/api/auth/hevy/vault',r=>{
+    const body=r.request().postDataJSON()
+    actions.push(body.action)
+    if(body.action==='verify')expect(body.code).toBe(code)
+    else expect(body.id).toBe('debut')
+    return r.fulfill({json:actions.length===1?{status:'unissued'}:{status:'valid',code,issued:1750000000,zone:'UTC',
+      award:{id:'debut',motif:'star',tier:0,version:1,days:1,date:20089,value:1,goal:1,historical:true}}})
+  })
+  await page.goto('/#connected')
+  await page.getByText(en.skip).click()
+  await page.locator('.dock button').nth(1).click()
+  await page.getByRole('button',{name:en.star,exact:true}).click()
+  for(let i=0;i<2;i++){
+    await page.locator('.flipped .receipt').click()
+    if(!i)await page.getByText(en.issuePrivate).click()
+    await expect(page.locator('.receiptCode code')).toHaveText(code)
+    await page.getByText(en.close,{exact:true}).click()
+  }
+  await page.locator('.dock button').last().click()
+  await page.getByText(en.verifyPage).click()
+  await page.getByText('Verify code',{exact:true}).click()
+  await page.locator('.vault textarea').fill(code)
+  await page.getByText('Check validity').click()
+  await expect(page.getByText('Valid · issued to you')).toBeVisible()
+  expect(actions).toEqual(['open','issue','open','verify'])
+  expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage,location.href]))).not.toContain(code)
 })

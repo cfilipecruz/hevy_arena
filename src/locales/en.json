@@ -811,5 +811,14 @@
   "boomerangQuip": "Your slot kept your seat.",
   "turntable": "Side B",
   "turntableInfo": "Beat last season’s active weeks after at least 4.",
-  "turntableQuip": "New personal pressing."
+  "turntableQuip": "New personal pressing.",
+  "certCode": "Your private verification code",
+  "verifyPage": "Verify certificates",
+  "issuePrivate": "Issue my private certificate",
+  "showCode": "Show code",
+  "issuedAt": "Issued",
+  "verifyPath": "Profile → Verify certificates → Verify code",
+  "codePolicy": "Only you can verify issuance during this connection. Arena cannot certify physical performance.",
+  "codeRefresh": "Refresh your award audit in Profile. Check the original time zone.",
+  "codeLimit": "Try again in one minute."
 }
