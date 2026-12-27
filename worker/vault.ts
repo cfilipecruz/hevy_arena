@@ -4,16 +4,11 @@ import {hash,lifetime,random,type Bindings} from './connection'
 import {score} from '../src/lab/progression'
 import {journal,type Award} from '../src/journal'
 import {discoveries} from './discoveries'
+import {historyReady as ready} from './history'
 
 type Stage=Award&{version?:number,family?:string,atUnlock?:number}
 type RecordRow={award:string,tier:number,version:number,earned:number,issued:number,evidence:string,status:string}
 const zonePattern=/^[A-Za-z0-9_+./-]{1,64}$/
-const ready=`expires>unixepoch() AND page=0 AND credentials<>'' AND busy_until<=unixepoch()
-  AND events_due>unixepoch() AND events_started=0 AND events_since>0
-  AND NOT EXISTS (SELECT 1 FROM workout_events WHERE session=c.session)
-  AND NOT EXISTS (SELECT 1 FROM activity_changes WHERE session=c.session)
-  AND NOT EXISTS (SELECT 1 FROM activity WHERE session=c.session AND eligible IS NULL)
-  AND (SELECT count(*) FROM activity WHERE session=c.session AND eligible=1)<=4096`
 const facts=`(SELECT json_group_array(started) FROM
   (SELECT started FROM activity WHERE session=c.session AND eligible=1 ORDER BY started))`
 

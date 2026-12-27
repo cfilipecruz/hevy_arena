@@ -32,8 +32,39 @@ async function setup(){
       'Content-Length':String(body.length),'Content-Type':'application/json',Origin:from,Cookie:'local-session='+identity
     },body},env)
   }
-  return {db,post}
+  async function portrait(){
+    const response=await app.request(origin+'/api/auth/hevy/session',{headers:{
+      Cookie:'local-session='+cookie,'X-Arena-Portrait':'1'
+    }},env)
+    return response.json()
+  }
+  return {db,post,portrait}
 }
+test('a later event page holds private awards even with an empty staging table',async()=>{
+  const {db,post,portrait}=await setup()
+  db.exec('UPDATE connections SET events_page=2')
+  expect((await portrait()).portrait).toBeNull()
+  expect((await post()).status).toBe(409)
+  db.exec('UPDATE connections SET events_page=1')
+  expect((await post()).status).toBe(200)
+})
+test('portrait and vault withhold oversized histories until an eligibility correction',async()=>{
+  const {db,post,portrait}=await setup()
+  const owner=await hash(cookie)
+  db.prepare(`WITH RECURSIVE rows(i) AS (
+    VALUES(1) UNION ALL SELECT i+1 FROM rows WHERE i<4095
+  ) INSERT INTO activity SELECT ?, 'sample-'||i, ?+i, 1 FROM rows`).run(owner,Date.UTC(2020,0,1))
+  const add=db.prepare('INSERT INTO activity VALUES (?,?,?,?)')
+  add.run(owner,'warmup',Date.UTC(2020,0,2),0)
+  expect((await portrait()).portrait).toHaveLength(4096)
+  expect((await post()).status).toBe(200)
+  add.run(owner,'extra',Date.UTC(2020,0,3),1)
+  expect(await portrait()).toMatchObject({total:4098,portrait:null})
+  expect((await post()).status).toBe(409)
+  db.prepare("UPDATE activity SET eligible=0 WHERE session=? AND workout='extra'").run(owner)
+  expect((await portrait()).portrait).toHaveLength(4096)
+  expect((await post()).status).toBe(200)
+})
 test('owner audit requires session, same origin, settled change feed and known eligibility',async()=>{
   const {db,post}=await setup()
   expect((await post({},'',origin)).status).toBe(401)
