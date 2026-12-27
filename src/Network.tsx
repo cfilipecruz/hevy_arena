@@ -131,7 +131,7 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
         {view==='privacy'?<>
           <h2>{t('updatesLabel')}</h2>
           {session&&<label><input type="checkbox" checked={session.visible} onChange={()=>session.show(!session.visible)}/>{t('boardInbox')}</label>}
-          <label><input type="checkbox" checked={updates} onChange={()=>{notify(!updates);try{sessionStorage.setItem('arena.inbox.poll',updates?'off':'on')}catch{ /* current visit only */ }}}/>{t('boardUpdates')}</label>
+          <label><input type="checkbox" checked={updates} onChange={()=>{notify(!updates);try{localStorage.setItem('arena.inbox.poll',updates?'off':'on')}catch{ /* current visit only */ }}}/>{t('boardUpdates')}</label>
           <h2>{t('privacyLabel')}</h2><p>{l('handle')}</p>
           <label><input type="checkbox" checked={!!state.me.discover} onChange={()=>act('profile',{discover:!state.me.discover,badge:state.me.badge})}/>{l('findable')}</label>
           <label>{l('appearance')}<select value={state.me.badge} onChange={e=>act('profile',{discover:!!state.me.discover,badge:+e.target.value})}>

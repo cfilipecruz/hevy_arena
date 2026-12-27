@@ -108,9 +108,13 @@ test('social settings are reached explicitly and never load before the inbox is 
   await page.getByRole('button',{name:'Create local account'}).click()
   await expect(page.getByLabel('Allow exact username search')).not.toBeChecked()
   await page.getByLabel(en.boardUpdates).uncheck()
+  await page.getByLabel(en.boardInbox).uncheck()
+  await page.reload()
+  await expect(page.locator('.inboxJump')).toHaveCount(0)
   await settings()
   await page.getByRole('button',{name:en.inboxPrefs}).click()
   await expect(page.getByLabel(en.boardUpdates)).not.toBeChecked()
+  await expect(page.getByLabel(en.boardInbox)).not.toBeChecked()
   await page.evaluate(()=>fetch('/api/social',{method:'POST',headers:{'X-Arena-Social':'1','Content-Type':'application/json'},body:JSON.stringify({action:'erase'})}))
 })
 test('optional intent survives refresh, changes the objective and opens the requested quest type',async({page})=>{

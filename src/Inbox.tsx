@@ -12,12 +12,18 @@ export async function call<T>(action:string,fields:object={},signal?:AbortSignal
   return response.json()
 }
 export function autoUpdates(){
-  try{return sessionStorage.getItem('arena.inbox.poll')!=='off'}catch{return true}
+  try{return (localStorage.getItem('arena.inbox.poll')??sessionStorage.getItem('arena.inbox.poll'))!=='off'}catch{return false}
 }
 
 function useSession(){
   const [owner,authorize]=useState<string>()
-  const [visible,show]=useState(true)
+  const [visible,setVisible]=useState(()=>{
+    try{return localStorage.getItem('arena.inbox.visible')!=='off'}catch{return false}
+  })
+  function show(value:boolean){
+    setVisible(value)
+    try{localStorage.setItem('arena.inbox.visible',value?'on':'off')}catch{ /* tab only */ }
+  }
   return {owner,authorize,visible,show}
 }
 const Context=createContext<ReturnType<typeof useSession>|null>(null)

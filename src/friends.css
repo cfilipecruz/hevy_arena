@@ -105,3 +105,14 @@ main > section.circle:not(.hero),.socialScreen .circle { max-width:860px; paddin
  .network fieldset>.pills:first-child button { padding:6px 3px; font-size:.8rem }
  .network label:has(input) { flex-wrap:nowrap }
 }
+.manualPlan,.manualPins { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:var(--s3); margin-top:var(--s3) }
+.manualPlan label { display:grid; gap:var(--s2); grid-template-columns:minmax(0,1fr); align-content:center }
+.manualPlan select { width:100%; min-width:0 }
+.manualPrize { display:flex; gap:var(--s3); align-items:center; overflow-wrap:anywhere; padding:var(--s3); border-radius:var(--control); background:var(--surface) }
+.manualPrize .pin { flex:none; width:24%; max-width:76px; margin:0 }
+.manualPrize :is(h3,p,b) { display:block; margin:.2rem 0 }
+.manualPrize p { font-size:.9rem }
+.manualPrize small { color:var(--lavender) }
+.chain .manualPrize { padding:0; margin-bottom:var(--s3); background:none }
+.circle .chain progress { width:100% }
+.circle .chain p { overflow-wrap:anywhere }
