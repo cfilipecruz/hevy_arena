@@ -8,6 +8,9 @@ export function formatted(day:number, lang:string) {
   return stamp(day).toLocaleDateString(lang,{dateStyle:'medium',timeZone:'UTC'})
 }
 export const families = [["odometer","career",[25,75,250,750]],
+  ["siesta","clock",[5,30,100,300]],
+  ["bookends","rhythm",[2,8,24,48]],
+  ["pitStop","quarters",[1,4,8,16]],
   ["rings","career",[1,2,4,7]],
   ["helm","rhythm",[2,6,16,36]],
   ["stampBook","questsSet",[5,40,150,500]],
@@ -18,6 +21,13 @@ export const families = [["odometer","career",[25,75,250,750]],
   ["relay","quarters",[2,4,8,16]],
   ["mixTape","clock",[2,5,12,28]]] as const
 const catalog = [
+  ['matinee','matinee','clock',4,1],
+  ['piano','piano','rhythm',8,2],
+  ['lifeboat','lifeboat','returning',1,1],
+  ['valentine','valentine','calendarSet',1,0],
+  ['pumpkin','pumpkin','calendarSet',1,0],
+  ['boomerang','boomerang','variety',1,1],
+  ['turntable','turntable','quarters',1,2],
   ['festival','festival','eventSet',1,1],
   ['constellation','constellation','eventSet',1,2],
   ['metronome','metronome','eventSet',1,1],
@@ -103,7 +113,7 @@ export function eventFor(book:{history:Map<number,Week>},start:number) {
 }
 export function journal(data:Snapshot) {
   const prizes = new Map<BadgeId,Award>()
-  for(const [id,motif,group,goal,tier] of catalog) prizes.set(id,{id,motif,group,goal,tier,value:0,version:1})
+  for(const [id,motif,group,goal,tier] of catalog) prizes.set(id,{id,motif,group,goal,tier,value:0,version:group==='eventSet'?2:1})
   for(const [family,group,goals] of families)for(const [tier,goal] of goals.entries()){
     const id:BadgeId=`${family}-${tier}`
     prizes.set(id,{id,family,motif:family,tier,group,value:0,goal,version:1})
@@ -125,9 +135,12 @@ export function journal(data:Snapshot) {
   const nights=new Set<number>(), repeats=new Map<number,number>(), camp=new Set<number>()
   const counts=new Map<Family,number>()
   let lastMonth=-1, lastQuarter=-1, lastYear=-1, campStart=-Infinity, echoWeek=-Infinity
-  const designs=new Set<string>(), seasonTypes=new Map<number,Set<string>>(), seasons=new Map<number,Set<number>>()
-  const matches=new Map<number,number>(), wild=new Set<number>(), opening=new Set<string>(), stickerDays=new Set<number>()
-  const dawn=new Set<string>(), evening=new Set<string>()
+  const seasonWeeks=new Set<number>(), seasonTotals=new Map<number,number>()
+  const startsByDay=new Map<number,number>()
+  const matches=new Map<number,number>(), wild=new Set<number>(), opening=new Set<number>(), eventDays=new Set<number>()
+  let monthOpened=false,priorSeason=-1,seasonCount=0,previousSeasonCount=0
+  let earlyWin=false,lateWin=false
+  let eventsWon=0
   let changedWeek=-Infinity
   let early=false,late=false,returnWeek:number|undefined
   let previous:number|undefined, comeback:number|undefined, total=0
@@ -179,6 +192,7 @@ export function journal(data:Snapshot) {
       for(let k=0;k<4;k++)mark(`${family}-${k}`,value)
     }
     if(month!==lastMonth){
+      monthOpened=false
       monthWeeks.clear();monthDays.clear();monthHours.clear();monthSlots.clear()
       lastMonth=month
     }
@@ -189,6 +203,29 @@ export function journal(data:Snapshot) {
       set.add(n)
       return Number(old<goal && set.size===goal)
     }
+    if(date.getUTCDate()<=7)monthOpened=true
+    const closes=monthOpened&&stamp(day+7).getUTCMonth()!==date.getUTCMonth()
+    if(closes)monthOpened=false
+    advance('bookends',Number(closes))
+    advance('siesta',Number(hour>=14&&hour<18))
+    const seasonMonday=stamp(start)
+    const season=seasonMonday.getUTCFullYear()*4+Math.floor(seasonMonday.getUTCMonth()/3)
+    if(season!==priorSeason){
+      previousSeasonCount=season===priorSeason+1?seasonCount:0
+      priorSeason=season;seasonCount=0;seasonWeeks.clear()
+    }
+    if(w.days.length===1)seasonCount++
+    const eighth=w.days.length===1&&seasonCount===8
+    advance('pitStop',Number(eighth))
+    if(previousSeasonCount>=4&&seasonCount>previousSeasonCount)mark('turntable',1)
+    if(hour>=14&&hour<18&&weekday>=5)mark('matinee')
+    if(w.days.length===1&&history.get(start-7)?.days[0]===day-7)mark('piano')
+    if(date.getUTCMonth()===1&&date.getUTCDate()===14)mark('valentine',1)
+    if(date.getUTCMonth()===9&&date.getUTCDate()===31)mark('pumpkin',1)
+    const priorHour=startsByDay.get(day-14)
+    if(priorHour===hour&&startsByDay.has(day-7)&&Math.abs(startsByDay.get(day-7)!-hour)>=4)mark('boomerang',1)
+    startsByDay.set(day,hour)
+    if(day-campStart<14&&w.days.length===1&&history.has(start-7)&&campStart===history.get(start-7)?.days[0]&&day===campStart+7)mark('lifeboat',1)
     advance('odometer',1)
     advance('stampBook',Number(w.days.length<=3))
     advance('helm',crosses(monthWeeks,start,3))
@@ -236,16 +273,12 @@ export function journal(data:Snapshot) {
     if(event.hits!==undefined&&changedWeek===start)mark('origami',1)
     if(event.hits===day){
       const mondayDate=stamp(start),seasonYear=mondayDate.getUTCFullYear()
-      const season=seasonYear*4+Math.floor(mondayDate.getUTCMonth()/3)
-      const types=seasonTypes.get(season)??new Set<string>()
-      const won=seasons.get(seasonYear)??new Set<number>()
       const key=event.key
-      designs.add(key);types.add(key);seasonTypes.set(season,types)
-      if(types.size>=3)won.add(season)
-      seasons.set(seasonYear,won)
-      if(designs.size===4)mark('festival',1)
-      if(types.size===4)mark('constellation',1)
-      if(won.size===4)mark('film',1)
+      seasonWeeks.add(start)
+      seasonTotals.set(season,seasonWeeks.size)
+      if(++eventsWon===10)mark('festival',1)
+      if(seasonWeeks.size>=10)mark('constellation',1)
+      if([0,1,2,3].every(q=>(seasonTotals.get(seasonYear*4+q)??0)>=5))mark('film',1)
       if(key==='mirrorWeek'){
         matches.set(weekday,(matches.get(weekday)??0)+1)
         if(matches.get(weekday)===4)mark('metronome',1)
@@ -254,12 +287,12 @@ export function journal(data:Snapshot) {
       if(key==='pause'&&w.days.length===2&&day-w.days[0]!>=4)mark('hammock',1)
       if(key==='ticket'&&!event.prior.length&&i>0)mark('megaphone',1)
       if(mondayDate.getUTCMonth()!==date.getUTCMonth())mark('postcard',1)
-      if(hour<9)dawn.add(key)
-      if(hour>=18)evening.add(key)
-      if(dawn.has(key)&&evening.has(key))mark('yinyang',1)
-      if(w.days.length===1)opening.add(key)
-      if(opening.size>=3)mark('chess',1)
-      if(crosses(stickerDays,weekday,7))mark('carousel',1)
+      earlyWin ||= hour<9
+      lateWin ||= hour>=18
+      if(earlyWin&&lateWin)mark('yinyang',1)
+      if(w.days.length===1)opening.add(weekday)
+      if(opening.size>=4)mark('chess',1)
+      if(crosses(eventDays,weekday,7))mark('carousel',1)
       if(first!==undefined){
         const birthday=stamp(first)
         for(const y of [seasonYear,stamp(start+6).getUTCFullYear()]){

@@ -4,3 +4,8 @@
 .vault article { padding:16px; background:#28253a; border-radius:16px; margin-top:14px }
 .vault button,.vault textarea { overflow-wrap:anywhere; min-height:44px }
 .vault textarea { background:#151621; color:#fff; font-family:monospace; padding:12px; font-size:1rem }
+.receiptCode code { display:block; font-size:1rem; overflow-wrap:anywhere; user-select:all; background:#ebe5d4; color:#15202e; padding:.75rem; border-radius:.6rem }
+.receiptCode,.vault { margin-block:1rem }
+.receiptCode p { font-size:.9rem }
+.vault fieldset { display:grid; gap:1rem }
+.vault fieldset button { margin:3px }

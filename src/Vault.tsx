@@ -1,4 +1,5 @@
-import {useState} from 'react'
+import {trainingZone} from './portrait'
+import {useEffect,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {formatted} from './journal'
 import './vault.css'
@@ -7,6 +8,32 @@ type Entry={id:string,tier:number,version:number,days:number,date:number,value:n
   issued?:number,motif?:string,family?:string,title?:string,rule?:string}
 type Audit={zone:string,awards:Entry[],expires:number,connectedAt:number}
 const endpoint='/api/auth/hevy/vault'
+
+export function Receipt({id,earned}:{id:string,earned:number}){
+  const {t,i18n}=useTranslation()
+  const [record,set]=useState<{status:string,issued?:number,code?:string,zone?:string}>()
+  const [request,issue]=useState(0)
+  useEffect(()=>{
+    const controller=new AbortController()
+    set(undefined)
+    async function read(){
+      const result=await fetch(endpoint,{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:request?'issue':'open',consent:!!request,zone:trainingZone(),id,earned})})
+      const data=await result.json().catch(()=>({}))
+      if(!controller.signal.aborted)set(result.ok?data:{status:result.status===429?'limit':'unavailable',zone:data?.zone})
+    }
+    void read().catch(()=>{if(!controller.signal.aborted)set({status:'unavailable'})})
+    return ()=>controller.abort()
+  },[request,id,earned])
+  return <section className="receiptCode" aria-live="polite">
+    {!record?t('waiting'):record.code&&record.issued?<><b>{t('certCode')}</b>
+      <code tabIndex={0}>{record.code}</code>
+      <p>{t('issuedAt')} · {new Date(record.issued*1000).toLocaleString(i18n.language,{timeZone:record.zone})} · {record.zone}</p>
+      <p>{t('verifyPath')}</p></>:record.status==='unissued'?<button onClick={()=>issue(n=>n+1)}>{t('issuePrivate')}</button>:
+      <p>{t(record.status==='limit'?'codeLimit':'codeRefresh')} {record.zone}</p>}
+    <p>{t('codePolicy')}</p>
+  </section>
+}
 
 export function Vault(){
   const {t,i18n}=useTranslation()
@@ -21,8 +48,9 @@ export function Vault(){
   const [receipt,display]=useState<Entry>()
   const [checking,check]=useState(false)
   const [shown,show]=useState(false)
-  const localZone=Intl.DateTimeFormat().resolvedOptions().timeZone
-  const date=(seconds:number)=>new Date(seconds*1000).toLocaleString(lang,{dateStyle:'medium',timeStyle:'short',timeZone:book?.zone})
+  const [verifiedZone,rememberZone]=useState<string>()
+  const localZone=trainingZone()
+  const date=(seconds:number)=>new Date(seconds*1000).toLocaleString(lang,{dateStyle:'medium',timeStyle:'short',timeZone:checking?verifiedZone:book?.zone})
   const name=(a:Entry)=>(a.title??t(a.motif!))+' · '+t(['bronze','silver','gold','legendary'][a.tier]!)
   const current=checking?receipt:book?.awards.find(a=>a.id===id)??book?.awards[0]
   async function run(action:'issue'|'audit'|'verify'|'revoke'){
@@ -38,13 +66,13 @@ export function Vault(){
     try{
       const data=await send(action)
       if(action==='verify'){
-        record(data.status)
+        record(data.status);rememberZone(data.zone)
         if(data.award)display({...data.award,issued:data.issued})
       }else if(action==='audit'){
         setBook(data);check(false)
         choose(data.awards.find((a:Entry)=>!!a.title)?.id??'')
       }else if(action==='issue'){
-        type(data.code);show(true);check(true)
+        type(data.code);show(true);check(true);display({...data.award,issued:data.issued});rememberZone(data.zone);record(data.status)
         setBook(undefined)
       }else{
         setBook(undefined);check(false);record('revoked')
@@ -52,13 +80,13 @@ export function Vault(){
     }catch(cause){
       if(action==='audit')setBook(undefined)
       warn(cause===429?label('Try again in one minute.','Tenta de novo dentro de um minuto.'):
-        cause===409?label('History changed or is still syncing. Refresh the audit.','O histórico mudou ou ainda está a sincronizar. Atualiza a análise.'):
+        cause===409?label('Check your locked training zone and refresh the audit after sync.','Confirma o fuso fixado e atualiza a análise após a sincronização.'):
         cause===400?label('Check the code.','Confirma o código.'):
         label('Private verification is unavailable.','A verificação privada está indisponível.'))
     }finally{wait(false)}
   }
-  return <details className="vault">
-    <summary>{label('Private certificates','Certificados privados')}</summary>
+  return <section className="vault">
+    <h2>{t('verifyPage')}</h2>
     <p>{label('Only you can verify these codes. Arena confirms issuance under its rules, not physical performance. Codes expire with this connection.','Só tu podes verificar estes códigos. A Arena confirma a emissão segundo as suas regras, sem certificar o desempenho físico. Os códigos expiram com a ligação.')}</p>
     <fieldset disabled={busy}>
       <div className="pills">
@@ -68,7 +96,7 @@ export function Vault(){
       {busy&&<p role="status">{t('waiting')}</p>}
       {error&&<p role="alert">{error}</p>}
       {checking?<form onSubmit={e=>{e.preventDefault();void run('verify')}}>
-        <label>{shown?label('Save now. This code appears once.','Guarda já. Só vais ver este código uma vez.'):label('Private code','Código privado')}
+        <label>{shown?t('certCode'):label('Private code','Código privado')}
           <textarea value={code} autoComplete="off" spellCheck={false} rows={3} maxLength={64} required
             onFocus={e=>e.target.select()} onChange={e=>{type(e.target.value);show(false);display(undefined);record('')}}/></label>
         <button>{label('Check validity','Consultar validade')}</button>
@@ -88,10 +116,10 @@ export function Vault(){
         <b>{t('earnedDate')} {formatted(current.date,lang)}</b>
         <p>{current.historical?label('Historical import','Histórico importado'):label('Since connecting','Desde a ligação')} · {current.value} / {current.goal}</p>
         <p>{label('Active days at unlock','Dias ativos na conquista')} · {current.days}</p>
-        {current.issued?<><p>{label('Issued','Emitido')} · {date(current.issued)}</p>
+        {current.issued?<>{!checking&&<button onClick={()=>run('issue')}>{t('showCode')}</button>}<p>{label('Issued','Emitido')} · {date(current.issued)}</p>
           <button onClick={()=>{if(confirm(label('Revoke this certificate?','Revogar este certificado?')))void run('revoke')}}>{label('Revoke','Revogar')}</button></>:
           <button onClick={()=>run('issue')}>{label('Issue my private certificate','Emitir o meu certificado privado')}</button>}
       </article>}
     </fieldset>
-  </details>
+  </section>
 }

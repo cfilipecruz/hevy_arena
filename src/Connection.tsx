@@ -1,5 +1,5 @@
 import { Experience } from './Experience'
-import { portrait } from './portrait'
+import { portrait,localStart,trainingZone } from './portrait'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -10,16 +10,16 @@ export function Connection({ returning, landing }: { returning: boolean, landing
   const { t, i18n } = useTranslation()
   const [session, setSession] = useState<Session>()
   const [checked,stamp]=useState(0)
-  const today=new Date().toDateString()
-  const snapshot=useMemo(()=>session?.portrait?portrait(session.portrait):undefined,[session?.portrait,today])
+  const [zone,setZone]=useState(trainingZone)
+  const today=localStart(zone)(Date.now()).day
+  const snapshot=useMemo(()=>session?.portrait?portrait(session.portrait,new Date(),zone):undefined,[session?.portrait,today,zone])
   const historyThrough=useMemo(()=>{
     if(!session?.connectedAt||!session.portrait)return undefined
     const cutoff=session.connectedAt*1000
     const prior=session.portrait.reduce((latest,time)=>time<cutoff?Math.max(time,latest):latest,0)
     if(!prior)return -1
-    const local=new Date(prior)
-    return Date.UTC(local.getFullYear(),local.getMonth(),local.getDate())/86400000
-  },[session?.portrait,session?.connectedAt])
+    return Date.parse(localStart(zone)(prior).day+'T00:00:00Z')/86400000
+  },[session?.portrait,session?.connectedAt,zone])
   const [problem, setProblem] = useState(false)
   const [erased, setErased] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -81,7 +81,10 @@ export function Connection({ returning, landing }: { returning: boolean, landing
   const active=session?.connected&&!session.page&&!session.reconcile_due&&!problem&&!deleting
   return <>
     {active &&
-      (snapshot ? <Experience connection={{checked,total:session.total}} historyThrough={historyThrough} vault={session.vault} key={session.expires} expiry={session.expires} result={snapshot}/> :
+      (snapshot ? <Experience connection={{checked,total:session.total,zone,change(value){
+        setZone(value)
+        try{localStorage.setItem('arena.zone',value)}catch{ /* tab only */ }
+      }}} historyThrough={historyThrough} vault={session.vault} key={session.expires} expiry={session.expires} result={snapshot}/> :
         <p>{t('pending')}</p>)}
     <section id="account" tabIndex={-1}>
     <details key={active&&snapshot?'compact':'full'} open={!active||!snapshot}>

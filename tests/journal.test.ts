@@ -16,7 +16,7 @@ test('calendar conserves XP and awards on every sample',()=>{
   for(let i=0;i<8;i++) {
     const data=sample(i),book=journal(data)
     expect([...book.history.values()].reduce((s,w)=>s+w.xp,0)).toEqual(data.xp)
-    expect(book.awards).toHaveLength(105)
+    expect(book.awards).toHaveLength(124)
     expect([...book.history.values()].flatMap(w=>w.awards).length).toBe(book.earned.length)
   }
 })
@@ -105,5 +105,18 @@ test('event set uses first hit and week boundaries, without awarding a gap on de
   expect(comeback?.date).toBe([...followed.history.values()][1]?.days[0])
   for(const a of b.earned.filter(a=>a.group==='eventSet'&&a.id!=='origami')){
     expect([...b.history.keys()].some(week=>eventFor(b,week).hits===a.date)).toBe(true)
+  }
+})
+test('sustained participation unlocks every family in order and never grants early Legendary',()=>{
+  const daily=Array.from({length:365*9},(_,i)=>Date.UTC(2015,0,1+i,[7,15,19][i%3]))
+  const book=journal(portrait(daily,new Date('2025-01-01'),'UTC'))
+  for(const name of new Set(book.awards.map(a=>a.family).filter(Boolean))){
+    const stages=book.awards.filter(a=>a.family===name)
+    expect(stages).toHaveLength(4)
+    for(const [i,s] of stages.entries()){
+      expect(s.goal).toBeGreaterThan(stages[i-1]?.goal??0)
+      expect(s.date,name).toBeGreaterThan(stages[i-1]?.date??0)
+    }
+    expect(stages[3]!.date!).toBeGreaterThanOrEqual(Date.UTC(2018,0,1)/86400000)
   }
 })

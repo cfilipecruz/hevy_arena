@@ -8,7 +8,9 @@ const dateIndex = (day: string) => {
 const week = (index: number) => Math.floor((index + 3) / 7)
 export const scores = [100, 25, 10]
 export const threshold = (level: number) => 25 * (level - 1) * (level + 2)
-export const rankFor = (level:number) => level>=13?'icon':level>=8?'veteran':level>=4?'regular':'rookie'
+export const ranks=[['rookie',1],['spotter',2],['regular',4],['paceSetter',6],['veteran',8],['rackKeeper',10],['icon',13],
+  ['platePilot',16],['ironPoet',20],['pressChief',24],['steelSage',29],['foundry',35]] as const
+export const rankFor=(level:number)=>ranks.findLast(([,minimum])=>level>=minimum)?.[0]??'rookie'
 const milestones = [
   ['debut', 'days', 1], ['double', 'days', 2], ['ten', 'days', 10],
   ['month', 'weeks', 4], ['season', 'weeks', 12], ['encore', 'returns', 1],
@@ -72,9 +74,19 @@ export function score(eligible: {day:string, hour:number}[], today:string) {
   return {personality,evidence,matches:personality===best.id?best.matches:0,sample:recent.length}
   }
   const calendar=sorted.map((day,i)=>({day,hour:days.get(day)!,identity:classify(sorted.slice(Math.max(0,i-11),i+1)).personality}))
+  // Compare equal windows, including today. A sparse start is not a comeback.
+  const current=sorted.filter(day=>day>now-28)
+  const prior=sorted.filter(day=>day>now-56&&day<=now-28)
+  const active=new Set(current.map(d=>Math.floor((now-d)/7))).size
+  const returning=current.length>0&&sorted.some(d=>d<=now-28)&&current[0]!-sorted[sorted.length-current.length-1]!>=28
+  const rhythm=returning?'backIn':active===4?'steadyPace':current.length===0?'pastPace':
+    prior.length&&current.length>=prior.length+3?'newPace':'flexPace'
+  const pace={rhythm,active,recent:current.length,previous:prior.length,
+    afternoon:sorted.slice(-12).filter(d=>days.get(d)!>=14&&days.get(d)!<18).length,
+    previousIdentity:classify(sorted.slice(-24,-12)).personality}
   const thisWeek = weeks.get(week(now)) ?? 0
   return {
-    ...facts, calendar, today:now, ...classify(sorted.slice(-12)), credits:scores.map((value,i)=>({value,count:[...weeks.values()].filter(days=>days>i).length})), sessions, xp, level, floor: threshold(level), next: threshold(level+1),
+    ...facts, pace, calendar, today:now, ...classify(sorted.slice(-12)), credits:scores.map((value,i)=>({value,count:[...weeks.values()].filter(days=>days>i).length})), sessions, xp, level, floor: threshold(level), next: threshold(level+1),
     rank: rankFor(level),
     achievements: milestones.filter(([,key,target]) => facts[key] >= target).map(([id]) => id),
     missions: missions.map(([id,target]) => ({id,target,progress: Math.min(target,thisWeek)})),

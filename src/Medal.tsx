@@ -8,6 +8,16 @@ export function Mark() {
 }
 
 const glyphs = {
+  siesta:'M-49 14A49 49 0 0 1 49 14ZM-53 24H53V34H-53ZM-30 43H30V49H-30ZM-5 -54H5V-42H-5Z',
+  bookends:'M-52 -34H-36V32H-12V45H-52ZM52 -34H36V32H12V45H52ZM-26 -45H-8V22H-26ZM3 -40L20 -44 30 18 13 22Z',
+  pitStop:'M-45 47V-50H-30V-45H46L28 -20 46 7H-30V47ZM-28 -33V-20H-15V-33ZM-15 -20V-7H-2V-20ZM-2 -33V-20H11V-33Z',
+  matinee:'M-50 -40L40 -54 45 -33 -46 -18H46V43H-46ZM-12 -6V30L19 12Z',
+  piano:'M-54 -37H54V37H-54ZM-35 -31V8H-25V-31ZM-5 -31V8H5V-31ZM25 -31V8H35V-31Z',
+  lifeboat:'M0 -51A51 51 0 1 0 0 51A51 51 0 1 0 0 -51ZM0 -25A25 25 0 1 0 0 25A25 25 0 1 0 0 -25ZM-10 -45H10V-32H-10ZM-10 45H10V32H-10Z',
+  valentine:'M0 50L-46 6C-79 -39 -23 -64 0 -30C23 -64 79 -39 46 6Z',
+  pumpkin:'M-6 -33L-10 -49 8 -55 6 -33C63 -55 77 53 0 44C-77 53 -63 -55 -6 -33Z',
+  boomerang:'M-55 23L-6 -46Q0 -53 6 -46L55 23Q53 49 33 37L0 5 -33 37Q-53 49 -55 23Z',
+  turntable:'M0 -51A51 51 0 1 0 0 51A51 51 0 1 0 0 -51ZM0 -20A20 20 0 1 0 0 20A20 20 0 1 0 0 -20ZM50 -48H61V-5L33 24 24 14 50 -11Z',
   calendar:'M-45 -34H-28V-46H-17V-34H17V-46H28V-34H45V42H-45ZM-34 -12V31H34V-12ZM-24 -2H-4V19H-24ZM4 -2H24V19H4Z',
   star:'M0 -51 14 -16 51 -13 22 11 31 48 0 27 -31 48 -22 11 -51 -13 -14 -16Z',
   bolt:'M8 -55 40 -55 13 -9 42 -9 -25 56 -10 12 -41 12Z',
@@ -173,8 +183,8 @@ function Drawing({m,c,tier}:{m:Motif,c:string,tier:number}){
     <path d="M-16 -42L-24 -57 -11 -52 0 -70 11 -52 24 -57 16 -42Z" fill={c}/>
   </>
   return <g>
-    <g transform="scale(1.48)" fillRule="evenodd"><path d={glyphs[m]} strokeWidth="10" stroke={cream} fill={c}/><path d={glyphs[m]} strokeWidth="4" fill={['cake','flag','frog','loop'].includes(m)?mint:['steps','star','fork','mystery'].includes(m)?peach:sky}/></g>
-    {['star','frog','prism','century','fork'].includes(m)&&<g transform="translate(0 3) scale(.73)"><Face mood={['frog','prism','century'].includes(m)?'wow':'happy'}/></g>}
+    <g transform="scale(1.48)" fillRule="evenodd"><path d={glyphs[m]} strokeWidth="10" stroke={cream} fill={c}/><path d={glyphs[m]} strokeWidth="4" fill={['lifeboat','piano','boomerang','cake','flag','frog','loop'].includes(m)?mint:['pumpkin','valentine','siesta','steps','star','fork','mystery'].includes(m)?peach:sky}/></g>
+    {['pumpkin','siesta','valentine','star','frog','prism','century','fork'].includes(m)&&<g transform="translate(0 3) scale(.73)"><Face mood={['frog','prism','century'].includes(m)?'wow':'happy'}/></g>}
   </g>
 }
 export function Medal({motif,tier=2,locked=false}:{motif:Motif,legend?:string,tier?:number,locked?:boolean}){
@@ -186,6 +196,13 @@ export function Medal({motif,tier=2,locked=false}:{motif:Motif,legend?:string,ti
         {[-1,1].map(i=><path key={i} transform={'scale('+i+' 1)'} d="M72 -85L79 -67 96 -61 79 -54 72 -35 65 -54 48 -61 65 -67Z" fill="#fff2b0" strokeWidth="3"/>)}
       </g>}
       <g transform={tier===3?'scale(.85)':'rotate(-7)'}><Drawing tier={tier} m={motif} c={c}/></g>
+      {tier>0&&<g className="honours" strokeWidth="3" fill={c}>
+        {[-1,1].map(side=><g key={side} transform={'scale('+side+' 1)'}>
+          <path d="M79 -50L84 -35 97 -31 84 -26 79 -11 73 -26 60 -31 73 -35Z"/>
+          {tier>=2&&<path d="M-89 34Q-98 17 -83 5Q-71 21 -89 34M-77 56Q-94 48 -96 34Q-73 34 -77 56M-62 74Q-79 74 -85 60Q-65 53 -62 74Z"/>}
+          {tier===3&&<path d="M0 -80L-10 -91 -27 -86 -24 -102 -9 -98 0 -107Z" fill="#ffdd86"/>}
+        </g>)}
+      </g>}
       <g transform="translate(52 64)">
         <path d={['M-23 0A23 23 0 1 0 23 0A23 23 0 1 0 -23 0','M-27 -12L0 -25 27 -12 22 13 0 26 -22 13Z','M-29 -19L-12 -10 0 -27 12 -10 29 -19 21 20H-21Z','M0 -31L33 0 0 32 -33 0Z'][tier]} fill={c} strokeWidth="5"/>
         {locked?<><rect x="-9" y="-1" width="18" height="11" rx="2"/><path d="M-6 -2V-8A6 6 0 0 1 6 -8V-2" fill="none" strokeWidth="4"/></>:

@@ -2,11 +2,12 @@ import {useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {Medal,type Motif} from './Medal'
 import {formatted,stamp,type Journal,type Snapshot} from './journal'
+import {ranks} from './lab/progression'
 import {ledger} from './Ledger'
 import {metals} from './Collection'
 
 export const personalities:Record<string,Motif>={daylight:'daylight',dawn:'dawn',night:'night',weekend:'calendar',freestyle:'bolt'}
-export const ranks=[['rookie',1],['regular',4],['veteran',8],['icon',13]] as const
+export {ranks}
 
 export function XP({value,gain=false}:{value:number,gain?:boolean}){
   const {i18n}=useTranslation()
