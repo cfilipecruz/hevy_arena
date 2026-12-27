@@ -2,7 +2,7 @@
 
 Hevy records your workouts. Arena discovers what kind of gym person you've become.
 
-Run `node scripts/simulate.mjs` with project Node 24 for weeks 1, 12 and 52. Add `--json` for evidence, rewards and progress. The simulator uses invented inputs. The first reveal now shares its scoring function. See [First reveal](FIRST_REVEAL.md) for the private pilot and proposed local migration.
+Run `node scripts/simulate.mjs` with project Node 24 for weeks 1, 12 and 52. Add `--json` for evidence, rewards and progress. The simulator uses invented inputs. The first reveal now shares its scoring function. See [First reveal](../archive/FIRST_REVEAL.md) for the private pilot and proposed local migration.
 
 ## Scoring proposal
 

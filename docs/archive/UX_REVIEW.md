@@ -35,7 +35,7 @@ Using [Nielsen Norman Group’s ten heuristics](https://www.nngroup.com/articles
 
 ### Rendered review
 
-The phone review found uneven medal art and title positions, repeated weekly progress and a misaligned statistics row when labels wrapped. The refinement reserves card regions, makes milestones expandable and anchors values above their labels. The tablet review checked the two-column player layout and calendar alongside quest shortcuts. Desktop review covered filters, long titles, density and the revealed card back. Browser checks cover both languages and the nine sizes listed in [Night Press](NIGHT_PRESS.md).
+The phone review found uneven medal art and title positions, repeated weekly progress and a misaligned statistics row when labels wrapped. The refinement reserves card regions, makes milestones expandable and anchors values above their labels. The tablet review checked the two-column player layout and calendar alongside quest shortcuts. Desktop review covered filters, long titles, density and the revealed card back. Browser checks cover both languages and the nine sizes listed in [Night Press](../DESIGN_SYSTEM.md).
 
 ## Accessibility and release
 
