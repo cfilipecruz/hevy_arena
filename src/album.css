@@ -6,7 +6,7 @@
 .refine label { display:grid; gap:4px; font-size:.84rem }
 .refine select { min-width:0; width:100% }
 main .album { grid-template-columns:repeat(auto-fill,minmax(min(192px,100%),1fr)); gap:14px; align-items:start; margin-top:6px }
-.album .scene { perspective:1000px; height:21rem; position:relative; min-width:0; scroll-margin-block:85px 110px }
+.album .scene { perspective:1000px; height:19.375rem; position:relative; min-width:0; scroll-margin-block:85px 110px }
 .scene:focus-within { z-index:1 }
 .rotor { position:absolute; inset:0; -webkit-transform-style:preserve-3d; transform-style:preserve-3d; transform:rotateY(0deg); transition:transform 840ms cubic-bezier(.27,.1,.73,.9) }
 .rotor.flipped { transform:rotateY(180deg) }
@@ -28,7 +28,7 @@ main .album { grid-template-columns:repeat(auto-fill,minmax(min(192px,100%),1fr)
 .album .showBack .pin.dormant { filter:saturate(.6) brightness(.82) }
 .album .face small { color:var(--accent); font-size:.76rem; letter-spacing:.04em; line-height:1.25 }
 .cardCopy { min-height:0; display:grid; grid-template-rows:minmax(0,1fr) auto; container-type:inline-size }
-.album .face .showFront { flex-direction:column; align-items:stretch; gap:.36em; font-size:clamp(.8125rem,8cqw,.95rem); font-weight:400; line-height:1.2; min-height:0; padding:1px; text-wrap:pretty }
+.album .face .showFront { flex-direction:column; align-items:stretch; gap:.28em; font-size:clamp(.8125rem,8cqw,.95rem); font-weight:400; line-height:1.16; min-height:0; padding:1px; text-wrap:pretty }
 .album .showFront small { margin:0 }
 .album .showFront b { font-size:1.08em; letter-spacing:-.02em; text-wrap:balance }
 .album .showFront strong { color:var(--accent) }
@@ -45,7 +45,7 @@ main .album { grid-template-columns:repeat(auto-fill,minmax(min(192px,100%),1fr)
 .album .stepsIn [aria-pressed=true] { color:#181521; background:var(--accent) }
 @media(max-width:550px){
  main .album,.refine { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px }
- .album .scene { height:20.5rem }
+ .album .scene { height:clamp(16.125rem,72vw,18.5rem) }
  .face { padding:5px; border-radius:14px }
  .album .face small { font-size:.7rem }
  .album .showBack b { font-size:clamp(.81rem,3.8vw,.94rem) }
@@ -65,9 +65,14 @@ main .album { grid-template-columns:repeat(auto-fill,minmax(min(192px,100%),1fr)
 }
 /* Keep the reserved footer clickable when a medal has no tier controls. */
 .album .showBack:only-child { grid-row:1/-1; padding-bottom:50px }
- .album .cardCopy:only-child { grid-row:1/-1 }
+.album .cardCopy:only-child { grid-row:1/-1 }
 @media(prefers-reduced-motion:no-preference){
  .awardPaper[open] .pin .honours { transform-origin:center; animation:strike 550ms ease-out }
  .awardPaper[open] .tier2 .honours { animation-duration:680ms }
  .awardPaper[open] .tier3 .honours { animation-duration:860ms }
 }
+@media(max-width:370px) {
+ .album .face .showFront { gap:.17em; line-height:1.15 }
+}
+.largeText .album .scene { height:21rem }
+.album .face .showFront > * { flex-shrink:0 }

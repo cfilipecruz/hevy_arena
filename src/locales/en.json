@@ -505,7 +505,7 @@
   "sundialQuip": "Your watch is taking notes.",
   "relay": "Season ticket",
   "relayInfo": "{{count}} calendar quarters with a visit in all three months.",
-  "relayQuip": "The changing room knows every season of your show.",
+  "relayQuip": "Your locker knows the finale.",
   "mixTape": "Shuffle mode",
   "mixTapeInfo": "{{count}} months with starts before 09:00, from 09:00 to 17:59 and from 18:00.",
   "mixTapeQuip": "A setlist for every shift.",
@@ -880,5 +880,6 @@
   "relayDemo": "Pogo & Comet · Relay",
   "relayTask": "Reach 11 active weeks together",
   "resetRelay": "Reset example",
-  "tryRelay": "Add Pogo’s next week"
+  "tryRelay": "Add Pogo’s next week",
+  "shortReceipt": "Certificate"
 }

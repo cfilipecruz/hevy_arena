@@ -34,6 +34,7 @@ function TradingCard({card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=
   const a=stages.find(s=>s.tier===preview)??base
   const sealed=hidden(a)
   const name=t(sealed?'hide':a.motif)
+  const clue=sealed?t(['bear','planet','cassette'].includes(a.motif)?a.motif+'Hint':'unknown'):undefined
   const rarity=t(metals[a.tier]!)
   const rule=(s:Award)=>t(s.motif+'Info',{count:s.goal})+(s.family&&s.tier===3?' '+t('threeYears'):'')
   const unlocked=a.date!==undefined
@@ -88,10 +89,11 @@ function TradingCard({card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=
       </div>
       <div className="face verso" inert={!back} aria-hidden={!back}>
         <div className="cardCopy">
-          <button className="showFront" ref={reverse} onClick={flip} aria-label={t('flipBack')+' · '+name}>
+          <button className="showFront" ref={reverse} onClick={flip} aria-label={t('flipBack')+' · '+name}
+            aria-description={clue??[rarity,t(a.motif+'Quip'),rule(a),a.date===undefined?a.value+' / '+a.goal:date(a.date)].join(' · ')}>
             <small>{rarity} ↶</small>
             <b>{name}</b>
-            {sealed?<span>{t(['bear','planet','cassette'].includes(a.motif)?a.motif+'Hint':'unknown')}</span>:<>
+            {sealed?<span>{clue}</span>:<>
               <em>{t(a.motif+'Quip')}</em>
               <span>{rule(a)}</span>
               {a.date===undefined?<strong>{a.value} / {a.goal}</strong>:<strong><span className="sr">{t('earnedDate')}</span>✓ {date(a.date)}</strong>}
@@ -100,7 +102,7 @@ function TradingCard({card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=
           {unlocked&&<div className="cardActions">
             <button className="wear" aria-label={t(pin===a.id?'pinned':'pin')} title={t(pin===a.id?'pinned':'pin')} aria-pressed={pin===a.id} onClick={()=>wear(pin===a.id?'':a.id)}>
               <span className="sr">{t(pin===a.id?'pinned':'pin')}</span>{pin===a.id?'★':'☆'}</button>
-            <button className="receipt" onClick={()=>certify(a)}>{t('certificate')}</button>
+            <button className="receipt" onClick={()=>certify(a)} aria-label={t('certificate')}>{t('shortReceipt')}</button>
           </div>}
         </div>
         {controls()}

@@ -34,6 +34,27 @@ for(const language of ['en','pt-PT']){
     }
   })
 }
+test('long-history award backs keep original dimensions and fit without nested scrolling',async({page})=>{
+  await page.setViewportSize({width:320,height:780})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/?demo')
+  await page.getByText(en.tryHistory).click()
+  await page.getByText(en.skip).click()
+  await page.locator('.dock button').nth(1).click()
+  for(const lang of ['en','pt-PT']){
+    await page.locator('header select').selectOption(lang)
+    for(let i=0;i<4;i++){
+      await page.locator('.obverse .stepsIn').evaluateAll((rows,stage)=>rows.forEach(row=>row.querySelectorAll('button')[stage]!.click()),i)
+      const failures=await page.locator('.cardCopy').evaluateAll(cards=>cards.filter(card=>{
+        const text=card.querySelector('.showFront')!
+        return getComputedStyle(card).overflowY==='auto'||text.scrollHeight>text.clientHeight+1||
+          card.scrollHeight>card.clientHeight+1||card.closest<HTMLElement>('.scene')!.offsetHeight!==258
+      }).map(card=>card.querySelector('b')?.textContent))
+      expect(failures).toEqual([])
+    }
+  }
+})
+
 test('device settings restore, customizations stay with the sample, and replay leaves XP alone',async({page})=>{
   await page.goto('/?demo')
   await page.getByText(en.skip).click()
