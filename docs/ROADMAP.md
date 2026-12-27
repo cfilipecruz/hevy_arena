@@ -4,6 +4,10 @@ Hevy records your workouts. Arena discovers what kind of gym person you've becom
 
 Personality creates curiosity. Progression creates commitment. Rewards encourage return. Night Press stays mobile first, private by default, bilingual and free to operate. This file supersedes earlier scope lists and schedules. Other documents are implementation notes or dated evidence. Update the relevant rows with every change. Completed means implemented and checked in the candidate. Production is still the invitation-only sync pilot.
 
+## Scope reconciliation · 27 December
+
+Use the [approved scope audit](SCOPE_AUDIT.md) for candidate status and outstanding acceptance checks. Keep every earlier requirement in the inventory until verified or explicitly retired.
+
 ## Integrated candidate · 25 December
 
 Use the cumulative branch with all prerequisite commits. Production remains the read-only pilot. Run local D1 migrations through 0007 for the [shared inbox](SOCIAL_LOCAL.md) and [private credentials](VAULT.md). The [five destinations](NAVIGATION.md) keep demo controls off live views. Retain the roadmap below for remaining releases. No public activation, commercial integration, cross-account workout scoring, competitions or public verification is authorized.
