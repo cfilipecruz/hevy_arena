@@ -1,4 +1,10 @@
 {
+  "olderCard": "Older card",
+  "newerCard": "Newer card",
+  "cardDelta": "{{direction}} · {{count}} training days difference from {{date}}",
+  "moreDays": "More active",
+  "lessDays": "Lighter week",
+  "sameDays": "Same rhythm",
   "privateQR": "Show private QR code",
   "scanPrivate": "Scan privately and paste the text into Verify code in your connected session. Anyone who sees this image can copy your code.",
   "tagline": "Hevy records your workouts. Arena discovers what kind of gym person you've become.",

@@ -142,6 +142,13 @@ export function Weeks({initial,suggested,goalKey,book,reactions,react,guided,see
         {block(duel.former,duel.earlier,'thenLabel')}{block(duel.recent,duel.latest,'recentBlock')}
       </div><p>{t('openWeek')} {t('sealHint')}</p></>:<button onClick={()=>set('nowWeek')}>{t('goalAction')} →</button>}
     </>:mode==='weeklyCard'?current?<article key={current.start} className="paper">
+      <nav className="pills" aria-label={t('weeklyCard')}>
+        <button disabled={!previous} onClick={()=>previous&&open(previous.start)}>← {t('olderCard')}</button>
+        <button disabled={current===entries[0]} onClick={()=>open(entries[entries.indexOf(current)-1]?.start)}>{t('newerCard')} →</button>
+      </nav>
+      {previous&&<p>{t('cardDelta',{count:Math.abs(current.days.length-previous.days.length),
+        direction:t(current.days.length>previous.days.length?'moreDays':current.days.length<previous.days.length?'lessDays':'sameDays'),
+        date:range(previous.start)})}</p>}
       {linked&&<div><button onClick={()=>{link(false);set('versus');reveal()}}>← {t('backCompare')}</button></div>}
       <small>ARENA / {range(current.start)}</small>
       <h2>{t(current.days.length===1?'single':current.days.length===2?'doubleWeek':'fullWeek')}</h2>
