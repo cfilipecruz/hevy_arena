@@ -62,9 +62,11 @@ test('one evolving card turns continuously in place with independent stages',asy
 test('live history separates import from new awards and only offers enabled private verification',async({page})=>{
   const portrait=Array.from({length:6},(_,i)=>new Date(2024,0,1+i,10).getTime())
   let vault=false
+  // Refresh uses the same fixed expiry for the authenticated session.
+  const expires=Math.floor(Date.now()/1000)+3600
   await page.route('**/api/auth/hevy/session',r=>r.fulfill({json:{
     connected:true,total:portrait.length,portrait,vault,connectedAt:portrait[1]!/1000,
-    expires:Math.floor(Date.now()/1000)+3600,page:0,reconcile_due:0
+    expires,page:0,reconcile_due:0
   }}))
   await page.goto('/#connected')
   await page.getByText(en.skip).click()

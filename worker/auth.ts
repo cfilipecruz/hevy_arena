@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
 import { vault } from './vault'
 import { readHistory } from './history'
+import {profileEnabled,progress} from './progress'
 
 export const auth = new Hono<{ Bindings: Bindings & {ARENA_PRIVATE_VAULT?:string} }>()
 const production = 'https://hevy-arena.fromfilipecruz.workers.dev'
@@ -26,6 +27,7 @@ auth.use('*', async (c, next) => {
 })
 
 auth.route('/vault', vault)
+auth.route('/progress',progress)
 
 auth.post('/start', async c => {
   const origin = new URL(c.req.url).origin
@@ -103,7 +105,10 @@ auth.get('/session', async c => {
   ).bind(session).first<{ page: number; total: number; expires: number; reconcile_due: number }>()
   const snapshot = info && c.req.header('X-Arena-Portrait') === '1'
     ? await readHistory(c.env.DB, session) : null
-  return c.json(info ? { connected: true, ...info, connectedAt:info.expires-lifetime,
+  const profile=snapshot&&profileEnabled(new URL(c.req.url).origin,c.env)
+    ? await c.env.DB.prepare('SELECT generation FROM connections WHERE session=? AND expires>unixepoch()')
+      .bind(session).first<{generation:string}>():null
+  return c.json(info ? { ...(profile?{generation:profile.generation,revision:snapshot?.revision}:{}),connected: true, ...info, connectedAt:info.expires-lifetime,
     vault:new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1', portrait: snapshot?.starts ?? null } : { connected: false })
 })
 
@@ -111,6 +116,21 @@ auth.post('/sync', async c => {
   const cookie = getCookie(c, sessionName(new URL(c.req.url).origin === production)) ?? ''
   if (!valid.test(cookie)) return c.body(null, 401)
   return c.json({ status: await sync(c.env, await hash(cookie)) })
+})
+
+auth.post('/logout',async c=>{
+  const secure=new URL(c.req.url).origin===production
+  const name=sessionName(secure)
+  const cookie=getCookie(c,name)??''
+  if(valid.test(cookie)){
+    const session=await hash(cookie)
+    await c.env.DB.batch([
+      c.env.DB.prepare('UPDATE connections SET expires=0 WHERE session=?').bind(session),
+      c.env.DB.prepare('DELETE FROM connections WHERE session=?').bind(session)
+    ])
+  }
+  setCookie(c,name,'',{path:'/',httpOnly:true,secure,sameSite:'Lax',maxAge:0})
+  return c.body(null,204)
 })
 
 auth.post('/disconnect', async c => {

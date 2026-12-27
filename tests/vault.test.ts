@@ -1,50 +1,58 @@
-import {DatabaseSync} from 'node:sqlite'
-import {readFileSync,readdirSync} from 'node:fs'
+﻿import {setup,cookie,other,origin} from './privateFixture'
 import {test,expect} from 'vitest'
 import app from '../worker'
 import {hash} from '../worker/identity'
 import {evaluatePrivate} from '../worker/vault'
+test('private progression restores on a new login and rejects stale versions and injected evidence',async()=>{
+  const {db,profile,env}=await setup()
+  expect((await profile()).status).toBe(204)
+  expect((await profile({action:'enable',version:0},cookie,'https://unrelated.example')).status).toBe(403)
+  const enabled=await profile({action:'enable',version:0})
+  expect(enabled.status).toBe(200)
+  const initial=await enabled.json()
+  const start=initial.evidence.archive.at(-1).id
+  expect(start).toBeGreaterThan(0)
+  const set=(field:string,value:unknown,version=initial.version)=>profile({action:'set',field,value,version})
+  expect((await set('pin','stamp')).status).toBe(403)
+  expect((await set('theme','ice')).status).toBe(403)
+  expect((await set('showcase',['icon','','',''])).status).toBe(403)
+  expect((await set('xp',500)).status).toBe(400)
+  const week=Date.UTC(2019,11,30)/86400000
+  const won=await profile({action:'set',field:'challenge',objective:'attendance',start:week,goal:1,version:initial.version})
+  expect(won.status).toBe(200)
+  expect((await won.json()).evidence.completed[0]).toMatchObject({count:1,completed:week+2})
+  expect((await set('pin','stamp',initial.version+1)).status).toBe(200)
+  expect((await set('pin','none',initial.version+1)).status).toBe(409)
+  expect((await set('seen','weeklyCard',initial.version+2)).status).toBe(200)
+  expect((await profile({},other)).status).toBe(204)
+  const old=await hash(cookie)
+  const next=await hash('3'.repeat(64))
+  const generation=db.prepare('SELECT generation FROM connections WHERE session=?').get(old)!.generation
+  const quit=await app.request(origin+'/api/auth/hevy/logout',{method:'POST',headers:{Origin:origin,Cookie:'local-session='+cookie}},env)
+  expect(quit.status).toBe(204)
+  expect((await profile()).status).toBe(400)
+  db.prepare(`INSERT INTO connections(account,session,credentials,expires,page,events_since,events_due,refresh_at)
+    VALUES (?,?, 'sealed',unixepoch()+80000,0,unixepoch(),unixepoch()+300,unixepoch()+500)`).run(cookie,next)
+  db.prepare('INSERT INTO activity VALUES (?,?,?,1)').run(next,'new-record',Date.UTC(2020,0,1))
+  const identity='3'.repeat(64)
+  expect((await profile({generation},identity)).status).toBe(409)
+  const restored=await (await profile({zone:'Europe/Lisbon'},identity)).json()
+  expect(restored).toMatchObject({zone:'UTC',state:{pin:'stamp',seen:['weeklyCard']}})
+  db.prepare('DELETE FROM activity WHERE session=?').run(next)
+  const revised=await (await profile({},identity)).json()
+  expect(revised.state.pin).toBe('none')
+  expect(revised.evidence.completed[0].completed).toBeNull()
+  db.prepare('DELETE FROM connections WHERE session=?').run(next)
+  expect(db.prepare('SELECT count(*) AS n FROM private_progress').get()?.n).toBe(0)
+})
 
-const origin='http://localhost:3000'
-const cookie='1'.repeat(64),other='2'.repeat(64)
-async function setup(afterPage?:(db:DatabaseSync)=>void, afterList?:(db:DatabaseSync)=>void){
-  const db=new DatabaseSync(':memory:')
-  for(const name of readdirSync('migrations').filter(k=>k.endsWith('.sql')).sort()){
-    db.exec(readFileSync('migrations/'+name,'utf8'))
-  }
-  for(const identity of [cookie,other]){
-    const session=await hash(identity)
-    db.prepare(`INSERT INTO connections(account,session,credentials,expires,page,events_since,events_due,refresh_at)
-      VALUES (?,?, 'sealed',unixepoch()+80000,0,unixepoch(),unixepoch()+300,unixepoch()+500)`).run(identity,session)
-    db.prepare('INSERT INTO activity VALUES (?,?,?,1)').run(session,'local-record',Date.UTC(2020,0,1))
-  }
-  const env={HEVY_CLIENT_ID:'test',HEVY_CLIENT_SECRET:'fixture',ARENA_TOKEN_KEY:'test',DB:{
-    prepare(sql:string){
-      const stmt=db.prepare(sql)
-      return {bind:(...args:string[])=>({
-        run:()=>({meta:stmt.run(...args)}),first:()=>stmt.get(...args),all:()=>{
-          const results=stmt.all(...args)
-          if(sql.includes('SELECT workout,started')) afterPage?.(db)
-          if(sql.includes('FROM credentials')) afterList?.(db)
-          return {results}
-        }
-      })}
-    }
-  }}
-  function post(values:object={},identity=cookie,from=origin,host=origin){
-    const body=JSON.stringify({action:'audit',zone:'UTC',...values})
-    return app.request(host+'/api/auth/hevy/vault',{method:'POST',headers:{
-      'Content-Length':String(body.length),'Content-Type':'application/json',Origin:from,Cookie:'local-session='+identity
-    },body},env)
-  }
-  async function portrait(){
-    const response=await app.request(origin+'/api/auth/hevy/session',{headers:{
-      Cookie:'local-session='+cookie,'X-Arena-Portrait':'1'
-    }},env)
-    return response.json()
-  }
-  return {db,post,portrait}
-}
+test('interleaved workout edits, incomplete sync and production without release flag deny writes',async()=>{
+  const {db,profile}=await setup(database=>database.exec('UPDATE activity SET started=started+1'))
+  expect((await profile({action:'enable',version:0})).status).toBe(409)
+  db.exec('UPDATE connections SET events_page=2')
+  expect((await profile({action:'enable',version:0})).status).toBe(409)
+  expect(db.prepare('SELECT count(*) AS n FROM private_progress').get()?.n).toBe(0)
+})
 test('a later event page holds private awards even with an empty staging table',async()=>{
   const {db,post,portrait}=await setup()
   db.exec('UPDATE connections SET events_page=2')

@@ -1,16 +1,18 @@
-# Private history candidate
+# Private progression review candidate
 
-Branch `fix/complete-private-history` builds on PR #16. Apply migrations through 0008 locally with Node 24 and `npm run test:e2e`. Run `npm run check` for types, unit tests, build and Worker dry run.
+Node 24.24.0 passed 83 unit tests, type checking, build and Worker dry run after the consent version fix. Remote main verified at b8188bd.
 
-Synthetic tests cover 7,306 eligible starts, mid-read changes and deletion during credential lookup. Production remains the invitation-only pilot. Live resource use and provider parity await validation. See [integration priorities](PLAN.md).
-# Current candidate
+**Local evidence** · 83 unit tests across 13 files and 52 browser scenarios passed after both merges. Type checking, Vite, the Worker dry run and local migrations passed. The browser test fixes the expiry of a mock session across refreshes to match the real cookie lifetime. Mobile coverage includes a fresh authenticated browser at 375px. Cookie authorization is synthetic. The full integration gate remains open.
 
-Validation on Node 24 passed 69 unit tests and 51 browser tests. Local D1, type checking, the production build and the Worker dry run passed. The browser flow covers historical replay, a 320px profile, season progress, sticker selection and the SVG download. Team honours were checked at three widths.
+Branch `feat/persistent-arena` integrates both reviewed candidates from the current main base. The private history and discovery commits and tests remain in the ancestry. Production is the invitation-only connector pilot. Local schema now includes 0008 history revision, 0009 private progress and 0010 independent inbox preferences.
 
-Branch `feat/arena-discovery` starts at main b8188bd (PR #16). The earlier private-history work is on a separate review branch. This branch uses the schema through 0007.
+## Authenticated flow
 
-Open `/?demo` and skip the reveal. Home suggests a discovery. Open Profile → Exercise log for a record, load and rep comparison, frequency and style. Open Division history for the current goal and archived quarters. The five-year sample spans multiple quarters.
+Use Node 24, `npm run check` and `npm run test:e2e`. The latter applies local D1 migrations. The authenticated Playwright scenario in tests/progression.spec.ts uses fictional qualifying starts and a synthetic authenticated boundary with the real router and SQLite. No provider credentials are needed. Both migration and browser testing are local.
 
-In Quests expand the weekly challenge, choose a past week and set a target. Replay it in the current week. The sample week simulator can change the result. Equip a stamp, theme and title in Profile and download a card from the weekly recap. Practice team victories unlock a team sticker. Choices reset on reload or sample switch.
+1. Once history has settled, expand the account consent prompt and choose private saving. The first chosen calendar zone sets week and season boundaries across devices.
+2. Quests → expand the weekly challenge. Choose attendance, weekdays or weekends, a target or an earlier week. Replay a past target and inspect credited days. The weekly planner, reactions, completion ledger and replay origins survive new sessions.
+3. Profile → inventory shows unlock rules and equipment. Choose a season pass, pin, title and theme. Profile settings also save selected medals, rank and guidance. Weekly recap → choose an active week, inspect totals and save a private SVG locally.
+4. Sign out to erase the active connection and retain the saved profile. Reauthorize the same provider account and wait for sync. Delete the profile independently via its consent control. Disconnect and erase removes both. Private vault credentials remain session-bound.
 
-All set facts are generated fixtures. The live portrait never supplies evidence to the demo. Production is the invitation-only pilot. The only shared additions are derived honours inside the existing local test inbox. Review [the plan](PLAN.md) before any integration work.
+The [account design](docs/PRIVATE_PROGRESS.md) explains activation, storage, correction and limits. [Integration priorities](PLAN.md) tracks owner and provider decisions. New connected features require approval before release. Browser-only examples remain separate. Exercise comparisons require additional evidence. The independent inbox is local only.

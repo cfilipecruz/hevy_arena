@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {badges as pins,finished,prompts,type Person,type Round} from './team'
-import {useInbox,call,autoUpdates,sharedAvailable,sortTurns,type Jump,type InboxState as State} from './Inbox'
+import {useInbox,call,sharedAvailable,sortTurns,type Jump,type InboxState as State} from './Inbox'
 import {Composer,TeamCard,useRoundClock} from './TeamRounds'
 import {Medal} from './Medal'
 
@@ -39,7 +39,11 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
   const [result,found]=useState<Person|null>()
   const [team,pick]=useState<string[]>([])
   const [view,change]=useState<'inbox'|'quest'|'privacy'>(entry==='privacy'?'privacy':entry==='requests'?'inbox':embedded?'quest':'inbox')
-  const [updates,notify]=useState(autoUpdates)
+  const updates=!!state?.me.polling
+  function preferences(s:State){
+    session?.show(!!s.me?.board_alerts)
+    session?.poll(!!s.me?.polling)
+  }
   const [composer,show]=useState(false)
   const [archive,review]=useState(entry==='roundArchive')
   const [historyFirst,prioritize]=useState(entry==='roundArchive')
@@ -55,6 +59,7 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
   const refresh=async()=>{
     const s=await call<State>('state')
     session?.authorize(s.me?.id)
+    preferences(s)
     set(s.me?s:undefined);found(undefined)
     pick(ids=>ids.filter(id=>s.me&&s.peers.some(p=>p.accepted&&p.id===id)))
   }
@@ -84,6 +89,7 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
         const next=await call<State>('state')
         if(cancelled)return
         if(next.me?.id!==identity){session?.authorize(undefined);set(undefined);display('');found(undefined);pick([]);return}
+        preferences(next)
         set(next)
         pick(ids=>ids.filter(id=>next.peers.some(p=>p.accepted&&p.id===id)))
       }catch{if(!cancelled)report('failure')}
@@ -102,6 +108,22 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
     if(action==='start'){prioritize(false);pick([]);show(false);change('quest')}
     if(action==='erase'){write('');change('inbox');pick([]);show(false)}
   })
+  function changeAlerts(polling:boolean,board:boolean){
+    if(!state)return
+    const next={...state,me:{...state.me,polling:Number(polling),board_alerts:Number(board)}}
+    set(next)
+    preferences(next)
+    void run(async()=>{
+      try{
+        await call('notifications',{polling,board})
+        await refresh()
+      }catch(error){
+        set(state)
+        preferences(state)
+        throw error
+      }
+    })
+  }
   const nameInput=<input required aria-label={l('name')} placeholder={l('name')} name="username" pattern={state?'@?[a-zA-Z][a-zA-Z0-9_]{2,19}':'[a-zA-Z][a-zA-Z0-9_]{2,19}'} maxLength={state?21:20} onChange={()=>found(undefined)} autoComplete="off"/>
   const me=state?.me
   const contacts=state?.peers.filter(p=>p.accepted)??[]
@@ -131,8 +153,8 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
         </div>
         {view==='privacy'?<>
           <h2>{t('updatesLabel')}</h2>
-          {session&&<label><input type="checkbox" checked={session.visible} onChange={()=>session.show(!session.visible)}/>{t('boardInbox')}</label>}
-          <label><input type="checkbox" checked={updates} onChange={()=>{notify(!updates);try{sessionStorage.setItem('arena.inbox.poll',updates?'off':'on')}catch{ /* current visit only */ }}}/>{t('boardUpdates')}</label>
+          <label><input type="checkbox" checked={!!state.me.board_alerts} onChange={()=>changeAlerts(updates,!state.me.board_alerts)}/>{t('boardInbox')}</label>
+          <label><input type="checkbox" checked={updates} onChange={()=>changeAlerts(!updates,!!state.me.board_alerts)}/>{t('boardUpdates')}</label>
           <h2>{t('privacyLabel')}</h2><p>{l('handle')}</p>
           <label><input type="checkbox" checked={!!state.me.discover} onChange={()=>act('profile',{discover:!state.me.discover,badge:state.me.badge})}/>{l('findable')}</label>
           <label>{l('appearance')}<select value={state.me.badge} onChange={e=>act('profile',{discover:!!state.me.discover,badge:+e.target.value})}>

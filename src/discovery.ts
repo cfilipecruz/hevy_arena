@@ -72,14 +72,22 @@ export function seasons(book:Journal){
 
 export const themes=['lime','ember','ice'] as const
 export const objectives=['attendance',...lifts] as const
-export type Objective=typeof objectives[number]
-export type Attempt={start:number,goal:number,objective:Objective}
+export const accountObjectives=['attendance','weekdays','weekendDays'] as const
+export type Objective=typeof objectives[number]|typeof accountObjectives[number]
+
+export function creditedDays(book:Journal,start:number,objective:Objective){
+  const days=book.history.get(start)?.days??[]
+  if(objective==='weekdays')return days.filter(day=>day-start<5)
+  if(objective==='weekendDays')return days.filter(day=>day-start>=5)
+  return days
+}
+export type Attempt={start:number,goal:number,objective:Objective,source?:number}
 export function countFor(book:Journal,sets:SetFact[],start:number,objective:Objective){
-  if(objective==='attendance')return book.history.get(start)?.days.length??0
+  if(objective==='attendance'||objective==='weekdays'||objective==='weekendDays')return creditedDays(book,start,objective).length
   return new Set(sets.filter(set=>set.lift===objective&&monday(set.day)===start).map(set=>set.day)).size
 }
 
 export function suggested(book:Journal,sets:SetFact[],start:number,objective:Objective){
   const previous=[1,2,3,4].map(n=>countFor(book,sets,start-7*n,objective)).sort((a,b)=>a-b)
-  return Math.max(1,Math.min(3,previous[1]!))
+  return Math.max(1,Math.min(objective==='weekendDays'?2:3,previous[1]!))
 }

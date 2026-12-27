@@ -36,7 +36,7 @@ export function comparison(book:Journal,span:2|4|8,back:number,end=book.current)
   return {former,recent,earlier,latest,before,after,ready,matched:ready&&after>=before}
 }
 
-export function Weeks({studio,book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{studio?:Studio,trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
+export function Weeks({openCard,studio,book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{openCard?:boolean,studio?:Studio,trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
   const {t,i18n}=useTranslation()
   const {aim,choose,following,follow}=tracking
   const practice=trial?.state?.rounds??[]
@@ -61,7 +61,7 @@ export function Weeks({studio,book,reactions,react,guided,seen,note,teamUp,trial
     set(key);link(false);open(undefined);reveal()
     if(extras.includes(key))note(key)
   }
-  const [mode,set]=useState('nowWeek')
+  const [mode,set]=useState(openCard?'weeklyCard':'nowWeek')
   const [span,resize]=useState<2|4|8>(4)
   const [linked,link]=useState(false)
   const [back,look]=useState(4)

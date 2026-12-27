@@ -1,62 +1,69 @@
+import type {AccountControls} from './account'
 import {useState,useMemo} from 'react'
 import {useTranslation} from 'react-i18next'
 import {formatted,monday,eventFor, type Journal, type Week} from './journal'
-import {countFor, divisions, exercises, objectives, sampleSets, seasons, suggested, themes, type Attempt, type Objective} from './discovery'
+import {accountObjectives,countFor, divisions, exercises, objectives, sampleSets, seasons, suggested, themes, type Attempt, type Objective} from './discovery'
 import type {Practice} from './team'
 import './discovery.css'
 
 export function PersonalQuest({studio:s}:{studio:Studio}){
   const {word:w,date,lang}=useWords()
   const {book,sets,attempts}=s
-  const [objective,pick]=useState<Objective>(s.stats.find(x=>!x.quiet)?.lift??'attendance')
-  const [difficulty,choose]=useState<'ease'|'match'|'stretch'|'custom'>('match')
-  const [custom,setCustom]=useState(1)
+  const active=s.account?.view.state.attempts.find(a=>a.start===s.book.current)
+  const [objective,pick]=useState<Objective>(active?.objective??s.stats.find(x=>!x.quiet)?.lift??'attendance')
+  const [difficulty,choose]=useState<'ease'|'match'|'stretch'|'custom'>(active?'custom':'match')
+  const [custom,setCustom]=useState(active?.goal??1)
   const [selected,select]=useState<number>()
   const weeks=[...book.history.keys()].reverse().filter(day=>day<book.current)
   const start=selected??book.current
-  const basis=suggested(book,sets,start,objective)
+  const ceiling=objective==='weekendDays'?2:3
+  const basis=Math.min(ceiling,suggested(book,sets,start,objective))
   const earlier=weeks.filter(day=>day<start)
     .map(day=>({day,count:countFor(book,sets,day,objective)}))
   const reference=earlier.find(q=>q.count>0)
   const personalBest=earlier.reduce((n,q)=>Math.max(n,q.count),0)
 
 
-  const goal={ease:Math.max(1,basis-1),match:basis,stretch:Math.min(3,basis+1),custom}[difficulty]
+  const goal={ease:Math.max(1,basis-1),match:basis,stretch:Math.min(ceiling,basis+1),custom:Math.min(ceiling,custom)}[difficulty]
   const count=countFor(book,sets,start,objective)
+  const finished=(day:number)=>!!s.account&&s.attempts.some(a=>a.start===day&&(day!==book.current||s.wins.includes(a)))
   function add(attempt:Attempt){
+    if(s.account)return s.account.target(attempt)
     s.save(old=>[attempt,...old.filter(a=>a.start!==attempt.start)])
   }
   return <details className="studio">
     <summary>{w('quest')} · {s.wins.length} ★</summary>
-    <p>{w('trial')}</p>
-    <small>{w('proof')}</small>
-    <label>{w('preview')}<select value={start} onChange={e=>select(+e.target.value)}>
+    {!s.account&&<p>{w('trial')}</p>}
+    <small>{w(s.account?'trialCredit':'proof')}</small>
+    <label>{w(s.account?'historyWeek':'preview')}<select value={start} onChange={e=>select(+e.target.value)}>
       <option value={book.current}>{w('weekly')} · {date(book.current)}</option>
       {weeks.map(day=><option key={day} value={day}>{date(day)}</option>)}
     </select></label>
-    <label>{w('movement')}<select value={objective} onChange={e=>pick(e.target.value as Objective)}>
-      {objectives.map(key=><option key={key} value={key}>{w(key)}</option>)}
+    <label>{w(s.account?'days':'movement')}<select value={objective} onChange={e=>pick(e.target.value as Objective)}>
+      {(s.account?accountObjectives:objectives).map(key=><option key={key} value={key}>{w(key)}</option>)}
     </select></label>
     <p>{w('basis')} · {basis}</p>
     {!!personalBest&&<p>{w('peak')} · {personalBest}</p>}
     {reference!==undefined&&<button className="link" onClick={()=>{
       choose('custom')
-      setCustom(Math.min(3,reference.count))
-    }}>{w('mirror')} · {date(reference.day)} · {Math.min(3,reference.count)}</button>}
+      setCustom(Math.min(ceiling,reference.count))
+    }}>{w('mirror')} · {date(reference.day)} · {Math.min(ceiling,reference.count)}</button>}
     <div className="choices">{(['ease','match','stretch','custom'] as const).map(key=>
       <button key={key} type="button" aria-pressed={difficulty===key} onClick={()=>choose(key)}>{w(key)}</button>)}</div>
-    {difficulty==='custom'&&<label>{w('days')}<select value={custom} onChange={e=>setCustom(+e.target.value)}>
-      {[1,2,3].map(n=><option key={n}>{n}</option>)}</select></label>}
+    {difficulty==='custom'&&<label>{w('days')}<select value={Math.min(ceiling,custom)} onChange={e=>setCustom(+e.target.value)}>
+      {[1,2,3].slice(0,ceiling).map(n=><option key={n}>{n}</option>)}</select></label>}
     <p aria-live="polite">{w(objective)} · {count}/{goal} {count>=goal?'✓ '+w('won'):''}</p>
-    <button onClick={()=>add({start,objective,goal})}>{w('start')} · {date(start)}</button>
+    <button disabled={finished(start)} onClick={()=>add({start,objective,goal})}>{w('start')} · {date(start)}</button>
     <div aria-live="polite">
       {s.wins.length>0&&<p>★ {w('stamp')} · {w('unlock')}</p>}
       {s.wins.length>=2&&<b>{w('coach')}</b>}
       {!!attempts.length&&<h3>{w('history')}</h3>}
       {attempts.map(a=><p key={a.start}>{date(a.start)} · {w(a.objective)} · {countFor(book,sets,a.start,a.objective)}/{a.goal}
         {s.wins.includes(a)&&' ✓ '}
-        {a.start!==book.current&&<button onClick={()=>{
-          add({...a,start:book.current});select(book.current);pick(a.objective);choose('custom');setCustom(a.goal)
+        {s.account&&a.source!==undefined&&<small> · {w('replay')} · {date(a.source)}</small>}
+        {s.account&&<small> · {w(s.wins.includes(a)?'finalized':a.start===book.current?'pending':'closed')}</small>}
+        {a.start!==book.current&&<button disabled={finished(book.current)} onClick={()=>{
+          add({...a,start:book.current,source:a.start});select(book.current);pick(a.objective);choose('custom');setCustom(a.goal)
         }}>{w('replay')}</button>}</p>)}
     </div>
   </details>
@@ -74,11 +81,13 @@ export function IllustratedWeek({studio:s,week}:{studio:Studio,week:Week}){
   const success=s.wins.find(a=>a.start===week.start)
   const count=week.days.length
 
-  const line=w(count===1?'solo':count===2?'duo':'many')
-  const summary=w('days')+' × '+count+' · '+w('newBest')+' × '+records.length
+  const restGap=s.account&&week.days.some((day,index)=>index>0&&day-week.days[index-1]!>=3)
+  const line=w(restGap?'wellRested':count===1?'solo':count===2?'duo':'many')
+  const summary=w('days')+' × '+count+(s.account?' · '+w('badges')+' × '+week.awards.length:' · '+w('newBest')+' × '+records.length)
   const sticker=s.pin==='ticket'&&s.pass?w(s.pin)+' '+seasonName(s.pass.id):w(s.pin)
   const colour={lime:'#c0fa50',ember:'#ff996d',ice:'#91e8ff'}[s.theme]
   const delta=w('delta')+' · '+(count-prior)
+  const daysOfWeek=week.days.map(day=>new Intl.DateTimeFormat(lang,{weekday:'short',timeZone:'UTC'}).format(new Date(day*86400000))).join(' · ')
   const pattern=weeklySets.length?objectives.slice(1).map(lift=>({lift,count:weeklySets.filter(x=>x.lift===lift).length}))
     .filter(x=>x.count>0).map(x=>w(x.lift)+' × '+x.count).join(' · '):''
   return <div className="illustrated">
@@ -94,14 +103,16 @@ export function IllustratedWeek({studio:s,week}:{studio:Studio,week:Week}){
           <path d="M102 -18v5m14 -5v5m-13 6q6 7 12 0" fill="none" strokeLinecap="round"/>
         </g>
         <text x="16" y="166">{summary}</text>
+        {s.account&&<text x="16" y="146" fontSize="11">{daysOfWeek}</text>}
         <text x="16" y="190">{delta}</text>
         <text x="16" y="214" fontSize="11">{line}</text>
       </g>
     </svg>
-    <p>{w('pattern')} · {pattern}</p>
+    {s.account?<p>{w('weekPattern')} · {daysOfWeek}</p>:<p>{w('pattern')} · {pattern}</p>}
     {!!records.length&&<p>★ {w('newBest')} · {records.map(x=>w(x.lift)+' '+x.record.kg+' kg × '+x.record.reps).join(', ')}</p>}
     {success&&<p>★ {w('won')} · {w(success.objective)} × {success.goal}</p>}
     {event.hits!==undefined&&<p>★ {w('event')} · {w('earned')}</p>}
+    {s.account&&<small>{w('privateFile')}</small>}
     <button onClick={e=>{
       const svg=e.currentTarget.parentElement!.querySelector('svg')!
       const source=new XMLSerializer().serializeToString(svg)
@@ -115,6 +126,26 @@ export function IllustratedWeek({studio:s,week}:{studio:Studio,week:Week}){
 }
 
 const copy={
+  wellRested:['Two days off. Then the sequel.','Dois dias de pausa. Depois, a sequela.'],
+  weekdays:['Monday to Friday','Segunda a sexta-feira'],
+  weekendDays:['Saturday and Sunday','Sábado e domingo'],
+  accountTitle:['My private progress','O meu progresso privado'],
+  withdrawal:['Changes to your history can change unlocks.','As correções ao histórico podem alterar os desbloqueios.'],
+  requirement:['Unlock condition','Condição de desbloqueio'],
+  oneTheme:['Complete a weekly challenge','Completa um desafio semanal'],
+  twoThemes:['Complete challenges in two different weeks','Completa desafios em duas semanas diferentes'],
+  festival:['Collect four event designs','Reúne quatro desenhos de eventos'],
+  fourWeeks:['Complete four active weeks in one quarter','Completa quatro semanas ativas num trimestre'],
+  trialCredit:['Training days from your settled history. Replays use the same target.','Dias de treino do histórico reconciliado. As desforras usam a mesma meta.'],
+  historyWeek:['Target week','Semana do objetivo'],
+  badges:['Medals','Medalhas'],weekPattern:['Training dates','Datas de treino'],
+  privateFile:['Private download. This file includes your dates and weekly totals.','Transferência privada. O ficheiro inclui as tuas datas e totais semanais.'],
+  inventory:['Reward inventory','Inventário de prémios'],equipped:['Equipped','Em uso'],
+  available:['Available','Disponível'],lockedItem:['Locked','Bloqueado'],
+  saveInfo:['Private account · Sync enabled','Conta privada · Sincronização ativa'],
+  unavailable:['Exercise comparisons need additional permission. Your card uses qualifying days.','As comparações de exercícios exigem autorização adicional. O cartão usa dias elegíveis.'],
+  finalized:['Target completed','Objetivo cumprido'],
+  pending:['In progress','Em curso'],closed:['Week closed','Semana encerrada'],
   liftWeeks:['Active weeks with the same exercise','Semanas ativas com o mesmo exercício'],
   tied:['Tied favourites','Favoritos empatados'],
 
@@ -179,27 +210,32 @@ function useWords(){
   return {lang,word:(key:Key)=>copy[key][lang==='pt-PT'?1:0],date:(day:number)=>formatted(day,lang)}
 }
 
-export function useStudio(book:Journal|undefined,level:number,practice?:Practice){
+export function useStudio(book:Journal|undefined,level:number,practice?:Practice,account?:AccountControls){
   const [theme,paint]=useState<Key>('lime')
   const [title,wear]=useState<Key>('rookie')
   const [pin,display]=useState<Key>('none')
   const [period,setPeriod]=useState<number>()
   const [discovered,discover]=useState(false)
-  const [attempts,save]=useState<Attempt[]>([])
+  const [localAttempts,save]=useState<Attempt[]>([])
+  const attempts=account?.view.state.attempts??localAttempts
   const facts=useMemo(()=>{
     if(!book)return
-    const sets=sampleSets([...book.history.values()].flatMap(w=>w.days))
+    const sets=account?[]:sampleSets([...book.history.values()].flatMap(w=>w.days))
     const designs=new Set([...book.history.keys()].map(start=>eventFor(book,start)).filter(e=>e.hits!==undefined).map(e=>e.key))
     return {designs,sets,stats:exercises(sets,book.today),archive:seasons(book)}
-  },[book])
+  },[book,!!account])
   if(!facts||!book)return
-  const {sets,stats,archive,designs}=facts
+  const {sets,stats,designs}=facts
+  const proof=account?.view.evidence
+  const archive=proof?.archive??facts.archive
 
 
-  const wins=attempts.filter(a=>countFor(book,sets,a.start,a.objective)>=a.goal)
-  const team=practice?.rounds.filter(q=>q.progress===q.total).length??0
-  const titles:Key[]=['rookie']
-  const pins:Key[]=['none']
+  const wins=attempts.filter(a=>proof
+    ? proof.completed.some(q=>q.start===a.start&&q.completed!==null)
+    : countFor(book,sets,a.start,a.objective)>=a.goal)
+  const team=account?0:practice?.rounds.filter(q=>q.progress===q.total).length??0
+  let titles:Key[]=['rookie']
+  let pins:Key[]=['none']
   if(level>=2)titles.push('regular')
   const exerciseWeeks=Math.max(0,...stats.map(item=>new Set(item.log.map(set=>monday(set.day))).size))
   if(exerciseWeeks>=2)titles.push('plates')
@@ -208,17 +244,49 @@ export function useStudio(book:Journal|undefined,level:number,practice?:Practice
   if(team) pins.push('crew')
   if(exerciseWeeks>=4)pins.push('liftStar')
   if(designs.size===4)pins.push('rotation')
-  const passes=archive.filter(s=>s.active>=4)
-  const pass=passes.find(q=>q.id===period)??passes[0]
+  const passes=archive.filter(s=>proof?proof.passes.includes(s.id):s.active>=4)
+  const pass=passes.find(q=>q.id===(account?.view.state.period??period))??passes[0]
   if(passes.length)pins.push('ticket')
-  const colours=themes.slice(0,level>=4?3:level>=2?2:1)
-  return {exerciseWeeks,pass,setPeriod,discovered,discover,designs,book,level,stats,sets,archive,team,passes,attempts,save,wins,
-    colours,theme:colours.find(c=>c===theme)??'lime',paint,
-    titles,title:titles.includes(title)?title:'rookie' as const,wear,
-    pins,pin:pins.includes(pin)?pin:'none' as const,display}
+  const colours=proof?.colours??themes.slice(0,level>=4?3:level>=2?2:1)
+  if(proof){
+    titles=titles.filter(key=>proof.titles.includes(key))
+    pins=pins.filter(key=>proof.pins.includes(key))
+  }
+  const persisted=account?.view.state
+  return {account,exerciseWeeks,pass,setPeriod:account?(id:number)=>account.set('period',id):setPeriod,
+    discovered:account?persisted!.seen.includes('locker'):discovered,
+    discover:account?()=>account.set('seen','locker'):discover,designs,book,level,stats,sets,archive,team,passes,attempts,save,wins,
+    colours,theme:colours.find(c=>c===(persisted?.theme??theme))??'lime',paint:account?(key:Key)=>account.set('theme',key):paint,
+    titles,title:titles.find(key=>key===(persisted?.title??title))??'rookie',wear:account?(key:Key)=>account.set('title',key):wear,
+    pins,pin:pins.find(key=>key===(persisted?.pin??pin))??'none',display:account?(key:Key)=>account.set('pin',key):display}
 }
 export type Studio=NonNullable<ReturnType<typeof useStudio>>
 
+function Inventory({studio:s}:{studio:Studio}){
+  const {word:w}=useWords()
+  const items:[Key,boolean,boolean,string][]=[
+    ['regular',s.titles.includes('regular'),s.title==='regular',w('level')+' 2'],
+    ['ember',s.colours.includes('ember'),s.theme==='ember',w('level')+' 2'],
+    ['ice',s.colours.includes('ice'),s.theme==='ice',w('level')+' 4'],
+    ['stamp',s.pins.includes('stamp'),s.pin==='stamp',w('oneTheme')],
+    ['coach',s.titles.includes('coach'),s.title==='coach',w('twoThemes')],
+    ['rotation',s.pins.includes('rotation'),s.pin==='rotation',w('festival')],
+    ['ticket',s.pins.includes('ticket'),s.pin==='ticket',w('fourWeeks')]
+  ]
+  return <details onToggle={e=>{if(e.currentTarget.open&&!s.discovered)s.discover(true)}}>
+    <summary>{w('inventory')} · {items.filter(item=>item[1]).length}/{items.length}</summary>
+    <p>{w('withdrawal')}</p>
+    {items.map(([id,available,on,rule])=><details key={id}>
+      <summary>{w(id)} · {w(on?'equipped':available?'available':'lockedItem')}</summary>
+      <p>{w('requirement')} · {rule}</p>
+      {available&&<button aria-pressed={on} onClick={()=>{
+        if(s.titles.includes(id))s.wear(on?'rookie':id)
+        else if(s.pins.includes(id))s.display(on?'none':id)
+        else s.paint(on?'lime':id)
+      }}>{w(on?'none':'equip')} · {w(id)}</button>}
+    </details>)}
+  </details>
+}
 function seasonName(id:number){
   return Math.floor(id/4)+' · Q'+(id%4+1)
 }
@@ -242,8 +310,9 @@ export function Locker({studio:s}:{studio:Studio}){
 
   const showSet=(set:typeof s.sets[number])=>date(set.day)+' · '+set.kg.toLocaleString(lang)+' kg × '+set.reps.toLocaleString(lang)
   return <section className="studio">
-    <small>{w('trial')}</small>
+    <small>{w(s.account?'saveInfo':'trial')}</small>
     <Ribbon studio={s}/>
+    {s.account?<><p>{w('unavailable')}</p><Inventory studio={s}/></>:<>
     <details onToggle={e=>{if(e.currentTarget.open)reveal(true)}}>
       <summary>{w('training')}</summary>
       {item&&favourite?<div>
@@ -263,6 +332,7 @@ export function Locker({studio:s}:{studio:Studio}){
     </details>
     {favourite&&<p aria-live="polite">{opened?
       w(variety.size===3?'variety':'repeat')+' · '+w('reason')+' · '+[...variety].map(id=>w(id)+' × '+s.sets.filter(set=>set.lift===id&&recent.includes(set.day)).length).join(', '):w('hint')}</p>}
+    </>}
     <details><summary>{w('season')} · {w(divisions[current.placement]!)}</summary>
       <p>{w('rules')}</p>
       <b>{w(current.placement===3?'divisionHold':'nextDivision')} · {w(divisions[Math.min(3,current.placement+1)]!)}</b>
@@ -281,20 +351,20 @@ export function Locker({studio:s}:{studio:Studio}){
         {s.passes.map(pass=><option key={pass.id} value={pass.id}>{seasonName(pass.id)}</option>)}
       </select></label>}
       <p>{w('level')} 2 · {w('regular')} + {w('ember')} / {w('level')} 4 · {w('ice')}</p>
-      <p>{w('liftWeeks')} × 2 · {w('plates')} / {w('won')} × 1 · {w('stamp')} / × 2 · {w('coach')}</p>
-      <p>{w('complete')} {s.team} · {w('crew')} / {w('active')} × 4 · {w('ticket')}</p>
-      <p>{w('styles')} {s.designs.size}/4 · {w('rotation')} / {w('liftWeeks')} {s.exerciseWeeks}/4 · {w('liftStar')}</p>
+      {!s.account&&<p>{w('liftWeeks')} × 2 · {w('plates')} / {w('won')} × 1 · {w('stamp')} / × 2 · {w('coach')}</p>}
+      {!s.account&&<p>{w('complete')} {s.team} · {w('crew')} / {w('active')} × 4 · {w('ticket')}</p>}
+      {!s.account&&<p>{w('styles')} {s.designs.size}/4 · {w('rotation')} / {w('liftWeeks')} {s.exerciseWeeks}/4 · {w('liftStar')}</p>}
     </details>
   </section>
 }
 
 export function Ribbon({studio:s,visit}:{studio:Studio,visit?:(page:'missions'|'profile')=>void}){
   const {word:w}=useWords()
-  const destination=s.discovered&&(!s.wins.length||s.pin!=='none')?'missions':'profile'
+  const destination=(s.account||s.discovered)&&(!s.wins.length||s.pin!=='none'&&s.book.history.size>0)?'missions':'profile'
   return <div className={'lockerBand '+s.theme}>
     <strong>{w(s.title)}</strong>
-    {visit&&s.stats.length>0&&<button className="link" onClick={()=>visit(destination)}>
-      {w(!s.discovered?'discover':!s.wins.length?'tryQuest':s.pin==='none'?'equip':'replayCard')} →
+    {visit&&(s.account||s.stats.length>0)&&<button className="link" onClick={()=>visit(destination)}>
+      {w(!s.account&&!s.discovered?'discover':!s.wins.length?'tryQuest':s.pin==='none'?'equip':'replayCard')} →
     </button>}
     {s.pin!=='none'&&<span><i aria-hidden="true">{s.pin==='crew'?'✦':s.pin==='ticket'?'♛':'★'}</i> {w(s.pin)}
     {s.pin==='ticket'&&s.pass?' · '+seasonName(s.pass.id):''}</span>}

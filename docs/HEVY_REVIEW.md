@@ -10,6 +10,12 @@ We request permission to read workouts, their changes and individual workouts af
 
 Cloudflare hosts the application and processes requests. D1 stores session, account and workout digests, timestamps, a proposed nullable eligibility flag, cursors and encrypted OAuth credentials. A webhook ID is encrypted for retrieval. Temporary change rows are removed when a pass commits. We do not persist workout titles, notes, profile photos or raw responses. Disconnecting in Arena deletes the connection and dependent active rows. Hevy authorization can also be revoked in Apps and AI plugins. Remote revocation is detected on rejected API access or renewal. In the pilot sessions expire after 24 hours and the next successful scheduled cleanup removes expired data.
 
+### Additional private permission requested before activation
+
+May a connected person separately authorize saving a private profile under their provider account digest? The D1 candidate stores the first calendar zone, selected items, discovery prompts, dated challenge targets and completions, training-day counts, divisions and earned item identifiers. Sign-out deletes the connection and workout rows. Opted-in progress survives session expiry and device changes. Users can erase it directly, disconnect and erase, or sign back in to manage it. Active detected revocation erases saved progress. While disconnected the service lacks a credential to detect later remote revocation. Please confirm acceptable retention, reauthorization, deletion callbacks and owner-assisted erasure for disconnected users.
+
+Please also review private on-device SVG downloads from weekly totals and the weekday calendar. The download requires a deliberate click. There is no public upload, address book import or relationship lookup. The permission boundary for additional exercise evidence is disconnected from the importer. [Storage details and correction rules](PRIVATE_PROGRESS.md).
+
 ## Reviewer walkthrough once access is approved
 
 1. Open a freshly issued private invitation. Check the disclosure and switch between English and Portuguese. Use your own account. Never send tokens, passwords or callback links.
