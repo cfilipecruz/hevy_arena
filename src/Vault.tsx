@@ -82,14 +82,18 @@ export function Vault(){
         status==='corrected'?label('Invalid after correction','Inválido após correção'):
         status==='revoked'?label('Revoked','Revogado'):label('No matching private certificate','Nenhum certificado privado encontrado')}</p>}
       {current&&<article>
-        <small>{current.title?label('Discovery','Descoberta'):t('privateLabel')} · v{current.version}</small>
         <h3>{name(current)}</h3>
         <p>{current.rule??t(current.motif+'Info',{count:current.goal})} {current.family&&current.tier===3&&t('threeYears')}</p>
         <b>{t('earnedDate')} {formatted(current.date,lang)}</b>
-        <p>{current.historical?label('Historical import','Histórico importado'):label('Since connecting','Desde a ligação')} · {current.value} / {current.goal}</p>
-        <p>{label('Active days at unlock','Dias ativos na conquista')} · {current.days}</p>
-        {current.issued?<><p>{label('Issued','Emitido')} · {date(current.issued)}</p>
-          <button onClick={()=>{if(confirm(label('Revoke this certificate?','Revogar este certificado?')))void run('revoke')}}>{label('Revoke','Revogar')}</button></>:
+        <details>
+          <summary>{t('awardHistory')}</summary>
+          <small>{current.title?label('Discovery','Descoberta'):t('privateLabel')} · v{current.version}</small>
+          <p>{current.historical?label('Historical import','Histórico importado'):label('Since connecting','Desde a ligação')} · {current.value} / {current.goal}</p>
+          <p>{label('Active days at unlock','Dias ativos na conquista')} · {current.days}</p>
+          {current.issued&&<p>{label('Issued','Emitido')} · {date(current.issued)}</p>}
+        </details>
+        {current.issued?
+          <button onClick={()=>{if(confirm(label('Revoke this certificate?','Revogar este certificado?')))void run('revoke')}}>{label('Revoke','Revogar')}</button> :
           <button onClick={()=>run('issue')}>{label('Issue my private certificate','Emitir o meu certificado privado')}</button>}
       </article>}
     </fieldset>

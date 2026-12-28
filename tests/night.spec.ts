@@ -161,7 +161,7 @@ test('historical credits, event stickers, seasonal stamps and private certificat
   await expect(page.getByText(en.older)).toHaveCount(0)
   await click(en.collection)
   await click(en.crown)
-  await click(en.certificate)
+  await click(en.medalDetails)
   await expect(page.getByRole('dialog')).toContainText(en.certNote)
   await click(en.close)
   await click(en.missions)
