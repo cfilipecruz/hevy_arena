@@ -10,11 +10,15 @@ The first selected IANA zone defines the weekly calendar. Level thresholds reuse
 
 The archive rebuilds from authorized settled history, including edited or removed workouts. Stored completion evidence includes credited day counts and the completion day. A historical attempt can be replayed against the current week. The server limits objectives to one target per week and at most 520 retained weeks. Missed attempts stay in history. Permanent XP uses the existing day caps. Seasons and archived cards reflect the latest corrected history at the next settled read. A card uses the current display choices, eligible days, weekly XP, awards and last-week comparison. Download is an explicit private SVG action. There is no public file host.
 
-## Retention and deletion
+## Profile updates
 
 Migration 0009 stores the hashed owner key, zone, update time, monotonic version and a constrained JSON record. This contains cosmetics, earned inventory IDs, medal choices, tips, reactions, targets and completion counts, time-bucketed season results, a non-secret change stamp and derived level. No extra copies of raw workouts, notes, credentials, precise start times or third-party identities are added. The stamp identifies a connection generation, a settled revision and a local date. The Worker reuses the stored projection for cosmetic-only changes within that boundary. Calendar-dependent commands read the full settled history again. Future starts bypass the cache.
 
-Sign-out and atomic OAuth renewal discard the old connection, token storage, detailed history and vault credentials. Explicitly retained progression is restored for that same account. Expiry removes session data on cleanup. An active provider rejection or disconnect triggers profile erasure. After expiry or voluntary sign-out there is no remote token to check for later revocation. Sign back in to manage or erase the profile. A provider revocation outside an active session requires an owner-supported erasure path before release. Confirm provider backup handling and retention policy during review. Consent withdrawal removes the D1 profile immediately while connected. A downloaded file belongs to the user.
+Showcase edits apply one slot at a time against the last committed version. A medal moved between featured slots vacates its old position. The server validates equipment against the settled inventory.
+
+## Retention and deletion
+
+Sign-out and atomic session replacement on reauthorization discard the old connection, token storage, detailed history and vault credentials. Explicitly retained progression is restored for that same account. Expiry removes session data on cleanup. An active provider rejection or disconnect triggers profile erasure. After expiry or voluntary sign-out there is no remote token to check for later revocation. Sign back in to manage or erase the profile. A provider revocation outside an active session requires an owner-supported erasure path before release. The [retention proposal](../HEVY_REVIEW.md) requires approval and operational verification. No automatic profile purge currently runs. Consent withdrawal removes the D1 profile immediately while connected. A downloaded file belongs to the user.
 
 ## Review and rollback
 

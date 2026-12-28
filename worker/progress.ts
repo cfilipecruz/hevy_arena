@@ -84,6 +84,8 @@ progress.post('/',async c=>{
   if(input.action==='set'&&typeof field==='string'&&['theme','title','pin','period','showcase'].includes(field)&&
       JSON.stringify(state[field as keyof Progress])!==JSON.stringify(input.value))return c.body(null,403)
 
+  if(field==='slot'&&state.showcase.some((id,i)=>id!==draft.showcase[i]))return c.body(null,403)
+
   // Rebuild derived evidence from corrected activity. Never accept a client score.
   const json=JSON.stringify({...state,evidence,stamp})
   if(json.length>100000)return c.body(null,413)

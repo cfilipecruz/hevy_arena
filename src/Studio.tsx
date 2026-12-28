@@ -249,8 +249,8 @@ export function useStudio(book:Journal|undefined,level:number,practice?:Practice
   if(passes.length)pins.push('ticket')
   const colours=proof?.colours??themes.slice(0,level>=4?3:level>=2?2:1)
   if(proof){
-    titles=titles.filter(key=>proof.titles.includes(key))
-    pins=pins.filter(key=>proof.pins.includes(key))
+    titles=proof.titles as Key[]
+    pins=proof.pins as Key[]
   }
   const persisted=account?.view.state
   return {account,exerciseWeeks,pass,setPeriod:account?(id:number)=>account.set('period',id):setPeriod,

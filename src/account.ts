@@ -16,7 +16,7 @@ export function accountPortrait(starts:number[],zone:string,now:number){
 }
 
 export const flags=['guided','direct','weeklyCard','versus','events','rankPath','locker'] as const
-export type Preference='theme'|'title'|'pin'|'period'|'guided'|'showcase'|'seen'|'aim'|'reaction'
+export type Preference='theme'|'title'|'pin'|'period'|'guided'|'slot'|'showcase'|'seen'|'aim'|'reaction'
 export function initialProgress(){
   return {
     theme:'lime',title:'rookie',pin:'none',period:null as number|null,
@@ -117,6 +117,17 @@ export function applyProgress(state:Progress,book:Journal|undefined,action:Recor
     return {...state,seen:[...new Set([...seen,value])]}
   }
   if(field==='guided'&&typeof value==='boolean')return {...state,guided:value}
+  // Apply queued edits to the latest committed profile, not a stale browser array.
+  if(field==='slot'&&value&&typeof value==='object'){
+    const {index,id}=value as Record<string,unknown>
+    if(typeof index!=='number'||!Number.isInteger(index)||index<0||index>=4||
+       typeof id!=='string'||id.length>80)return null
+    const showcase=state.showcase.map((item,i)=>{
+      if(i===index)return id
+      return index>0&&i>0&&item===id?'':item
+    })
+    return {...state,showcase}
+  }
   if(field==='showcase'&&Array.isArray(value)&&value.length===4&&
     value.every(x=>typeof x==='string'&&x.length<=80)){
     const selected=value.slice(1).filter(Boolean)

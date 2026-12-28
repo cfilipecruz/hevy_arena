@@ -26,9 +26,9 @@ export function useDisplay(example?:string,account?:AccountControls){
   })
   const values=account?.view.state.showcase??local
   function update(slot:number,id:string){
+    if(account)return account.set('slot',{index:slot,id})
     const next=Array.from({length:4},(_,i)=>i===slot?id:values[i]??'')
     if(id&&slot>0)for(let i=1;i<4;i++)if(i!==slot&&next[i]===id)next[i]=''
-    if(account)return account.set('showcase',next)
     set(next)
     if(key)try{localStorage.setItem(key,JSON.stringify(next))}catch{ /* Memory only. */ }
   }

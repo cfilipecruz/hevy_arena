@@ -73,6 +73,7 @@ export function AccountAccess({identity,children}:{identity:Identity,children:(a
     {view===null&&<details className="studio">
       <summary>{t('accountEnable')}</summary>
       <p>{t('accountConsent')}</p>
+      <p>{t('accountPrivacy')}</p>
       <button disabled={busy} onClick={()=>submit({action:'enable',zone:Intl.DateTimeFormat().resolvedOptions().timeZone})}>{t('accountSave')}</button>
     </details>}
     {view&&<details className="studio">
