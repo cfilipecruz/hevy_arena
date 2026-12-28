@@ -14,7 +14,7 @@ for (const width of [320,375,390,430,768,820,1024,1280,1440]){
     const sizes=await nav.locator('button').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect()))
     expect(sizes.every(box=>box.width>=44&&box.height>=44&&box.right<=width)).toBe(true)
     const activate=async(text:string)=>{
-      const button=nav.getByRole('button',{name:text,exact:true})
+      const button=(text===en.profile||text===pt.profile?page:nav).getByRole('button',{name:text,exact:true})
       await button.click()
       await expect(button).toHaveAttribute('aria-current','page')
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
@@ -33,6 +33,7 @@ for (const width of [320,375,390,430,768,820,1024,1280,1440]){
       await page.goBack()
       await expect(nav.locator('[aria-current]')).toHaveText(copy.missions)
       await expect(page.locator('.chosenFlag')).toHaveText(copy.questPlanned)
+      await activate(copy.seasons)
       await activate(copy.profile)
       await page.screenshot({path:'test-results/profile-'+lang+width+'.png'})
       await page.getByRole('button',{name:copy.settings,exact:true}).click()
@@ -50,8 +51,33 @@ test('a live portrait has no sample path or test controls',async({page})=>{
   await page.getByText(en.skip).click()
   await expect(page.locator('.samples,[href*="demo"]')).toHaveCount(0)
   await expect(page.getByText(en.status)).toHaveCount(0)
-  await page.locator('nav').getByText(en.profile).click()
+  await page.locator('.avatarJump').click()
   await page.getByRole('button',{name:en.settings,exact:true}).click()
   await page.getByRole('button',{name:en.liveControls}).click()
   await expect(page.getByRole('button',{name:en.disconnect})).toBeVisible()
+})
+
+test('home opens specific awards and rank titles stay separate from promotion',async({page})=>{
+  await page.goto('/?demo')
+  await page.getByText(en.skip).click()
+  for(const reward of ['.nextPin','.mini:not(.nextPin)']){
+    const shortcut=page.locator('.reward '+reward)
+    const name=await shortcut.locator('b').innerText()
+    await shortcut.click()
+    await expect(page.getByRole('dialog')).toContainText(name)
+    await page.keyboard.press('Escape')
+    await page.locator('.dock button').first().click()
+  }
+  await page.locator('.levelPanel button.link').first().click()
+  const current=page.locator('.promotion [aria-current]')
+  const rank=await current.locator('h2').innerText()
+  await page.locator('.promotion button').first().click()
+  await expect(page.locator('.showcase strong').first()).toHaveText(en.rookie)
+  await expect(current.locator('h2')).toHaveText(rank)
+  await page.locator('.pageTabs button').first().click()
+  for(let n=0;n<3;n++){
+    await page.locator('.freeSpot').nth(n).click()
+    await expect(page.locator('.customize select').nth(n+1)).toBeFocused()
+    await page.locator('.wardrobe summary').click()
+  }
 })

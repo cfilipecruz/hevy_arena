@@ -9,7 +9,7 @@ import './album.css'
 export const metals=['bronze','silver','gold','legendary']
 const hidden=(a:Award)=>a.date===undefined&&a.group==='secret'
 const timeAwards=new Set(['rooster','owl','lunch','alarm','hourglass','firefly'])
-type Display={vault?:boolean,historyThrough?:number,book:Journal,display:ProfileDisplay,first:boolean}
+type Display={awardId?:string,vault?:boolean,historyThrough?:number,book:Journal,display:ProfileDisplay,first:boolean}
 
 // Presentation only. Keep the original witnesses, IDs and unlock dates.
 const numerals=['I','II','III','IV']
@@ -229,7 +229,7 @@ export function Collection(props:Display){
   const {t,i18n}=useTranslation()
   const {book,first,historyThrough}=props
   const [filter,set]=useState('all'),[tier,metal]=useState('anyTier'),[sort,order]=useState('recent'),[category,choose]=useState('all')
-  const [item,select]=useState<Stage>()
+  const [item,select]=useState<Stage|undefined>(()=>props.awardId?props.display.cards.flatMap(card=>card.stages).find(stage=>stage.id===props.awardId):undefined)
   const [candidate,propose]=useState<Choice>()
   const dialog=useRef<HTMLDialogElement>(null)
   useLayoutEffect(()=>{

@@ -86,7 +86,7 @@ test('verified session uses local days, skips repeats and never persists history
 test('replays preserve historical credits, rank and the medal shelf',async ({page})=>{
   await page.goto('/?demo')
   await page.getByRole('button',{name:en.skip}).click()
-  const panels = page.locator('.panels')
+  const panels = page.locator('.arenaFeed')
   const baseline = await panels.textContent()
   const replay = page.getByRole('button',{name:en.again})
   let count:string|undefined
@@ -181,7 +181,7 @@ test('historical credits, event stickers, seasonal stamps and private certificat
   await click(en.grit)
   await click(en.profile)
   await click(en.seasons)
-  await expect(page.getByText(en.tourTitle)).toBeVisible()
+  await expect(page.locator('.tourBanner')).toContainText(en.tourTitle)
   await click(en.missions)
   await click(en.history)
   await page.locator('.questArchive button').first().click()

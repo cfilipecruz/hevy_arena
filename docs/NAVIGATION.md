@@ -1,6 +1,6 @@
 # Arena navigation
 
-Home, Medals, Quests, Friends and Profile are available after onboarding. At 760 CSS pixels or narrower, a five-column bottom bar reserves safe space for the device inset. A sticky top row takes over on larger displays. Browser back and forward restore destinations in the current document. Only the destination is added to browser history. The compact language control remains in the header.
+Home, Medals, Quests, Seasons and Friends are available after onboarding. The header avatar opens Profile and stays accessible while scrolling. At 760 CSS pixels or narrower, a five-column bottom bar reserves safe space for the device inset. A sticky top row takes over on larger displays. Browser back and forward restore destinations in the current document. Only the destination is added to browser history. The compact language control remains in the header.
 
 ## Quests
 
@@ -32,6 +32,8 @@ The sample controls belong to the explicit demo. Session status resolves before 
 
 Run tests/design.spec.ts, tests/quests.spec.ts, tests/network.spec.ts and tests/navigation.spec.ts with the browser suite. It checks nine viewport sizes, both supported languages, touch target dimensions, goal selection, social entry, browser back and the absence of sample controls during a mocked personal session. Browser emulation cannot assess a physical handset's gestures or screen reader output.
 
-Home opens the current quarter through Profile's Seasons tab. Personal sticker progress follows the Monday of each event week. The countdown ends on the first Monday of the next quarter. Participation is unranked.
+Home leads with the weekly target and links recent and upcoming medals to their requirement sheets. Its lifetime panel opens the rank timeline. Wearing an earned title leaves the current rank and lifetime XP intact.
 
-Edit profile groups titles, three featured slots, animated medals and seasonal stamps. Selecting an occupied slot replaces its medal. Settings holds onboarding replay. The standalone sample uses local choices and synthetic histories. Connected profiles keep choices in memory.
+Seasons tracks personal event designs by the Monday of each week. The countdown ends on the first Monday of the next quarter. Three distinct designs earn the season stamp. The fourth completes the set. The archive lists earlier quarters with recorded activity. Personal participation is unranked.
+
+The reward inventory shows appearance, equipped title, animated medals and season stamps. Selecting an occupied slot replaces its medal. Settings holds onboarding replay. The standalone sample uses local choices and synthetic histories. Connected profiles keep choices in memory.

@@ -1,0 +1,211 @@
+
+#arenaHeader { gap:8px }
+#arenaHeader label { margin-left:auto }
+.avatarJump { display:flex; align-items:center; gap:6px; padding:2px 8px; background:#243444; color:#baddf5; text-transform:none }
+.avatarJump .pin { width:42px; margin:0 }
+.avatarJump span { max-width:12ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.avatarJump[aria-current] { outline:2px solid var(--lime) }
+main > section.compactIdentity:not(.hero) {
+  display:flex; align-items:center; gap:14px; padding:5px 0;
+  background:none; border:none; margin:0 0 10px
+}
+.compactIdentity>div:first-child { width:clamp(62px,10vw,94px); flex:none; padding:0 }
+.compactIdentity .copy { padding:0; flex:1; min-width:0 }
+.compactIdentity .copy h1 { font-size:clamp(1.25rem,3vw,1.9rem); line-height:1.08; margin:0 }
+.compactIdentity .copy p { color:#abd2e7; margin:0; font-size:.96rem }
+.compactIdentity details { margin:0 }
+.compactIdentity summary { color:#abd2e7; padding:5px 0 }
+.arenaFeed,.arenaFeed .progressPair { display:flex; flex-direction:column; gap:12px; align-items:stretch }
+.arenaFeed section { min-width:0; margin:0; border-radius:18px }
+.arenaFeed section.objective {
+  display:flex; align-items:center; gap:18px; padding:20px; width:100%;
+  background:radial-gradient(circle at 85% 50%,#496535,transparent 38%),linear-gradient(120deg,#1d3429,#263728);
+  border:1px solid #89b67170
+}
+.arenaFeed .objective>.pin { width:24%; max-width:205px; order:2; margin:0; transform:rotate(8deg) }
+.arenaFeed .objective>div { flex:1; min-width:0 }
+.arenaFeed .objective h2 { font-size:clamp(1.75rem,4vw,3.3rem); line-height:1.04; margin:12px 0 }
+.arenaFeed .objective button { background:var(--lime); color:#17200e; min-height:48px }
+.arenaFeed .reward { display:flex; flex-wrap:wrap; gap:8px; padding:0; background:none; align-items:center }
+.arenaFeed .reward button.mini {
+  background:#1c2b37; display:flex; flex-direction:row; width:100%; align-items:center; text-align:left;
+  gap:12px; font-size:1rem; text-transform:none; letter-spacing:normal; padding:12px; color:var(--paper)
+}
+.arenaFeed .mini div { flex:1; min-width:0; overflow-wrap:anywhere }
+.arenaFeed .reward .mini small,.compactIdentity summary,.traits small { color:#acd5ee }
+.arenaFeed .mini span { display:block; font-size:.9rem; font-weight:400; margin-block:5px }
+.arenaFeed .reward .mini .pin { width:22%; max-width:82px }
+.arenaFeed .reward button.nextPin { background:linear-gradient(115deg,#27374a,#192531); flex-basis:100% }
+.arenaFeed .reward button.nextPin .pin { width:32%; max-width:152px }
+.arenaFeed .nextPin b { font-size:1.3rem }
+.arenaFeed .nextPin progress { width:100%; margin:8px 0 }
+.arenaFeed .progressPair section { padding:16px; width:100%; align-self:start }
+.arenaFeed .progressPair h2 { font-size:1.18rem; margin:6px 0 }
+.arenaFeed .progressPair progress { margin:8px 0; width:100% }
+.arenaFeed .progressPair p { font-size:.94rem; margin:4px 0 }
+.arenaFeed .progressPair .seasonTour { background:#312b21; margin:0 }
+.arenaFeed .seasonTour :is(small,.link,h2),.tourPage small,.tourPage h2 { color:#f0cd88 }
+:is(.tourPage,.arenaFeed .seasonTour) progress::-webkit-progress-value { background:#ebc17a }
+:is(.tourPage,.arenaFeed .seasonTour) progress::-moz-progress-bar { background:#ebc17a }
+.arenaFeed .levelPanel,.myProfile .showcase { background:linear-gradient(120deg,#312b42,#24232f) }
+.arenaFeed .levelPanel :is(h2,small,.link),.promotion small,.pathIntro b,.traits div+div b { color:#d5baf5 }
+.arenaFeed .levelLinks { justify-content:start; gap:12px }
+.arenaFeed .levelLinks:has(details[open]) { display:block }
+.arenaFeed .levelLinks summary { color:var(--paper) }
+.myProfile .showcase { overflow-wrap:anywhere; align-items:center }
+.myProfile .showcase h2 { text-transform:none }
+.traits,.rewardList,.designs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.traits>div,.rewardList>div,.designs>div { display:grid; align-content:start; gap:6px; background:#0002; border-radius:12px; padding:12px; min-width:0 }
+.traits>div:first-child { grid-column:1/-1 }
+.myProfile .playerGrid .inventory { grid-column:1/-1; padding-block:14px }
+.rewardList { margin-bottom:12px }
+.rewardList .link { text-align:left; padding:0 }
+.rewardList label { justify-content:start }
+.myProfile .settings { display:block; max-width:790px; margin:auto }
+.myProfile .settings section { display:flow-root; padding:16px 0; background:none; border-bottom:1px solid var(--edge); border-radius:0 }
+.myProfile .settings h2 { font-size:1.22rem; color:#a5cde5; margin:0 0 8px }
+.myProfile .settings label { justify-content:space-between; border-top:1px solid #ffffff12 }
+.myProfile .settings label:has(input) { justify-content:start }
+.myProfile .settings em { display:block; font-style:normal; color:var(--muted) }
+.myProfile .settings select { width:auto; max-width:100% }
+.pathIntro,.promotion { max-width:740px; margin:20px auto }
+.promotion { list-style:none; padding-left:18px }
+.promotion li { position:relative; border-left:3px solid #8976a7; padding:14px 0 20px 24px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px }
+.promotion li:last-child { border-color:transparent }
+.promotion li::before { content:''; position:absolute; top:16px; left:-11px; border:4px solid #cdb6ed; background:var(--ink); width:12px; height:12px; border-radius:50% }
+.promotion li[aria-current]::before { background:var(--lime) }
+.promotion li[aria-current] h2 { color:#dabdfa }
+.promotion :is(p,h2) { margin:4px 0 }
+.promotion button[aria-pressed=true] { color:var(--lime); background:var(--plate) }
+.tourBanner,.tourPrize { display:flex; gap:16px; padding:16px; align-items:center; background:linear-gradient(135deg,#45351f,#25231e); border-radius:18px }
+.tourBanner .pin,.tourPrize .pin { width:24%; max-width:175px; margin:0 }
+.tourBanner progress { width:100%; margin:14px 0 }
+.tourPage .designs .pin { width:min(90%,105px) }
+.tourPage .designs>div { background:var(--plate); overflow-wrap:anywhere }
+.tourPage .designs .collectedDesign { background:#343024; box-shadow:inset 0 0 0 1px #ebc17a }
+.designs p,.tourPrize p { margin:0; font-size:.93rem }
+.tourPrize { margin-top:14px }
+.tourPrize .pin { max-width:94px }
+.tourPage h2 { margin:18px 0 10px }
+@media(max-width:600px){
+  .avatarJump span { display:none }
+  #arenaHeader .mark { font-size:clamp(1rem,5vw,1.4rem) }
+  #arenaHeader select { padding:4px }
+  .arenaFeed section.objective { position:relative; padding:16px }
+  .arenaFeed .objective>.pin { position:absolute; top:8px; right:10px; width:20% }
+  .arenaFeed .objective :is(.objectiveHead,h2) { width:76% }
+  .arenaFeed .objective button { width:100% }
+  .myProfile .showcase { display:grid; grid-template-columns:68px minmax(0,1fr); align-items:start }
+  .myProfile .showcase>.pin { width:100% }
+  .myProfile .showcase:has(.wardrobe[open]) { display:block }
+  .myProfile .showcase:has(.wardrobe[open])>.pin { display:none }
+  .tourBanner { display:block }
+  .tourBanner .pin { float:right }
+}
+@media(min-width:601px){
+  .traits { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .traits>div:first-child { grid-column:auto }
+  .rewardList,.designs { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .arenaFeed .progressPair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .compactIdentity .copy { display:grid; grid-template-columns:1fr auto; align-items:center }
+  .compactIdentity .copy p { grid-column:1 }
+  .compactIdentity details { grid-column:2; grid-row:1/3; margin-left:12px }
+  .compactIdentity details[open] { grid-column:1/-1; grid-row:auto; margin:0 }
+}
+@media(min-width:920px){
+  .arenaFeed { display:grid; grid-template-columns:minmax(0,1fr) 315px; align-items:start }
+  .arenaFeed .objective { grid-column:1/-1; padding:20px 36px }
+  .arenaFeed .progressPair { display:flex; grid-column:2; grid-row:2 }
+  .arenaFeed section.reward { grid-column:1; grid-row:2 }
+  .arenaFeed .objective>.pin { width:20% }
+  .arenaFeed .reward button.nextPin .pin { width:35%; max-width:190px }
+  .myProfile .playerGrid>section:first-child { grid-column:1 }
+  .myProfile .playerGrid .inventory { grid-row:3 }
+  .myProfile .showcase .wardrobe:not([open]) { position:absolute; top:12px; right:20px }
+  .myProfile .showcase h2 { padding-right:180px }
+}
+
+.myProfile .pageTabs { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.myProfile .showcase { position:relative }
+.myProfile .showcase h2 { overflow-wrap:anywhere }
+.myProfile .totals { margin:12px 0 }
+.myProfile .playerGrid { row-gap:12px }
+.myProfile .inventory h2 { font-size:1.3rem }
+.myProfile .inventory .rewardList div { background:#202936 }
+.myProfile .inventory .rewardList small { color:#bcd8ef }
+.myProfile .settings section { min-height:0 }
+.myProfile .settings h2 { margin-top:0 }
+.myProfile .settings p { line-height:1.38 }
+.myProfile .settings select { flex-shrink:1 }
+#arenaHeader:has(.avatarJump) { position:sticky; top:0; z-index:13; background:var(--ink); padding:4px 0 }
+@media(min-width:761px){
+  body:has(.avatarJump) .dock { top:53px }
+  :root:has(.avatarJump) { scroll-padding-top:130px }
+}
+@media(max-width:760px){
+  :root:has(.avatarJump) { scroll-padding-top:65px }
+  .compactIdentity .copy h1.long { font-size:clamp(1rem,5vw,1.5rem) }
+}
+
+
+.arenaFeed .reward button.mini:focus-visible { outline:3px solid var(--paper); outline-offset:-3px }
+.arenaFeed .objective button { max-width:410px }
+.arenaFeed .objective h2 { overflow-wrap:anywhere }
+.myProfile .showcase .traits b { display:block }
+.myProfile .showcase .wardrobe summary { min-height:44px }
+.myProfile .rankLine progress { flex:1 }
+.myProfile .inventory .rewardList label { flex-wrap:wrap }
+#arenaHeader:has(.avatarJump) .mark { flex-shrink:1 }
+@media(max-width:360px) {
+  #arenaHeader:has(.avatarJump) { gap:3px }
+  #arenaHeader:has(.avatarJump) .mark { font-size:1.04rem }
+  .avatarJump { padding-inline:2px }
+  .myProfile .showcase { grid-template-columns:52px minmax(0,1fr) }
+  .myProfile .traits { grid-template-columns:minmax(0,1fr) }
+}
+
+.arenaFeed .progressPair .seasonTour h2 { font-size:1rem }
+.arenaFeed .levelPanel .levelLinks { border-top:1px solid #ffffff20 }
+.arenaFeed .levelPanel .levelLinks summary { font-size:.9rem }
+.arenaFeed .levelPanel .levelLinks details { margin:0 }
+.arenaFeed .levelPanel .levelLinks summary,.arenaFeed .progressPair button.link { min-height:44px }
+.arenaFeed .reward button.mini span:last-of-type { color:#bcd8ef }
+.arenaFeed .reward button.nextPin span:last-of-type { color:var(--lime); font-weight:700 }
+.arenaFeed .reward button.nextPin progress { height:11px }
+.arenaFeed .progressPair .seasonTour>div { width:100% }
+.myProfile .showcase .wardrobe summary { cursor:pointer }
+.myProfile .inventory .rewardList .link { overflow-wrap:anywhere; white-space:normal }
+.myProfile .showcase .rankLine { margin:8px 0 }
+.myProfile .promotion li[aria-current] h2 { font-size:1.75rem }
+.myProfile .settings section>label { padding:6px 0; min-height:48px }
+.myProfile .settings section>p { margin:4px 0 }
+.myProfile .settings section .link { min-height:44px }
+.myProfile .settings section>h2 { margin-bottom:6px }
+
+@media(min-width:920px){
+  .arenaFeed .objective>div { max-width:68% }
+  .arenaFeed .objective { justify-content:space-between }
+  .arenaFeed .objective>.pin { width:23%; margin-inline:auto }
+  .arenaFeed .objective .segments { max-width:95% }
+
+}
+
+.tourPage .seasonList { grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)) }
+.tourPage .seasonEntry { align-items:start; flex-wrap:wrap }
+.tourPage .seasonEntry h2 { font-size:1.2rem }
+.tourPage .seasonEntry .sticker { background:#ebc17a }
+.tourPage .seasonEntry .pin { max-width:76px }
+.myProfile .promotion li button { min-height:44px }
+.myProfile .monthly .bars { max-height:165px }
+.myProfile .freeSpot { min-height:114px }
+.myProfile .podium .link { min-height:44px; padding:4px; font-size:.86rem }
+.myProfile .playerGrid .inventory { margin-top:0 }
+.arenaFeed .progressPair .seasonTour .link { padding-inline:0 }
+@media(max-width:600px){
+  .arenaFeed .reward button.nextPin { align-items:start }
+  .arenaFeed .reward button.nextPin .pin { width:27%; margin:0 }
+  .arenaFeed .reward button.nextPin b { font-size:1.1rem }
+  .arenaFeed .reward button.mini span { line-height:1.36 }
+  .myProfile .pageTabs button { overflow-wrap:anywhere }
+  .myProfile .playerGrid .inventory { grid-row:auto }
+}

@@ -1,7 +1,7 @@
 import {stageKey,useRequirement} from './Collection'
-import {sharedAvailable} from './Inbox'
+import {useInbox,sharedAvailable} from './Inbox'
 import {Vault} from './Vault'
-import { SeasonTour, Seasons } from './Events'
+import { seasonHistory,Seasons } from './Events'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatted, monday, stamp, type Snapshot, type Journal } from './journal'
@@ -73,12 +73,13 @@ export function preferences(){
   try {document.documentElement.classList.toggle('warm',localStorage.getItem('arena.warm')==='1')}catch{ /* tab only */ }
 }
 
-type ProfileProps={seasonEntry:boolean,language:(lng:string)=>void,vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
+type ProfileProps={entry:string,language:(lng:string)=>void,vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
   data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,connection?:{checked:number,total:number}}
 
 function Settings(props:ProfileProps) {
   const {t,i18n}=useTranslation()
   const {live,personal,guided,preference,replay,friends,data,connection}=props
+  const inbox=useInbox()
   return <div className="settings">
     <section>
       <h2>{t('displayPrefs')}</h2>
@@ -108,6 +109,7 @@ function Settings(props:ProfileProps) {
     </section>
     <section>
       <h2>{t('privacyPrefs')}</h2>
+      {inbox?.owner&&sharedAvailable()&&<label><input type="checkbox" checked={inbox.visible} onChange={event=>inbox.show(event.target.checked)}/>{t('boardInbox')}</label>}
       <p>{t('privacyBrief')}</p>
       <button className="link" onClick={()=>friends('manual')}>{t('codePrefs')} →</button>
       {sharedAvailable()&&<button className="link" onClick={()=>friends('shared')}>{t('inboxPrefs')} →</button>}
@@ -133,7 +135,7 @@ export function Profile(props:ProfileProps){
     return [{prize,root:card.stages[0]!}]
   }).sort((a,b)=>Number(a.prize.date===undefined)-Number(b.prize.date===undefined))
   const {pin,wear}=display
-  const [mode,set]=useState(props.seasonEntry?'seasons':'yourStory')
+  const [mode,set]=useState(props.entry)
   const {t,i18n}=useTranslation()
   const selected=book.earned.find(a=>a.id===pin)
   const rank=ranks.find(([key,level])=>pin===key&&data.level>=level)?.[0]??data.rank
@@ -145,18 +147,23 @@ export function Profile(props:ProfileProps){
     field.focus()
     field.scrollIntoView({block:'center'})
   }
+  const stamps=seasonHistory(book)
   const ready=data.days>=4
   const stats=[[data.sessions,'sessions'],[data.days,'days'],[data.weeks,'active'],[book.collected.length,'collection']] as const
   return <>
-    <div className="pills pageTabs" role="group" aria-label={t('profile')}>{['yourStory','rankPath','seasons','settings'].map(tab=>
+    <div className="pills pageTabs" role="group" aria-label={t('profile')}>{['yourStory','rankPath','settings'].map(tab=>
       <button key={tab} onClick={()=>{set(tab);if(tab==="rankPath")note(tab)}} aria-pressed={tab===mode}>{t(tab)}</button>)}</div>
-    {mode==='seasons'?<SeasonTour book={book}/>:mode==='settings'?<Settings {...props}/>:<>
+    {mode==='settings'?<Settings {...props}/>:<>
       <div className="showcase">
-        <Medal motif={selected?.motif??personalities[data.personality]??'bag'} tier={selected?.tier??(data.level>=8?2:data.level>=4?1:0)}/>
-        <div><small>{display.alias.trim()?t(selected?.motif??rank):t('titleChoice')}</small>
-          <h2 dir="auto">{display.alias.trim()||t(selected?.motif??rank)}</h2>
-          <p>{t('identity')} &middot; {t(ready?data.personality:'forming')}</p>
-          <b>{t('lifetime')} &middot; {t(data.rank)} &middot; {t('current',{level:data.level})}</b>
+        <Medal motif={personalities[data.personality]??'bag'}/>
+        <div><small>{t('identity')} &middot; {t(ready?data.personality:'forming')}</small>
+          <h2 dir="auto">{display.alias.trim()||t('playerFallback')}</h2>
+          <p>{t('titleChoice')} &middot; <strong>{t(selected?.motif??rank)}</strong></p>
+          <div className="traits">
+            <div><small>{t('permanentRank')}</small><b>{t(data.rank)}</b></div>
+            <div><small>{t('levelLabel')}</small><b>{data.level}</b></div>
+            <div><small>{t('until',{level:data.level+1,xp:(data.next-data.xp).toLocaleString(i18n.language)})}</small></div>
+          </div>
           <div className="rankLine"><progress aria-label={t('rank')} value={data.xp-data.floor} max={data.next-data.floor}/><XP value={data.xp}/></div>
           <details ref={editor} className="wardrobe"><summary>{t('playerEdit')}</summary>
             <label>{t('playerAlias')}<input maxLength={28} autoComplete="off" value={display.alias} onChange={event=>display.setAlias(event.target.value)}/></label>
@@ -165,12 +172,19 @@ export function Profile(props:ProfileProps){
         </div>
       </div>
       {mode==='rankPath'?<>
-        <details><summary>{t('proof')}</summary><p>{t('rankInfo')} {t('ranksIntro')}</p></details>
-        <div className="rankGallery">{ranks.map(([id,level],i)=><div key={id} className={'tone'+i}>
-          <Medal motif={(['bag','locker','rocket','crown'] as const)[i]!} tier={i} locked={data.level<level}/>
-          <b>{t(id)}</b><p>{t('current',{level})} · {threshold(level).toLocaleString(i18n.language)} XP</p>
+        <div className="pathIntro">
+          <h2>{t('rankPath')}</h2>
+          <p>{t('pathHelp')}</p>
+          <b>{t('until',{xp:(data.next-data.xp).toLocaleString(i18n.language),level:data.level+1})}</b>
+          <RankHint data={data}/>
+          <details><summary>{t('proof')}</summary><p>{t('rankInfo')} {t('ranksIntro')}</p></details>
+        </div>
+        <ol className="promotion">{ranks.map(([id,level])=><li key={id} aria-current={data.rank===id?'step':undefined}>
+          <div><small>{t('current',{level})} &middot; {threshold(level).toLocaleString(i18n.language)} XP</small>
+          <h2>{t(id)}</h2>
+          {data.level<level&&<p>{t('gapXP',{count:threshold(level)-data.xp})}</p>}</div>
           {data.level>=level?<button aria-pressed={!selected&&rank===id} onClick={()=>wear(id)}>{t(!selected&&rank===id?'pinned':'display')}</button>:<span>{t('locked')}</span>}
-        </div>)}</div>
+        </li>)}</ol>
       </>:<>
         <dl className="totals" aria-label={t('numbers')}>{stats.map(([value,key])=><div key={key}>
           <dt>{t(key)}</dt><dd>{value.toLocaleString(i18n.language)}</dd>
@@ -180,9 +194,14 @@ export function Profile(props:ProfileProps){
             <Showcase display={display} onEdit={editSlot}/>
             {!book.earned.length&&<p>{t('emptyMedals')}</p>}
           </section>
-          <details className="inventory"><summary>{t('inventory')}</summary>
-            <button className="link" onClick={()=>editSlot(-1)}>{t('titleChoice')} &middot; {t(selected?.motif??rank)} &rarr;</button>
-            <ThemeChoice/>
+          <div className="inventory"><h2>{t('inventory')}</h2>
+            <div className="rewardList">
+            <div><small>{t('themes')}</small><ThemeChoice/></div>
+            <div><small>{t('titleChoice')}</small>
+            <button className="link" onClick={()=>editSlot(-1)}>{t(selected?.motif??rank)} &rarr;</button></div>
+            <div><small>{t('specialPins')}</small><b>{inventory.filter(item=>item.prize.date!==undefined).length} / {inventory.length}</b></div>
+            <div><small>{t('seasonBook')}</small><b>{[...stamps.values()].filter(types=>types.size>=3).length}</b></div>
+            </div>
         <details><summary>{t('specialPins')}</summary>
             <div className="pinInventory">{inventory.map(({prize,root})=>{
             const equipped=display.slots.findIndex(slot=>slot?.key===stageKey(prize))
@@ -202,7 +221,7 @@ export function Profile(props:ProfileProps){
           })}</div>
         </details>
         <details><summary>{t('seasonBook')}</summary><Seasons book={book}/></details>
-          </details>
+          </div>
           {!!data.days&&<Activity book={book} data={data}/>}
           <details className="habits"><summary>{t('evolve')}</summary>
             <div className="mini"><Medal motif={selected?.motif??personalities[data.personality]??'bag'}/><b>{t(data.personality)}</b></div>

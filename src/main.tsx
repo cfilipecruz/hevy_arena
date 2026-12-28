@@ -16,6 +16,7 @@ import './system.css'
 import './home.css'
 import './player.css'
 import './identity.css'
+import './composition.css'
 preferences()
 const fragment = location.hash.slice(1)
 const diagnostic = /^failed-(code|internal|(?:token|workouts)-(?:[1-5]\d\d|format|network|client|grant))$/.exec(fragment)?.[1]
@@ -91,7 +92,7 @@ function Status() {
       </div>
   return (
     <>
-    <header><Mark/>
+    <header id="arenaHeader"><Mark/>
       <label>
         <span>{t('language')}</span>
         <select value={i18n.language} onChange={event => {

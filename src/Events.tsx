@@ -54,37 +54,72 @@ export function Events({book,following,follow,recap}:{book:Journal,following?:nu
   </>
 }
 
-export function Seasons({book}:{book:Journal}){
-  const {t}=useTranslation()
-  const seasons=new Map<string,Set<string>>()
+const quarter=(day:number)=>stamp(day).getUTCFullYear()*4+Math.floor(stamp(day).getUTCMonth()/3)
+
+export function seasonHistory(book:Journal){
+  const seasons=new Map<number,Set<string>>()
   for(const start of book.history.keys()){
-    const date=stamp(start)
-    const key=date.getUTCFullYear()+' · '+t('seasonLabel')+' '+(1+Math.floor(date.getUTCMonth()/3))
+    const key=quarter(start)
     const types=seasons.get(key)??new Set<string>()
     const event=eventFor(book,start)
     if(event.hits!==undefined) types.add(event.key)
     seasons.set(key,types)
   }
-  return <section className="seasonList"><p>{t('seasonRule')}</p>
+  return seasons
+}
+
+export function Seasons({book,previous=false}:{book:Journal,previous?:boolean}){
+  const {t}=useTranslation()
+  const seasons=seasonHistory(book)
+  if(previous)seasons.delete(quarter(book.current))
+  return <section className="seasonList">{!previous&&<p>{t('seasonRule')}</p>}
     {!seasons.size && <p>{t('noArchive')}</p>}
-    {[...seasons].reverse().map(([id,types])=><div className="seasonEntry" key={id}>
+    {[...seasons].reverse().map(([key,types])=>{
+      const id=Math.floor(key/4)+' / '+t('seasonLabel')+' '+(key%4+1)
+      return <div className="seasonEntry" key={id}>
       <Medal motif="festival" tier={types.size>=3?2:0} locked={types.size<3}/>
       <div><small>{id} · {types.size}/4</small><h2>{t(types.size>=3?'tourTitle':'seasonGoal')}</h2>
         <div className="seasonDots">{[...types].map(key=><span className="earned" key={key}>✓ {t(key+'Title')}</span>)}</div></div>
       {types.size>=3 && <span className="sticker wild">★ {id}</span>}
-    </div>)}
+    </div>})}
   </section>
 }
 
-export function SeasonTour({book,open}:{book:Journal,open?:()=>void}){
+export function SeasonTour({book,open,expanded}:{book:Journal,open?:()=>void,expanded?:boolean}){
   const date=stamp(book.current)
   const boundary=Date.UTC(date.getUTCFullYear(),3*(1+Math.floor(date.getUTCMonth()/3)),1)/86400000
   // The next season starts on its first Monday.
   const remaining=boundary+(8-stamp(boundary).getUTCDay())%7-book.today
   const {t}=useTranslation()
-  const quarter=(day:number)=>stamp(day).getUTCFullYear()*4+Math.floor(stamp(day).getUTCMonth()/3)
-  const designs=new Set([...book.history.keys()].filter(start=>quarter(start)===quarter(book.current))
-    .map(start=>eventFor(book,start)).filter(e=>e.hits!==undefined).map(e=>e.key))
+  const designs=seasonHistory(book).get(quarter(book.current))??new Set<string>()
+  if(expanded){
+    const current=eventFor(book,book.current)
+    return <>
+      <div className="tourBanner">
+        <Medal motif="festival" tier={2} locked={designs.size<3}/>
+        <div><small>{date.getUTCFullYear()} &middot; {t('seasonLabel')} {quarter(book.current)%4+1} &middot; {t('seasonLeft',{count:remaining})}</small>
+          <h2>{t('seasonNow')}</h2>
+          <b>{t('divisionFree')}</b>
+          <p>{t('soloTour')}</p>
+          <p>{t('seasonRule')}</p>
+          <progress aria-label={t('seasonDetail')} max={3} value={Math.min(3,designs.size)}/>
+          <strong>{t(designs.size>=3?'tourTitle':'seasonGoal')} &middot; {Math.min(3,designs.size)}/3</strong>
+        </div>
+      </div>
+      <h2>{t('seasonDetail')}</h2>
+      <div className="designs">{(['ticket','mirrorWeek','pause','wild'] as const).map(key=>
+        <div key={key} className={designs.has(key)?'collectedDesign':''}>
+          <Medal motif={eventArt[key]} locked={!designs.has(key)}/>
+          <b>{t(key+'Title')}</b>
+          <small>{key===current.key?t('weekly')+' / ':''}{t(designs.has(key)?'unlocked':'locked')}</small>
+          <p>{t(key+'Rule')}</p>
+        </div>)}</div>
+      <div className="tourPrize"><Medal motif="constellation" locked={designs.size<4}/>
+        <div><small>{t('seasonBook')} &middot; {designs.size}/4</small><h2>{t('constellation')}</h2><p>{t('constellationInfo')}</p></div>
+      </div>
+      <h2>{t('pastTours')}</h2><Seasons book={book} previous/>
+    </>
+  }
   if(open)return <section className="seasonTour">
     <div><small>{t('seasonNow')} &middot; {t('seasonLabel')} {quarter(book.current)%4+1}</small>
       <h2>{t('divisionFree')}</h2>

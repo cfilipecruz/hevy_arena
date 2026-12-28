@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom'
 import {useExampleMedals,type Evidence} from './earnedMedals'
 import {EarnedArt} from './Medal'
 import type {Practice} from './team'
@@ -23,19 +24,20 @@ import './journey.css'
 import './navigation.css'
 import './quests.css'
 type Result = ReturnType<typeof portrait>
-const destinations=['home','collection','missions','friends','profile'] as const
+const primary=['home','collection','missions','seasons','friends'] as const
+const destinations=[...primary,'profile'] as const
 type Destination=typeof destinations[number]
 type Page = 'intro'|'reveal'|Destination
-const paths:Record<Destination,string>={
+const paths:Record<typeof primary[number],string>={
   home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',
   collection:'M5 3H10L14 10H9ZM14 6 16 3H21L16 10M18 15a6 6 0 1 1-12 0 6 6 0 1 1 12 0M12 13V17M10 15H14',
   missions:'M5 22V3M5 4Q9 1 13 4T21 4V14Q17 17 13 14T5 14',
   friends:'M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 21V19A7 5 0 0 1 16 19V21M16 5a3 3 0 0 1 0 6M18 15Q22 16 22 21',
-  profile:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21V19A8 5 0 0 1 20 19V21Z',
+  seasons:'M4 3H20V19H4ZM8 1V6M16 1V6M4 9H20M9 14H15',
 }
 function Navigation({page,visit}:{page:Destination,visit:(page:Destination)=>void}){
   const {t}=useTranslation()
-  return <nav className="dock" aria-label={t('navName')}>{destinations.map(key=>
+  return <nav className="dock" aria-label={t('navName')}>{primary.map(key=>
     <button type="button" key={key} aria-current={page===key?'page':undefined} onClick={()=>visit(key)}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
         <path d={paths[key]}/>
@@ -88,7 +90,10 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       return next
     })
   }
-  const [seasonEntry,enterSeason]=useState(false)
+  const [header,setHeader]=useState<HTMLElement|null>(null)
+  useEffect(()=>setHeader(document.getElementById('arenaHeader')),[])
+  const [entry,setEntry]=useState('yourStory')
+  const [awardId,inspect]=useState<string>()
   const [page,setPage] = useState<Page>(()=>{
     const query=new URLSearchParams(location.search)
     if(!personal&&query.has('demo')&&query.has('medals'))return 'collection'
@@ -109,6 +114,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     function restore(event:PopStateEvent){
       const key=event.state?.arenaPage
       if(!destinations.includes(key))return
+      inspect(undefined)
       guide('off');openPrivacy(undefined);setPage(key)
       requestAnimationFrame(()=>{(focus.current??friendsFocus.current)?.focus({preventScroll:true});window.scrollTo(0,0)})
     }
@@ -116,6 +122,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     return ()=>window.removeEventListener('popstate',restore)
   },[])
   function go(to:Page,settings?:'manual'|'shared') {
+    if(to!=='collection')inspect(undefined)
     openPrivacy(settings)
     if (expiry && to!=='intro' && ready) {
       try { sessionStorage.setItem('arena.seen',String(expiry)) } catch { /* optional */ }
@@ -147,6 +154,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   const display=useDisplay(book,example)
   const n = (value:number)=>value.toLocaleString(i18n.language)
   const medals=book.collected
+  const latest=medals[0]
   const artwork=new Map(display.cards.flatMap(card=>card.stages.map(stage=>[stage.id,card.stages[0]!.motif] as const)))
   const title = ready?t(id):t(days?'forming':'empty')
   const next = t('remaining',{count:4-size})
@@ -196,10 +204,16 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   const aim=picked?.week===book.current&&picked.goal<=week.ceiling?picked.goal:undefined
   const target=missions.find(m=>m.target===(aim??week.target)&&m.progress<m.target)
   const nextAward=book.upcoming[0]
+  const completedDays=Math.min(scores.length,week.basis.count)
+  const weeklyXP=book.history.get(book.current)?.xp??0
   const reason=week.basis.count>=3?t('rest'):week.basis.count===week.ceiling?t('calendarFull'):
     t('return',{xp:scores[week.basis.count]})
   return <I18nextProvider i18n={medalLanguage}><EarnedArt.Provider value={proof?.art??{}}>
-    <Navigation page={page==='intro'||page==='reveal'?'home':page} visit={key=>{enterSeason(false);guide('off');go(key)}}/>
+    {header&&createPortal(<button className="avatarJump" aria-label={t('profile')} aria-current={page==='profile'?'page':undefined}
+      onClick={()=>{setEntry('yourStory');guide('off');go('profile')}}>
+      <Medal motif={icons[id]??'bag'}/><span>{display.alias.trim()||t('profile')}</span>
+    </button>,header)}
+    <Navigation page={page==='intro'||page==='reveal'?'home':page} visit={key=>{inspect(undefined);guide('off');go(key)}}/>
     {step!=='off'&&<aside className="coach">
       <div><small>{t(step==='points'?'rank':step==='pin'?'collection':'weekly')}</small>
       <p>{t(step==='points'?'guideXP':step==='pin'?'guideMission':'guideEnd')}</p></div>
@@ -207,10 +221,12 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       {step==='pin'&&<button onClick={()=>{guide('mission');go('missions')}}>{t('firstMission')} →</button>}
       <button className="link" onClick={()=>guide('off')}>{t('dismiss')}</button>
     </aside>}
-    {page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
-      <Profile seasonEntry={seasonEntry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
+    {page==='seasons'?<section className="tourPage"><h1 {...heading}>{t('seasons')}</h1>
+      <SeasonTour book={book} expanded/>
+    </section>:page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
+      <Profile key={entry} entry={entry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
-      <Collection vault={!!expiry&&vault} historyThrough={historyThrough} first={step==='pin'} book={book} display={display}/>
+      <Collection awardId={awardId} vault={!!expiry&&vault} historyThrough={historyThrough} first={step==='pin'} book={book} display={display}/>
     </section> : page==='missions' ? <section className="quests">
       <div className="boardTop">
         <h1 {...heading}>{t('missions')}</h1>
@@ -221,32 +237,49 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       </div>
       <Weeks selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={follow} choose={(goal,from)=>pick(goal?{week:book.current,goal,from}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
     </section> : <>
-      <section className="hero portrait compactIdentity">
+      <section className="compactIdentity">
         <div className="art">{medal}</div>
-        <div className="copy"><h1 {...heading}>{title}</h1>
+        <div className="copy"><h1 className={title.split(' ').some(word=>word.length>10)?'long':''} {...heading}>{title}</h1>
           <p>{ready?quip:next}</p>
           {ready && <details><summary>{t('proof')}</summary><b>{fact}</b>{evidence}</details>}
 
         </div>
       </section>
-      <div className="panels dashboard">
+      <div className="dashboard arenaFeed">
         <section className="objective">
+          <Medal motif={target?'rocket':'festival'}/>
+          <div>
           <div className="objectiveHead"><small>{t('weekly')}</small>
-            <XP gain value={target?scores[target.target-1]!:book.history.get(book.current)?.xp??0}/></div>
+            <XP gain value={target?scores[target.target-1]!:weeklyXP}/></div>
           <h2>{t(target?missionKey(book.current,target.target):'done')}</h2>
+          {target&&completedDays>0&&<p>{t('creditedWeek',{xp:n(weeklyXP)})}</p>}
           {target&&week.basis.count===0&&data.days>0&&<p>{t('quietWeek')}</p>}
           {target?<><b>{t('missionProgress',{done:target.progress,goal:target.target})}</b>
-            <div className="segments" aria-hidden="true">{missions.slice(0,target.target).map(m=><span key={m.id} className={m.target===m.progress?'lit':''}/>)}</div></>:<p>{reason}</p>}
+            <div className="segments" aria-hidden="true">{missions.slice(0,target.target).map(m=><span key={m.id} className={m.target===m.progress?'lit':''}/>)}</div></>:<><b>{t('missionProgress',{done:completedDays,goal:Math.max(1,completedDays,aim??week.ceiling)})}</b><p>{reason}</p></>}
           {selectedDay!==undefined&&<p className="plannedDate">◆ {t('planDate',{date:formatted(selectedDay,i18n.language)})}</p>}
           <button onClick={()=>{guide('off');go('missions')}}>{t(target?'goalAction':'missions')} →</button>
+          </div>
+        </section>
+        <section className="reward">
+          {nextAward&&<button className="mini nextPin" onClick={()=>{inspect(nextAward.id);guide('off');go('collection')}}><Medal motif={artwork.get(nextAward.id)??nextAward.motif} tier={nextAward.tier}/><div>
+            <small>{t('nextUnlock')} · {Math.min(nextAward.goal,nextAward.value)}/{nextAward.goal}</small>
+            <b>{medalLanguage.t(nextAward.motif)}</b>
+            <span>{medalLanguage.t(nextAward.motif+'Info',{count:nextAward.goal})+(nextAward.family&&nextAward.tier===3?' '+t('threeYears'):'')}</span>
+            <span>{t("leftGoal",{count:Math.max(0,nextAward.goal-nextAward.value)})} &rarr;</span>
+            <progress aria-label={t('progressAward')} value={Math.min(nextAward.value,nextAward.goal)} max={nextAward.goal}/>
+          </div></button>}
+          {latest && <button className="mini" onClick={()=>{inspect(latest.id);guide('off');go('collection')}}><Medal motif={artwork.get(latest.id)??latest.motif} tier={latest.tier}/><div>
+            <small>{t(latest.date!>=book.current?'freshMedal':'recentMedal')}</small><b>{medalLanguage.t(latest.motif)}</b><span>{formatted(latest.date!,i18n.language)} &rarr;</span></div></button>}
+          <button onClick={()=>{guide('off');go('collection')}}>{t('viewAll')} →</button>
         </section>
         <div className="progressPair">
-          <SeasonTour book={book} open={()=>{enterSeason(true);go('profile')}}/>
-        <section className="levelPanel">
+          <SeasonTour book={book} open={()=>go('seasons')}/>
+          <section className="levelPanel">
           <div className="objectiveHead"><small>{t('lifetime')} · {t('current',{level:data.level})}</small><XP value={data.xp}/></div>
           <h2>{t(data.rank)}</h2>
           <p>{t('until',{xp:n(data.next-data.xp),level:data.level+1})}</p>
           <progress aria-label={t('rank')} value={data.xp-data.floor} max={data.next-data.floor}/>
+          <button className="link" onClick={()=>{setEntry('rankPath');go('profile')}}>{t('rankPath')} &rarr;</button>
           <div className="levelLinks"><details><summary>{t('breakdown')}</summary>
             <RankHint data={data}/><p>{t('allocation')}</p>
             {data.credits.map(({value,count},i)=><div className="audit" key={value}>
@@ -256,19 +289,10 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
           <Ledger book={book}/></div>
         </section>
         </div>
-        <section className="reward">
-          {medals[0] && <button className="mini" onClick={()=>{guide('off');go('collection')}}><Medal motif={artwork.get(medals[0].id)??medals[0].motif} tier={medals[0].tier}/><div>
-            <small>{t(medals[0].date!>=book.current?'freshMedal':'recentMedal')}</small><b>{medalLanguage.t(medals[0].motif)}</b></div></button>}
-          {nextAward&&<button className="mini nextPin" onClick={()=>{guide('off');go('collection')}}><Medal motif={artwork.get(nextAward.id)??nextAward.motif} tier={nextAward.tier}/><div>
-            <small>{t('nextUnlock')} · {Math.min(nextAward.goal,nextAward.value)}/{nextAward.goal}</small>
-            <b>{medalLanguage.t(nextAward.motif)}</b>
-            <span>{medalLanguage.t(nextAward.motif+'Info',{count:nextAward.goal})+(nextAward.family&&nextAward.tier===3?' '+t('threeYears'):'')}</span>
-            <progress aria-label={t('progressAward')} value={Math.min(nextAward.value,nextAward.goal)} max={nextAward.goal}/>
-          </div></button>}
-          <button onClick={()=>{guide('off');go('collection')}}>{t('viewAll')} →</button>
-        </section>
+
 
       </div>
+      {ready&&<button className="link" onClick={()=>go('intro')}>{t('again')} &larr;</button>}
     </>}
 
   </EarnedArt.Provider></I18nextProvider>

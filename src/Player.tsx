@@ -104,6 +104,7 @@ export function Showcase({display,onEdit}:{display:Display,onEdit:(index:number)
       </summary>
       <div>{formatted(award.date!,i18n.language)}</div>
       <p>{requirement(award)}</p>
+      <button className="link" onClick={()=>onEdit(i)}>{t('replaceSpot')}</button>
       <div className="slotTools">
         {[-1,1].map(delta=>i+delta>=0&&i+delta<slots.length&&<button key={delta}
           aria-label={t('moveSpot',{name,count:i+delta+1})} onClick={()=>move(i,i+delta)}>

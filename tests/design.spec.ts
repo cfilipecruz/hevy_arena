@@ -37,7 +37,7 @@ for(const language of ['en','pt-PT']){
 test('device settings restore, customizations stay with the sample, and replay leaves XP alone',async({page})=>{
   await page.goto('/?demo')
   await page.getByText(en.skip).click()
-  const profile=page.locator('.dock button').last()
+  const profile=page.locator('.avatarJump')
   await profile.click()
   const progress=await page.locator('.showcase .xp').innerText()
   await page.locator('.pageTabs button').last().click()
@@ -56,7 +56,7 @@ test('device settings restore, customizations stay with the sample, and replay l
   await page.getByText(pt.skip).click()
   await profile.click()
   await expect(page.locator('.showcase h2')).toHaveText('Orbit')
-  await expect(page.locator('.showcase small').first()).toHaveText(pt.rookie)
+  await expect(page.locator('.showcase strong').first()).toHaveText(pt.rookie)
   await expect(page.locator('.podium b').first()).toHaveText(pt.star)
   await expect(page.locator('html')).toHaveClass(/noMotion/)
   await expect(page.locator('html')).toHaveClass(/warm/)
@@ -78,7 +78,7 @@ test('social settings are reached explicitly and never load before the inbox is 
   await page.goto('/?demo')
   await page.getByText(en.skip).click()
   async function settings(){
-    await page.locator('.dock button').last().click()
+    await page.locator('.avatarJump').click()
     await page.locator('.myProfile .pageTabs button').last().click()
   }
   await settings()
