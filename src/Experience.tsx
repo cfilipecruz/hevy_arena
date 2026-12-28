@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next'
 import {useDisplay,personalities as icons,XP} from './Player'
 import { Medal, type Motif } from './Medal'
+import {SeasonTour} from './Events'
 import { examples, sample, rehearse, type portrait } from './portrait'
 import './reveal.css'
 
@@ -87,6 +88,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       return next
     })
   }
+  const [seasonEntry,enterSeason]=useState(false)
   const [page,setPage] = useState<Page>(()=>{
     const query=new URLSearchParams(location.search)
     if(!personal&&query.has('demo')&&query.has('medals'))return 'collection'
@@ -145,6 +147,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   const display=useDisplay(book,example)
   const n = (value:number)=>value.toLocaleString(i18n.language)
   const medals=book.collected
+  const artwork=new Map(display.cards.flatMap(card=>card.stages.map(stage=>[stage.id,card.stages[0]!.motif] as const)))
   const title = ready?t(id):t(days?'forming':'empty')
   const next = t('remaining',{count:4-size})
   const starts = data.calendar.slice(-size)
@@ -197,7 +200,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   const reason=week.basis.count>=3?t('rest'):week.basis.count===week.ceiling?t('calendarFull'):
     t('return',{xp:scores[week.basis.count]})
   return <I18nextProvider i18n={medalLanguage}><EarnedArt.Provider value={proof?.art??{}}>
-    <Navigation page={page==='intro'||page==='reveal'?'home':page} visit={key=>{guide('off');go(key)}}/>
+    <Navigation page={page==='intro'||page==='reveal'?'home':page} visit={key=>{enterSeason(false);guide('off');go(key)}}/>
     {step!=='off'&&<aside className="coach">
       <div><small>{t(step==='points'?'rank':step==='pin'?'collection':'weekly')}</small>
       <p>{t(step==='points'?'guideXP':step==='pin'?'guideMission':'guideEnd')}</p></div>
@@ -206,7 +209,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       <button className="link" onClick={()=>guide('off')}>{t('dismiss')}</button>
     </aside>}
     {page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
-      <Profile language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
+      <Profile seasonEntry={seasonEntry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection vault={!!expiry&&vault} historyThrough={historyThrough} first={step==='pin'} book={book} display={display}/>
     </section> : page==='missions' ? <section className="quests">
@@ -219,11 +222,11 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       </div>
       <Weeks selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={follow} choose={(goal,from)=>pick(goal?{week:book.current,goal,from}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
     </section> : <>
-      <section className="hero portrait">
+      <section className="hero portrait compactIdentity">
         <div className="art">{medal}</div>
         <div className="copy">{identity}
           {ready && evidence}
-          {ready && <button className="link" onClick={()=>go('intro')}>{t('again')} ↻</button>}
+
         </div>
       </section>
       <div className="panels dashboard">
@@ -236,8 +239,9 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
           {selectedDay!==undefined&&<p className="plannedDate">◆ {t('planDate',{date:formatted(selectedDay,i18n.language)})}</p>}
           <button onClick={()=>{guide('off');go('missions')}}>{t('goalAction')} →</button>
         </section>
+        <SeasonTour book={book} open={()=>{enterSeason(true);go('profile')}}/>
         <section className="levelPanel">
-          <div className="objectiveHead"><small>{t('current',{level:data.level})}</small><XP value={data.xp}/></div>
+          <div className="objectiveHead"><small>{t('lifetime')} · {t('current',{level:data.level})}</small><XP value={data.xp}/></div>
           <h2>{t(data.rank)}</h2>
           <p>{t('until',{xp:n(data.next-data.xp),level:data.level+1})}</p>
           <progress aria-label={t('rank')} value={data.xp-data.floor} max={data.next-data.floor}/>
@@ -250,11 +254,11 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
           <Ledger book={book}/></div>
         </section>
         <section className="reward">
-          {medals[0] && <div className="mini"><Medal motif={medals[0].motif} tier={medals[0].tier}/><div>
+          {medals[0] && <div className="mini"><Medal motif={artwork.get(medals[0].id)??medals[0].motif} tier={medals[0].tier}/><div>
             <small>{t('recentMedal')}</small><b>{medalLanguage.t(medals[0].motif)}</b></div></div>}
-          {nextAward&&<div className="mini nextPin"><Medal motif={nextAward.motif} tier={nextAward.tier} locked/><div>
+          {nextAward&&<div className="mini nextPin"><Medal motif={artwork.get(nextAward.id)??nextAward.motif} tier={nextAward.tier} locked/><div>
             <small>{t('nextUnlock')} · {Math.min(nextAward.goal,nextAward.value)}/{nextAward.goal}</small>
-            <b>{t(nextAward.motif)}</b></div></div>}
+            <b>{medalLanguage.t(nextAward.motif)}</b></div></div>}
           <button onClick={()=>{guide('off');go('collection')}}>{t('viewAll')} →</button>
         </section>
 

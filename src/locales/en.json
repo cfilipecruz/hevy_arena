@@ -1,4 +1,10 @@
 {
+  "divisionFree": "Personal participation · Unranked",
+  "seasonLeft_one": "{{count}} day left",
+  "seasonLeft_other": "{{count}} days left",
+  "lifetime": "Lifetime",
+  "editIdentity": "Edit profile & rewards",
+  "specialPins": "Animated medals",
   "medalRepeat": "Repeat the pattern in {{count}} weeks after the first unlock. Gaps are welcome.",
   "awardHistory": "Advanced evidence",
   "privateRoute": "For a private certificate, open Profile > Private certificates. Only you can verify its code. Public verification requires separate authorization.",

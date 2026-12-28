@@ -1,0 +1,55 @@
+/* Returning visits leave the full illustration to the reveal. */
+.hero.portrait.compactIdentity {
+  grid-template-columns:clamp(68px,12vw,132px) minmax(0,1fr);
+  background:linear-gradient(110deg,var(--plate),var(--ink));
+  padding:var(--s4); align-items:center
+}
+.compactIdentity .copy h1 { font-size:clamp(1.45rem,4vw,2.4rem); color:var(--paper) }
+.hero.compactIdentity .copy details { display:block; margin-inline:0 }
+.compactIdentity .copy>p { display:none }
+.compactIdentity .copy details p { display:block }
+.dashboard .seasonTour { margin:0; align-self:stretch }
+.dashboard .seasonTour h2 { font-size:var(--section) }
+.dashboard .seasonTour .pin { max-width:90px }
+.dashboard .seasonTour .earned,.dashboard .segments .lit { color:var(--positive) }
+.dashboard .segments .lit { background:var(--positive) }
+.dashboard .objective { align-self:stretch }
+.dashboard .levelPanel { grid-column:1/-1 }
+.dashboard .levelPanel,.myProfile .showcase { background:linear-gradient(110deg,color-mix(in srgb,var(--lavender) 12%,var(--plate)),var(--plate)) }
+.dashboard .reward button,.dashboard .link,.myProfile summary,.myProfile .link,.portrait summary {
+  background:transparent; color:var(--paper); text-transform:none
+}
+.dashboard .levelLinks summary,.dashboard .seasonTour button.link { color:var(--paper) }
+.dashboard .levelPanel .xp,.myProfile .rankLine .xp { color:var(--lavender); background:var(--ink) }
+.dashboard .reward button { border:1px solid var(--muted) }
+.wardrobe { margin:var(--s3) 0; border-bottom:1px solid var(--edge); padding-bottom:var(--s2) }
+.wardrobe>summary { font-weight:700 }
+.wardrobe .audit { display:flex; flex-wrap:wrap; align-items:center; gap:var(--s2) }
+.wardrobe .pin { width:56px }
+.pinInventory { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:var(--s4) }
+.pinInventory .audit { align-content:start; justify-content:start; border-bottom:1px solid var(--edge); padding-block:12px }
+.pinInventory small { width:100%; color:var(--muted); letter-spacing:normal; text-transform:none }
+.wardrobe select { max-width:100% }
+.myProfile .playerGrid>section:first-child { grid-column:1/-1 }
+.myProfile .playerGrid>details { min-width:0; border-top:1px solid var(--edge) }
+.myProfile .bars>div { min-width:0; text-align:center; font-size:.78rem }
+.myProfile .bars>div:last-child i { background:var(--lavender) }
+.myProfile .bars { gap:4px }
+.myProfile .bars span { overflow-wrap:anywhere }
+.myProfile .podium details p { overflow-wrap:anywhere; font-size:var(--caption) }
+:is(.dashboard,.myProfile,.compactIdentity) :focus-visible { outline:3px solid var(--paper); outline-offset:3px }
+:is(.dashboard,.myProfile,.compactIdentity) :is(summary,.link):hover { text-decoration:underline }
+.myProfile .pageTabs button[aria-pressed=true] { background:var(--active); color:var(--lime); box-shadow:inset 0 0 0 1px var(--lime) }
+@media(min-width:960px){
+  .panels.dashboard { grid-template-columns:1.3fr 1fr }
+  .dashboard .levelPanel { grid-column:auto }
+  .panels.dashboard section.reward { grid-column:auto; flex-wrap:wrap; padding-inline:var(--s3) }
+  .dashboard .reward button { width:100% }
+}
+@media(max-width:700px){
+  .hero.portrait.compactIdentity { gap:12px; padding:12px }
+  .hero.compactIdentity .copy h1 { font-size:clamp(1.25rem,6vw,1.8rem) }
+  .compactIdentity .copy b { font-size:.9rem }
+  .dashboard .seasonTour .pin { float:right; width:20% }
+  .myProfile .showcase .pin { width:22% }
+}

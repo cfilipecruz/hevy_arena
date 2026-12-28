@@ -31,3 +31,7 @@ In Settings, the manual code shortcut opens invitation and blocking preferences 
 The sample controls belong to the explicit demo. Session status resolves before showing the landing page. Live connection details collapse after a usable snapshot arrives. Disconnect remains available through the Hevy connection disclosure or Profile settings. A Friends invite returns to the landing route.
 
 Run tests/design.spec.ts, tests/quests.spec.ts, tests/network.spec.ts and tests/navigation.spec.ts with the browser suite. It checks nine viewport sizes, both supported languages, touch target dimensions, goal selection, social entry, browser back and the absence of sample controls during a mocked personal session. Browser emulation cannot assess a physical handset's gestures or screen reader output.
+
+Home opens the current quarter through Profile's Seasons tab. Personal sticker progress follows the Monday of each event week. The countdown ends on the first Monday of the next quarter. Participation is unranked.
+
+Edit profile groups titles, three featured slots, animated medals and seasonal stamps. Selecting an occupied slot replaces its medal. Settings holds onboarding replay. The standalone sample uses local choices and synthetic histories. Connected profiles keep choices in memory.

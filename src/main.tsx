@@ -15,6 +15,7 @@ import { Experience } from './Experience'
 import './system.css'
 import './home.css'
 import './player.css'
+import './identity.css'
 preferences()
 const fragment = location.hash.slice(1)
 const diagnostic = /^failed-(code|internal|(?:token|workouts)-(?:[1-5]\d\d|format|network|client|grant))$/.exec(fragment)?.[1]

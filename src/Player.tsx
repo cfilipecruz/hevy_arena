@@ -3,7 +3,7 @@ import {useTranslation} from 'react-i18next'
 import {Medal,type Motif} from './Medal'
 import {formatted,stamp,type Journal,type Snapshot} from './journal'
 import {ledger} from './Ledger'
-import {album,metals,stageKey} from './Collection'
+import {useRequirement,album,metals,stageKey} from './Collection'
 
 export const personalities:Record<string,Motif>={daylight:'daylight',dawn:'dawn',night:'night',weekend:'calendar',freestyle:'bolt'}
 export const ranks=[['rookie',1],['regular',4],['veteran',8],['icon',13]] as const
@@ -83,6 +83,7 @@ export function Customize({display,book,data,personal}:{display:Display,book:Jou
 
 export function Showcase({display}:{display:Display}){
   const {t,i18n}=useTranslation()
+  const requirement=useRequirement()
   const {slots,move,place}=display
   return <div className="podium">{slots.map((entry,i)=>{
     const slot=t('spotlight',{count:i+1})
@@ -95,6 +96,7 @@ export function Showcase({display}:{display:Display}){
         <small>{t(metals[award.tier]!)}</small>
       </summary>
       <div>{formatted(award.date!,i18n.language)}</div>
+      <p>{requirement(award)}</p>
       <div className="slotTools">
         {[-1,1].map(delta=>i+delta>=0&&i+delta<slots.length&&<button key={delta}
           aria-label={t('moveSpot',{name,count:i+delta+1})} onClick={()=>move(i,i+delta)}>
@@ -118,7 +120,7 @@ export function Activity({book,data}:{book:Journal,data:Snapshot}){
     totals.set(k,(totals.get(k)??0)+1)
   }
   const label=(k:number,short=false)=>new Date(Date.UTC(Math.floor(k/12),k%12,1))
-    .toLocaleDateString(i18n.language,{month:short?'short':'long',year:short?undefined:'numeric',timeZone:'UTC'})
+    .toLocaleDateString(i18n.language,{month:short?'short':'long',year:short?'2-digit':'numeric',timeZone:'UTC'})
   const recent=Array.from({length:6},(_,i)=>month(data.today)-5+i)
   const max=Math.max(1,...recent.map(k=>totals.get(k)??0))
   const level=ledger(book).find(row=>row.advanced)
@@ -129,8 +131,8 @@ export function Activity({book,data}:{book:Journal,data:Snapshot}){
       <div className="bars">{recent.map(k=>{
         const count=totals.get(k)??0
         return <div key={k} title={label(k)}><b>{count}</b>
-          <i style={{height:Math.max(3,74*count/max)}}/>
-          <span aria-hidden="true">{label(k,true).replace('.','').slice(0,3)}</span>
+          <i aria-hidden="true" style={{height:74*count/max}}/>
+          <span aria-hidden="true">{label(k,true)}</span>
           <span className="sr">{label(k)}</span>
         </div>
       })}</div>

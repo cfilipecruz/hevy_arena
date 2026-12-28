@@ -50,7 +50,7 @@ type Stage=Card['stages'][number]
 type Choice=ProfileDisplay['choices'][number]
 export const stageKey=(a:Stage)=>'repeat' in a?a.id+'@'+a.tier:a.id
 
-function useRequirement(){
+export function useRequirement(){
   const {t}=useTranslation()
   return function requirement(a:Card['stages'][number]){
     if(!('repeat' in a))return t(a.motif+'Info',{count:a.goal})+(a.family&&a.tier===3?' '+t('threeYears'):'')

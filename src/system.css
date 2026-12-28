@@ -6,7 +6,7 @@
   --gap:clamp(var(--s3),2vw,var(--s5));
   --caption:.875rem; --section:clamp(1.22rem,2.1vw,1.55rem);
   --page:clamp(1.78rem,4vw,2.65rem);
-  --lavender:#d8c6ff; --gold:#ffe297; --surface:linear-gradient(120deg,#342949,#242235);
+  --active:#273025; --positive:#a8c878; --lavender:#c1acdf; --gold:#ffe297; --surface:linear-gradient(120deg,#342949,#242235);
   --accent-surface:color-mix(in srgb,var(--lime) 12%,var(--plate));
   font-variant-numeric:tabular-nums;
 }

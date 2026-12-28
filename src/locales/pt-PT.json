@@ -1,4 +1,10 @@
 {
+  "divisionFree": "Participação individual · Sem divisão",
+  "seasonLeft_one": "Falta {{count}} dia",
+  "seasonLeft_other": "Faltam {{count}} dias",
+  "lifetime": "Total acumulado",
+  "editIdentity": "Editar perfil e recompensas",
+  "specialPins": "Medalhas animadas",
   "medalRepeat": "Repete esta conquista em {{count}} semanas após a primeira conquista. Podes fazer pausas.",
   "awardHistory": "Provas detalhadas",
   "privateRoute": "Para obteres um certificado privado, abre Perfil > Certificados privados. Só tu podes verificar o código. A verificação pública exige autorização própria.",

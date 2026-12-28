@@ -76,7 +76,11 @@ export function Seasons({book}:{book:Journal}){
   </section>
 }
 
-function SeasonTour({book}:{book:Journal}){
+export function SeasonTour({book,open}:{book:Journal,open?:()=>void}){
+  const date=stamp(book.current)
+  const boundary=Date.UTC(date.getUTCFullYear(),3*(1+Math.floor(date.getUTCMonth()/3)),1)/86400000
+  // The next season starts on its first Monday.
+  const remaining=boundary+(8-stamp(boundary).getUTCDay())%7-book.today
   const {t}=useTranslation()
   const quarter=(day:number)=>stamp(day).getUTCFullYear()*4+Math.floor(stamp(day).getUTCMonth()/3)
   const designs=new Set([...book.history.keys()].filter(start=>quarter(start)===quarter(book.current))
@@ -88,7 +92,8 @@ function SeasonTour({book}:{book:Journal}){
       <b>{t('seasonDetail')} · {Math.min(3,designs.size)} / 3</b>
       <div className="seasonDots">{(['ticket','mirrorWeek','pause','wild'] as const).map(key=>
         <span key={key} className={designs.has(key)?'earned':''}>{designs.has(key)?'✓ ':'○ '}{t(key+'Title')}</span>)}</div>
-      <details><summary>{t('seasonBook')}</summary><Seasons book={book}/></details>
+      {open?<><p>{t('divisionFree')} · {t('seasonLeft',{count:remaining})}</p>
+        <button className="link" onClick={open}>{t('seasons')} →</button></>:<details><summary>{t('seasonBook')}</summary><Seasons book={book}/></details>}
     </div>
   </section>
 }
