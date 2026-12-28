@@ -75,3 +75,14 @@
  .rankGallery>div { padding:var(--s3) }
  .rankGallery .pin { max-width:110px }
 }
+
+.podium .freeSpot { display:grid; place-content:center; min-height:120px; border:1px dashed var(--edge); border-radius:var(--control); font-size:.8rem; color:var(--muted); text-align:center; overflow-wrap:anywhere }
+.podium .slotTools { display:flex; flex-wrap:wrap; justify-content:center; gap:3px; padding:4px }
+.podium .slotTools button { min-height:44px; min-width:44px; flex:1; font-size:.85rem; background:#ffffff12; color:var(--paper); padding:3px; overflow-wrap:anywhere }
+.podium .slotTools button:last-child { flex-basis:100% }
+
+.podium > details { min-width:0; overflow-wrap:anywhere }
+.podium summary > small { display:block; font-size:.65rem; margin-top:5px }
+.podium .slotTools button:focus-visible { outline:2px solid white; outline-offset:-2px }
+.podium .slotTools button { margin:0 }
+.customize select { max-width:100%; min-width:0 }

@@ -8,7 +8,7 @@ type Entry={id:string,tier:number,version:number,days:number,date:number,value:n
 type Audit={zone:string,awards:Entry[],expires:number,connectedAt:number}
 const endpoint='/api/auth/hevy/vault'
 
-export function Vault(){
+export function Vault({awardId}:{awardId?:string}={}){
   const {t,i18n}=useTranslation()
   const lang=i18n.language
   const label=(en:string,pt:string)=>lang==='pt-PT'?pt:en
@@ -41,8 +41,9 @@ export function Vault(){
         record(data.status)
         if(data.award)display({...data.award,issued:data.issued})
       }else if(action==='audit'){
-        setBook(data);check(false)
-        choose(data.awards.find((a:Entry)=>!!a.title)?.id??'')
+        const audit:Audit=awardId?{...data,awards:data.awards.filter((a:Entry)=>a.id===awardId)}:data
+        setBook(audit);check(false)
+        choose(awardId??audit.awards.find(a=>!!a.title)?.id??'')
       }else if(action==='issue'){
         type(data.code);show(true);check(true)
         setBook(undefined)
@@ -57,8 +58,10 @@ export function Vault(){
         label('Private verification is unavailable.','A verificação privada está indisponível.'))
     }finally{wait(false)}
   }
-  return <details className="vault">
-    <summary>{label('Private certificates','Certificados privados')}</summary>
+  return <details className="vault" onToggle={e=>{
+    if(awardId&&e.currentTarget.open&&!book&&!busy&&!checking)void run('audit')
+  }}>
+    <summary>{awardId?t('certificateAction'):label('Private certificates','Certificados privados')}</summary>
     <p>{label('Only you can verify these codes. Arena confirms issuance under its rules, not physical performance. Codes expire with this connection.','Só tu podes verificar estes códigos. A Arena confirma a emissão segundo as suas regras, sem certificar o desempenho físico. Os códigos expiram com a ligação.')}</p>
     <fieldset disabled={busy}>
       <div className="pills">
@@ -74,7 +77,7 @@ export function Vault(){
         <button>{label('Check validity','Consultar validade')}</button>
       </form>:book&&<>
         <p>{book.zone} · {t('expiry')} {date(book.expires)}</p>
-        {current?<label>{t('badgeLabel')}<select value={current.id} onChange={e=>choose(e.target.value)}>
+        {current?awardId?null:<label>{t('badgeLabel')}<select value={current.id} onChange={e=>choose(e.target.value)}>
           {book.awards.map(a=><option key={a.id} value={a.id}>{name(a)}</option>)}
         </select></label>:<p>{t('noResults')}</p>}
       </>}

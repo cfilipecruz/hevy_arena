@@ -49,7 +49,7 @@ export function preferences(){
   }
 }
 
-type ProfileProps={vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
+type ProfileProps={language:(lng:string)=>void,vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
   data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,connection?:{checked:number,total:number}}
 
 function Settings(props:ProfileProps) {
@@ -58,7 +58,7 @@ function Settings(props:ProfileProps) {
   return <div className="settings">
     <section>
       <h2>{t('displayPrefs')}</h2>
-      <label>{t('language')}<select value={i18n.language} onChange={e=>void i18n.changeLanguage(e.target.value)}>
+      <label>{t('language')}<select value={i18n.language} onChange={e=>props.language(e.target.value)}>
         <option value="en" lang="en">English</option><option value="pt-PT" lang="pt-PT">Português (Portugal)</option>
       </select></label>
       {['noMotion','warm'].map(name=><label key={name}>
@@ -131,7 +131,7 @@ export function Profile(props:ProfileProps){
         {guided&&!seen.includes('rankPath')&&<button className="discovery" onClick={()=>{set('rankPath');note('rankPath')}}>{t('discoverReward')} →</button>}
         <div className="playerGrid">
           <section><h2>{t('featureMedals')}</h2>
-            {book.earned.length?<><Showcase display={display} book={book}/>
+            {book.earned.length?<><Showcase display={display}/>
               <details><summary>{t('editDisplay')}</summary><Customize {...props}/></details></>:<p>{t('emptyMedals')}</p>}
           </section>
           {!!data.days&&<Activity book={book} data={data}/>}
