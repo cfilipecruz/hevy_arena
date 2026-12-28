@@ -14,22 +14,25 @@ export function XP({value,gain=false}:{value:number,gain?:boolean}){
 }
 
 // Never persist an account's choices or reconstruct a private training profile on a shared device.
-export function useDisplay(example?:string){
+import type {AccountControls} from './account'
+export function useDisplay(example?:string,account?:AccountControls){
   const key=example?'arena.showcase.'+example:undefined
-  const [values,set]=useState<string[]>(()=>{
+  const [local,set]=useState<string[]>(()=>{
     if(key)try{
       const data:unknown=JSON.parse(localStorage.getItem(key)??'null')
       if(Array.isArray(data)&&data.length<=4&&data.every(id=>typeof id==='string'))return data
     }catch{ /* Storage is optional. */ }
     return []
   })
+  const values=account?.view.state.showcase??local
   function update(slot:number,id:string){
+    if(account)return account.set('slot',{index:slot,id})
     const next=Array.from({length:4},(_,i)=>i===slot?id:values[i]??'')
     if(id&&slot>0)for(let i=1;i<4;i++)if(i!==slot&&next[i]===id)next[i]=''
     set(next)
     if(key)try{localStorage.setItem(key,JSON.stringify(next))}catch{ /* Memory only. */ }
   }
-  return {pin:values[0]??'',wear:(id:string)=>update(0,id),slots:values.slice(1),update}
+  return {saved:!!account,pin:values[0]??'',wear:(id:string)=>update(0,id),slots:values.slice(1),update}
 }
 export type Display=ReturnType<typeof useDisplay>
 
@@ -39,7 +42,7 @@ export function Customize({display,book,data,personal}:{display:Display,book:Jou
   const eligible=ranks.filter(([,level])=>level<=data.level)
   const options=book.earned.map(a=><option key={a.id} value={a.id}>{t(a.motif)} · {t(metals[a.tier]!)}</option>)
   return <div className="customize">
-    <p>{t(personal?'privatePrefs':'devicePrefs')}</p>
+    <p>{t(display.saved?'accountSaved':personal?'privatePrefs':'devicePrefs')}</p>
     <label>{t('titleChoice')}<select value={pin} onChange={e=>update(0,e.target.value)}>
       <option value="">{t('autoRank')}</option>
       {eligible.map(([rank])=><option key={rank} value={rank}>{t(rank)}</option>)}

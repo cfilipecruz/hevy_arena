@@ -3,7 +3,7 @@ import {useTranslation} from 'react-i18next'
 import {Medal} from './Medal'
 import {finished,prompts,type Person,type Round} from './team'
 
-export type InboxState={me:Person&{discover:number,expires:number},peers:(Person&{outgoing:number,accepted:number})[],blocked:Person[],quests:Round[],members:{round_id:string,member:string}[]}
+export type InboxState={me:Person&{discover:number,expires:number,polling:number,board_alerts:number},peers:(Person&{outgoing:number,accepted:number})[],blocked:Person[],quests:Round[],members:{round_id:string,member:string}[]}
 export const sharedAvailable=()=>['http://127.0.0.1:8787','http://localhost:8787'].includes(location.origin)
 export async function call<T>(action:string,fields:object={},signal?:AbortSignal):Promise<T>{
   if(!sharedAvailable())throw Error()
@@ -11,14 +11,12 @@ export async function call<T>(action:string,fields:object={},signal?:AbortSignal
   if(!response.ok)throw Error()
   return response.json()
 }
-export function autoUpdates(){
-  try{return sessionStorage.getItem('arena.inbox.poll')!=='off'}catch{return true}
-}
 
 function useSession(){
   const [owner,authorize]=useState<string>()
   const [visible,show]=useState(true)
-  return {owner,authorize,visible,show}
+  const [polling,poll]=useState(false)
+  return {owner,authorize,visible,show,polling,poll}
 }
 const Context=createContext<ReturnType<typeof useSession>|null>(null)
 export const useInbox=()=>useContext(Context)
@@ -61,17 +59,18 @@ export function BoardInbox({jump,archive=false}:{jump:(place:Jump)=>void,archive
         const data=await call<InboxState>('state',{},controller.signal)
         if(controller.signal.aborted)return
         if(data.me?.id!==owner){set(undefined);revoke?.(undefined);return}
+        if(!data.me.board_alerts){set(undefined);session?.show(false);return}
         set(digest(data));warn(false)
       }catch{
         if(!controller.signal.aborted){set(undefined);warn(true)}
       }finally{busy=false}
     }
     void refresh()
-    const live=autoUpdates()
+    const live=session?.polling
     const timer=live?setInterval(refresh,20000):undefined
     if(live)document.addEventListener('visibilitychange',refresh)
     return ()=>{controller.abort();clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
-  },[owner,revoke,check])
+  },[owner,revoke,check,session?.polling])
   if(!owner)return null
   if(error)return <button className="link" onClick={()=>retry(check+1)}>{t('boardProblem')} · {t('boardRefresh')} ↻</button>
   if(!summary)return null

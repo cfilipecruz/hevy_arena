@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {Medal} from './Medal'
 import {badges,cast,createPractice,finished,play,prompts,type Move,type Objective,type Person,type Practice,type Round,type Setup} from './team'
+import {TeamHonours} from './TeamHonours'
 import './team.css'
 
 export function useRoundClock(rounds:Round[]){
@@ -108,6 +109,7 @@ export function PracticeRoom({trial,exit}:{trial:Trial,exit:()=>void}){
       <button className="link" onClick={exit}>← {t('practiceExit')}</button>
     </div>
     <p>{t('practiceNote')}</p>
+    <TeamHonours rounds={state.rounds}/>
     <Composer practice open={open} show={value=>{show(value);if(value)review(false)}} contacts={cast} team={team} pick={pick} start={setup=>{
       update(createPractice(state,setup,Date.now()));show(false);pick([]);review(false);focusRound()
     }}/>

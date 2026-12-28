@@ -1,5 +1,6 @@
 import type {Practice} from './team'
 import {InboxScope} from './Inbox'
+import {Ribbon,useStudio} from './Studio'
 import { Friends } from './Friends'
 import { Ledger } from './Ledger'
 import { scores } from './lab/progression'
@@ -40,8 +41,9 @@ function Navigation({page,visit}:{page:Destination,visit:(page:Destination)=>voi
     </button>)}</nav>
 }
 
-type Access={historyThrough?:number,vault?:boolean,connection?:{checked:number,total:number}}
-export function Experience({result,expiry,connection,historyThrough,vault}:Access&{result?:Result,expiry?:number}) {
+import type {AccountControls} from './account'
+type Access={account?:AccountControls,historyThrough?:number,vault?:boolean,connection?:{checked:number,total:number}}
+export function Experience({result,account,expiry,connection,historyThrough,vault}:Access&{result?:Result,expiry?:number}) {
   const { t } = useTranslation()
   const [index,setIndex] = useState(0)
   const snapshot=useMemo(()=>result??sample(index),[index,result])
@@ -50,42 +52,48 @@ export function Experience({result,expiry,connection,historyThrough,vault}:Acces
       <button className="link" onClick={()=>setIndex((index+1)%examples.length)}>{t('switchProfile')} ↻</button>
       {index!==examples.indexOf('veteran') && <button className="link" onClick={()=>setIndex(examples.indexOf('veteran'))}>{t('tryHistory',{defaultValue:'5Y'})}</button>}
     </div>}
-    <InboxScope key={index}><Journey connection={connection} example={result?undefined:examples[index]} vault={vault} historyThrough={historyThrough} key={index} personal={!!result} data={snapshot} expiry={expiry}/></InboxScope>
+    <InboxScope key={index}><Journey account={account} connection={connection} example={result?undefined:examples[index]} vault={vault} historyThrough={historyThrough} key={account?'account':index} personal={!!result} data={snapshot} expiry={expiry}/></InboxScope>
   </>
 }
 
-function Journey({data:base,example,connection,expiry,personal,historyThrough,vault}:Access&{example?:string,data:Result,expiry?:number,personal:boolean}) {
+function Journey({data:base,account,example,connection,expiry,personal,historyThrough,vault}:Access&{example?:string,data:Result,expiry?:number,personal:boolean}) {
   const { t, i18n } = useTranslation()
   const [practice,simulate]=useState<number>()
   const data=useMemo(()=>personal||practice===undefined?base:rehearse(base,practice),[personal,base,practice])
   const {personality:id, sample:size, matches, days, weeks, missions} = data
   const ready = size>=4
   const storeKey='arena.discovery.'+(personal?'private':'example')
-  const [tips,remember]=useState<string[]>(()=>{
+  const [localTips,remember]=useState<string[]>(()=>{
+    if(personal)return []
     try {
       const flags=localStorage.getItem(storeKey)?.split(',')??[]
       return flags.filter(k=>['guided','direct','weeklyCard','versus','events','rankPath'].includes(k))
     }catch{return []}
   })
+  const tips=account?.view.state.seen??localTips
   const [guidance,setGuidance]=useState<boolean|undefined>(()=>{
+    if(personal)return
     try{
       const value=localStorage.getItem('arena.guidance')
       if(value!==null)return value==='1'
     }catch{ /* Use the onboarding choice. */ }
   })
-  const guided=guidance??tips.includes('guided')
+  const guided=account?.view.state.guided??guidance??tips.includes('guided')
   function preference(value:boolean){
+    if(account)return account.set('guided',value)
     setGuidance(value)
-    try{localStorage.setItem('arena.guidance',value?'1':'0')}catch{ /* Memory only. */ }
+    if(!personal)try{localStorage.setItem('arena.guidance',value?'1':'0')}catch{ /* Memory only. */ }
   }
   function note(key:string){
+    if(account){if(!tips.includes(key))account.set('seen',key);return}
     remember(previous=>{
       const next=[...new Set([...previous.filter(k=>!['direct','guided'].includes(key)||!['direct','guided'].includes(k)),key])]
-      try{localStorage.setItem(storeKey,next.join(','))}catch{ /* memory only */ }
+      if(!personal)try{localStorage.setItem(storeKey,next.join(','))}catch{ /* memory only */ }
       return next
     })
   }
   const [page,setPage] = useState<Page>(()=>{
+    if(account&&tips.some(k=>k==='direct'||k==='guided'))return 'home'
     if(personal && tips.includes("direct"))return "home"
     try { if(expiry && sessionStorage.getItem('arena.seen')===String(expiry)) return 'home' } catch { /* optional */ }
     return 'intro'
@@ -94,9 +102,12 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   const focus = useRef<HTMLHeadingElement>(null)
   const [privacy,openPrivacy]=useState<'manual'|'shared'>()
   const friendsFocus = useRef<HTMLDivElement>(null)
-  const [picked,pick]=useState<{week:number,goal:number,from?:number}>()
+  const [openCard,replayCard]=useState(false)
+  const [localTarget,pick]=useState<{week:number,goal:number,from?:number}>()
+  const picked=account?.view.state.aim??localTarget
   const [day,markDay]=useState<number>()
   const [trial,updateTrial]=useState<Practice>()
+
   const [following,follow]=useState<number>()
   useEffect(()=>{
     // Only the destination is stored. History never contains an identity or training evidence.
@@ -110,6 +121,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     return ()=>window.removeEventListener('popstate',restore)
   },[])
   function go(to:Page,settings?:'manual'|'shared') {
+    replayCard(false)
     openPrivacy(settings)
     if (expiry && to!=='intro' && ready) {
       try { sessionStorage.setItem('arena.seen',String(expiry)) } catch { /* optional */ }
@@ -128,8 +140,9 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     })
   }
   const book=useMemo(()=>journal(data),[data])
+  const studio=useStudio(personal&&!account?undefined:book,data.level,trial,account)
   const [reactions,save]=useState<Record<number,string>>({})
-  const display=useDisplay(example)
+  const display=useDisplay(example,account)
   const {pin,wear}=display
   const n = (value:number)=>value.toLocaleString(i18n.language)
   const medals=book.collected
@@ -194,7 +207,8 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       <button className="link" onClick={()=>guide('off')}>{t('dismiss')}</button>
     </aside>}
     {page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
-      <Profile vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
+      <Profile studio={studio} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
+
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection historyThrough={historyThrough} key={step==='pin'?'first':'browse'} first={step==='pin'} book={book} pin={pin} wear={wear}/>
     </section> : page==='missions' ? <section className="quests">
@@ -205,8 +219,13 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
           <button className="link" onClick={()=>{pick(undefined);markDay(undefined);follow(undefined);simulate(practice===undefined?0:undefined)}}>{t(practice===undefined?'demoWeek':'demoExit')} ↻</button>
         </div>}
       </div>
-      <Weeks selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={follow} choose={(goal,from)=>pick(goal?{week:book.current,goal,from}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
+      <Weeks openCard={openCard} studio={studio} selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={follow} choose={(goal,from)=>{
+        const value=goal?{week:book.current,goal,from}:undefined
+        if(account)account.set('aim',value??null)
+        else pick(value)
+      }} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={account?.view.state.reactions??reactions} react={(start,id)=>account?account.set('reaction',{start,id}):save(old=>({...old,[start]:id}))}/>
     </section> : <>
+      {studio&&<Ribbon visit={page=>{guide('off');go(page);if(account&&page==='missions'&&studio.pin!=='none'&&book.history.size){replayCard(true);note('weeklyCard')}}} studio={studio}/>}
       <section className="hero portrait">
         <div className="art">{medal}</div>
         <div className="copy">{identity}

@@ -1,10 +1,12 @@
 import { Experience } from './Experience'
+import {AccountAccess} from './AccountAccess'
+import {accountPortrait,type AccountControls} from './account'
 import { portrait } from './portrait'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const base = '/api/auth/hevy/'
-type Session = { vault?:boolean; connectedAt?:number; portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
+type Session = { generation?:string; revision?:number; vault?:boolean; connectedAt?:number; portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
 
 export function Connection({ returning, landing }: { returning: boolean, landing: React.ReactNode }) {
   const { t, i18n } = useTranslation()
@@ -59,6 +61,14 @@ export function Connection({ returning, landing }: { returning: boolean, landing
     return () => { controller.abort(); clearTimeout(timer) }
   }, [attempt, deleting, erased])
 
+  async function signOut(){
+    setDeleting(true)
+    try{
+      const response=await fetch(base+'logout',{method:'POST'})
+      if(!response.ok)throw new Error()
+      location.replace('/')
+    }catch{setProblem(true);setDeleting(false)}
+  }
   async function disconnect() {
     if (!window.confirm(t('confirmDelete'))) return
     setDeleting(true)
@@ -79,9 +89,18 @@ export function Connection({ returning, landing }: { returning: boolean, landing
   if (!returning && !session && !problem) return <p role="status">{t('sessionLoading')}</p>
   if (!returning && !session?.connected && !problem) return <>{landing}</>
   const active=session?.connected&&!session.page&&!session.reconcile_due&&!problem&&!deleting
+  function experience(account?:AccountControls){
+    if(!session?.portrait||!snapshot)return null
+    const result=account?accountPortrait(session.portrait,account.view.zone,checked):snapshot
+    return <Experience account={account} connection={{checked,total:session.total}} historyThrough={historyThrough}
+      vault={session.vault} key={session.generation??session.expires} expiry={session.expires} result={result}/>
+  }
   return <>
     {active &&
-      (snapshot ? <Experience connection={{checked,total:session.total}} historyThrough={historyThrough} vault={session.vault} key={session.expires} expiry={session.expires} result={snapshot}/> :
+      (snapshot ? session.generation&&session.revision!==undefined?
+        <AccountAccess key={session.generation+':'+session.revision} identity={{generation:session.generation,revision:session.revision}}>
+          {experience}
+        </AccountAccess>:experience() :
         <p>{t('pending')}</p>)}
     <section id="account" tabIndex={-1}>
     <details key={active&&snapshot?'compact':'full'} open={!active||!snapshot}>
@@ -89,6 +108,8 @@ export function Connection({ returning, landing }: { returning: boolean, landing
     {returning && !session && !problem && <p>{t('sessionLoading')}</p>}
     {session?.connected && <>
       <h2>{t('connected')}</h2>
+      <button disabled={deleting} onClick={signOut}>{t('accountLogout')}</button>
+      <p>{t('accountPrivacy')}</p>
       <p role="status">{t(session.page || session.reconcile_due ? 'syncing' : 'complete')} {new Intl.NumberFormat(i18n.language).format(session.total)}</p>
       <p>{t('checked')} · {new Date(checked).toLocaleTimeString(i18n.language)}</p>
       <p>{t('expiry')} {new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(session.expires * 1000)}</p>

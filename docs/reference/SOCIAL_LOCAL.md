@@ -1,6 +1,6 @@
 # Shared inbox and cooperative quests
 
-This candidate runs only on a local Worker at http://127.0.0.1:8787 or http://localhost:8787 with the local D1 migration 0007. It never uses Hevy identity, contacts, activity, XP or scores. Production API requests receive 404. Standalone previews keep the [manual exchange](FRIENDS.md). Manual contacts and shared accounts are independent.
+This candidate runs only on a local Worker at http://127.0.0.1:8787 or http://localhost:8787 with the local D1 migrations through 0010. It never uses Hevy identity, contacts, activity, XP or scores. Production API requests receive 404. Standalone previews keep the [manual exchange](FRIENDS.md). Manual contacts and shared accounts are independent.
 
 1. Run the project build, apply the D1 migrations locally and start Wrangler on 127.0.0.1 port 8787. Use the same origin in two separate browser profiles on that machine. Local links only work against that same test server.
 2. Open /?circle, choose Shared inbox and create one alias per browser. The independent random device cookie lasts 30 days. It is HTTP-only, strict same-site and limited to the social API path. D1 stores a digest. No password, recovery or link to a Hevy account exists. Use fictional names during review.
@@ -11,6 +11,8 @@ This candidate runs only on a local Worker at http://127.0.0.1:8787 or http://lo
 ### In-app notifications
 
 Open the shared inbox inside the demo with a valid local account to enable team updates for that visit. Until then, For you and History make no social requests. Opening the standalone /?circle page does not enable notifications in another tab.
+
+Migration 0010 saves Quests announcements and automatic refresh preferences with the independent local identity. Settings survive browser reloads while that account is valid. Disable polling for manual refresh. Disable the board to suppress its invitation and round prompts. Reading another identity clears its prior board summary. Search, invitations, pending replies, group quests, round status and rematches remain separate from authorized personal training. No provider associations are stored.
 
 For you shows incoming requests, invitations and the next open round. Invitations come first, followed by rounds needing a contribution, then rounds waiting on others. Earlier deadlines win ties. History shows closed rounds and earned pins. The board reads the same local account state as the inbox and keeps a summary in memory without displaying usernames. A changed or expired account clears the summary.
 

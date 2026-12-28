@@ -7,6 +7,7 @@ import type { D1Database } from '@cloudflare/workers-types'
 export type Bindings = {
   DB: D1Database
   HEVY_CLIENT_ID: string
+  ARENA_PRIVATE_PROGRESS?: string
   HEVY_CLIENT_SECRET: string
   ARENA_TOKEN_KEY: string
 }
@@ -70,6 +71,7 @@ export async function establish(env: Bindings, data: unknown, cookie: string) {
   const encrypted = await seal(env, session, data)
   // Reauthorization replaces the previous session and cascades its private history.
   await env.DB.batch([
+    env.DB.prepare('UPDATE connections SET expires=0 WHERE account=?').bind(account),
     env.DB.prepare('DELETE FROM connections WHERE account = ?').bind(account),
     env.DB.prepare('INSERT INTO connections(account,session,credentials,refresh_at,expires) VALUES (?,?,?,?,?)')
       .bind(account, session, encrypted, now() + data.expires_in - 60, now() + lifetime),
