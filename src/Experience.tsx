@@ -156,14 +156,13 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   const fact = t(id+'Evidence',{matches,size,early,late,mid:size-early-late})
   const quip = id==='freestyle' && new Set(starts.map(r=>r.hour)).size<=2
     ? t('clockQuip') : t(id+'Humor'+(weeks%2))
-  const evidence = <details>
-    <summary>{t('proof')}</summary>
+  const evidence = <>
     <p>{t('rolling',{size,threshold:Math.ceil(size*2/3)})}</p>
     {data.evidence.map(pattern=><div key={pattern.id} className="audit">
       <span>{t(pattern.id+'Rule')}</span><b>{pattern.matches} / {size}</b>
     </div>)}
     <p>{t('eligible')}</p><Story data={data}/>
-  </details>
+  </>
   const heading = {ref:focus,tabIndex:-1}
   const summary = <div className="record">
     <div><b>{n(days)}</b><small>{t('days')}</small></div>
@@ -224,8 +223,9 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     </section> : <>
       <section className="hero portrait compactIdentity">
         <div className="art">{medal}</div>
-        <div className="copy">{identity}
-          {ready && evidence}
+        <div className="copy"><h1 {...heading}>{title}</h1>
+          <p>{ready?quip:next}</p>
+          {ready && <details><summary>{t('proof')}</summary><b>{fact}</b>{evidence}</details>}
 
         </div>
       </section>
@@ -234,12 +234,14 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
           <div className="objectiveHead"><small>{t('weekly')}</small>
             <XP gain value={target?scores[target.target-1]!:book.history.get(book.current)?.xp??0}/></div>
           <h2>{t(target?missionKey(book.current,target.target):'done')}</h2>
+          {target&&week.basis.count===0&&data.days>0&&<p>{t('quietWeek')}</p>}
           {target?<><b>{t('missionProgress',{done:target.progress,goal:target.target})}</b>
             <div className="segments" aria-hidden="true">{missions.slice(0,target.target).map(m=><span key={m.id} className={m.target===m.progress?'lit':''}/>)}</div></>:<p>{reason}</p>}
           {selectedDay!==undefined&&<p className="plannedDate">◆ {t('planDate',{date:formatted(selectedDay,i18n.language)})}</p>}
-          <button onClick={()=>{guide('off');go('missions')}}>{t('goalAction')} →</button>
+          <button onClick={()=>{guide('off');go('missions')}}>{t(target?'goalAction':'missions')} →</button>
         </section>
-        <SeasonTour book={book} open={()=>{enterSeason(true);go('profile')}}/>
+        <div className="progressPair">
+          <SeasonTour book={book} open={()=>{enterSeason(true);go('profile')}}/>
         <section className="levelPanel">
           <div className="objectiveHead"><small>{t('lifetime')} · {t('current',{level:data.level})}</small><XP value={data.xp}/></div>
           <h2>{t(data.rank)}</h2>
@@ -253,12 +255,16 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
           </details>
           <Ledger book={book}/></div>
         </section>
+        </div>
         <section className="reward">
-          {medals[0] && <div className="mini"><Medal motif={artwork.get(medals[0].id)??medals[0].motif} tier={medals[0].tier}/><div>
-            <small>{t('recentMedal')}</small><b>{medalLanguage.t(medals[0].motif)}</b></div></div>}
-          {nextAward&&<div className="mini nextPin"><Medal motif={artwork.get(nextAward.id)??nextAward.motif} tier={nextAward.tier} locked/><div>
+          {medals[0] && <button className="mini" onClick={()=>{guide('off');go('collection')}}><Medal motif={artwork.get(medals[0].id)??medals[0].motif} tier={medals[0].tier}/><div>
+            <small>{t(medals[0].date!>=book.current?'freshMedal':'recentMedal')}</small><b>{medalLanguage.t(medals[0].motif)}</b></div></button>}
+          {nextAward&&<button className="mini nextPin" onClick={()=>{guide('off');go('collection')}}><Medal motif={artwork.get(nextAward.id)??nextAward.motif} tier={nextAward.tier}/><div>
             <small>{t('nextUnlock')} · {Math.min(nextAward.goal,nextAward.value)}/{nextAward.goal}</small>
-            <b>{medalLanguage.t(nextAward.motif)}</b></div></div>}
+            <b>{medalLanguage.t(nextAward.motif)}</b>
+            <span>{medalLanguage.t(nextAward.motif+'Info',{count:nextAward.goal})+(nextAward.family&&nextAward.tier===3?' '+t('threeYears'):'')}</span>
+            <progress aria-label={t('progressAward')} value={Math.min(nextAward.value,nextAward.goal)} max={nextAward.goal}/>
+          </div></button>}
           <button onClick={()=>{guide('off');go('collection')}}>{t('viewAll')} →</button>
         </section>
 

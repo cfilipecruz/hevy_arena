@@ -23,6 +23,13 @@ export function useDisplay(book:Journal,example?:string){
     }catch{ /* Storage is optional. */ }
     return []
   })
+  const [alias,rename]=useState(()=>{
+    try{return key?localStorage.getItem(key+'.alias')??'':''}catch{return ''}
+  })
+  function setAlias(value:string){
+    rename(value)
+    if(key)try{localStorage.setItem(key+'.alias',value)}catch{ /* Memory only. */ }
+  }
   const cards=useMemo(()=>album(book),[book])
   // One choice per earned stage. A discovery can have four stages under one award ID.
   const choices=useMemo(()=>cards.flatMap(card=>card.stages.filter(a=>a.date!==undefined).map(award=>({
@@ -55,7 +62,7 @@ export function useDisplay(book:Journal,example?:string){
     next[to]=slots[slot]
     save(pin,next)
   }
-  return {pin,wear:(id:string)=>save(id,slots),cards,slots,choices,place,move}
+  return {alias,setAlias,pin,wear:(id:string)=>save(id,slots),cards,slots,choices,place,move}
 }
 export type Display=ReturnType<typeof useDisplay>
 
@@ -81,13 +88,13 @@ export function Customize({display,book,data,personal}:{display:Display,book:Jou
   </div>
 }
 
-export function Showcase({display}:{display:Display}){
+export function Showcase({display,onEdit}:{display:Display,onEdit:(index:number)=>void}){
   const {t,i18n}=useTranslation()
   const requirement=useRequirement()
   const {slots,move,place}=display
   return <div className="podium">{slots.map((entry,i)=>{
     const slot=t('spotlight',{count:i+1})
-    if(!entry)return <div key={i} className="freeSpot">{slot}<br/>{t('freeSpot')}</div>
+    if(!entry)return <button key={i} className="freeSpot" onClick={()=>onEdit(i)}><strong aria-hidden="true">+</strong>{slot}<br/>{t('freeSpot')}</button>
     const {award,art}=entry
     const name=t(award.motif)
     return <details key={entry.key} className={'tone'+award.tier}>

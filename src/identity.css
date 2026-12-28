@@ -6,15 +6,15 @@
 }
 .compactIdentity .copy h1 { font-size:clamp(1.45rem,4vw,2.4rem); color:var(--paper) }
 .hero.compactIdentity .copy details { display:block; margin-inline:0 }
-.compactIdentity .copy>p { display:none }
+.compactIdentity .copy>p { display:block; margin:0; color:#91BACD }
 .compactIdentity .copy details p { display:block }
-.dashboard .seasonTour { margin:0; align-self:stretch }
+.dashboard .seasonTour { margin:0; align-self:start }
 .dashboard .seasonTour h2 { font-size:var(--section) }
-.dashboard .seasonTour .pin { max-width:90px }
+
 .dashboard .seasonTour .earned,.dashboard .segments .lit { color:var(--positive) }
 .dashboard .segments .lit { background:var(--positive) }
-.dashboard .objective { align-self:stretch }
-.dashboard .levelPanel { grid-column:1/-1 }
+.dashboard .objective { align-self:start }
+.dashboard .levelPanel { grid-column:auto }
 .dashboard .levelPanel,.myProfile .showcase { background:linear-gradient(110deg,color-mix(in srgb,var(--lavender) 12%,var(--plate)),var(--plate)) }
 .dashboard .reward button,.dashboard .link,.myProfile summary,.myProfile .link,.portrait summary {
   background:transparent; color:var(--paper); text-transform:none
@@ -42,7 +42,6 @@
 .myProfile .pageTabs button[aria-pressed=true] { background:var(--active); color:var(--lime); box-shadow:inset 0 0 0 1px var(--lime) }
 @media(min-width:960px){
   .panels.dashboard { grid-template-columns:1.3fr 1fr }
-  .dashboard .levelPanel { grid-column:auto }
   .panels.dashboard section.reward { grid-column:auto; flex-wrap:wrap; padding-inline:var(--s3) }
   .dashboard .reward button { width:100% }
 }
@@ -50,6 +49,55 @@
   .hero.portrait.compactIdentity { gap:12px; padding:12px }
   .hero.compactIdentity .copy h1 { font-size:clamp(1.25rem,6vw,1.8rem) }
   .compactIdentity .copy b { font-size:.9rem }
-  .dashboard .seasonTour .pin { float:right; width:20% }
+
   .myProfile .showcase .pin { width:22% }
 }
+
+.hero.portrait.compactIdentity { grid-template-columns:clamp(52px,9vw,92px) minmax(0,1fr); padding-block:8px }
+.hero.portrait.compactIdentity .copy h1 { font-size:clamp(1.3rem,4vw,2.1rem); margin:0 }
+.compactIdentity .copy summary { padding-block:10px }
+.dashboard .objective button { background:#B4D77A; color:#151911 }
+.dashboard .progressPair { display:grid; gap:var(--s3); min-width:0 }
+.dashboard .progressPair section { grid-column:auto; width:100%; min-width:0; padding:var(--s4) }
+.dashboard .progressPair h2 { font-size:1.16rem; margin:6px 0 }
+.dashboard .progressPair progress,.dashboard .nextPin progress { width:100%; margin:8px 0 }
+.dashboard .seasonTour small,.dashboard .seasonTour button.link { color:#D9BD7C }
+.dashboard .seasonTour progress::-webkit-progress-value { background:#D9BD7C }
+.dashboard .seasonTour progress::-moz-progress-bar { background:#D9BD7C }
+.dashboard .levelPanel small,.dashboard .levelPanel .xp,.myProfile .rankLine .xp,.myProfile .showcase b { color:#C1ACDF }
+.dashboard .reward button.mini { display:flex; align-items:center; flex-direction:row; width:100%; text-align:left; text-transform:none; letter-spacing:normal; border:0; padding:8px; justify-content:start }
+.dashboard .reward button.mini:hover { background:var(--edge) }
+.dashboard .reward .mini .pin { width:28%; max-width:110px }
+.dashboard .reward .mini div { flex:1; min-width:0; overflow-wrap:anywhere }
+.dashboard .reward .mini span { display:block; font-size:.88rem; font-weight:400; margin-top:6px }
+.dashboard .reward .mini small,.myProfile .monthly h2 { color:#91BACD }
+.myProfile .showcase { align-items:start }
+.myProfile .showcase h2 { overflow-wrap:anywhere; text-transform:none }
+.myProfile .wardrobe>summary,.myProfile .inventory>summary { color:#B4D77A; font-weight:700; padding-block:12px }
+.myProfile .wardrobe input { display:block; width:100%; min-height:44px; background:var(--ink); color:var(--paper); border:1px solid var(--muted); border-radius:var(--control); padding:8px }
+.myProfile .inventory { grid-column:1/-1 }
+.myProfile .inventory .pin { width:56px }
+.myProfile .podium button.freeSpot { background:transparent; padding:6px; width:100%; text-transform:none }
+.myProfile .freeSpot strong { font-size:1.7rem; color:#B4D77A }
+.myProfile .monthly .bars>div i { background:#91BACD }
+@media(min-width:901px){
+  .dashboard .progressPair { grid-column:2; grid-row:1/3 }
+  .panels.dashboard section.reward { grid-column:1; display:grid; padding:0; gap:8px }
+}
+@media(max-width:900px){
+  .panels.dashboard { grid-template-columns:minmax(0,1fr) }
+  .panels.dashboard section.reward { display:flex; flex-direction:column; align-items:stretch }
+  .dashboard .reward button { width:100% }
+}
+@media(min-width:600px) and (max-width:900px){
+  .dashboard .progressPair { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start }
+}
+
+.myProfile .inventory label { display:flex; gap:12px; align-items:center; min-height:48px }
+.myProfile .inventory em { display:block; font-size:.9rem; color:var(--muted) }
+.myProfile .inventory .audit { display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+.myProfile .inventory .audit small { width:100%; text-transform:none; letter-spacing:normal }
+.myProfile .inventory select { max-width:100% }
+.myProfile .showcase .wardrobe { margin-bottom:0; padding:0; border:0 }
+.myProfile .rankLine progress::-webkit-progress-value,.dashboard .levelPanel progress::-webkit-progress-value { background:#C1ACDF }
+.myProfile .rankLine progress::-moz-progress-bar,.dashboard .levelPanel progress::-moz-progress-bar { background:#C1ACDF }
