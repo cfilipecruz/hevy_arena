@@ -1,6 +1,6 @@
 # Collection and evidence
 
-The journal rebuilds from normalized qualifying days in chronological order. Each day uses the earliest eligible local hour. Incomplete records hold the authenticated portrait. Rules use calendar days and Monday weeks, with no fixed offset or 24-hour assumptions. The calendar set uses Gregorian civil dates as optional discoveries. It gives no holiday bonus. Device timezone changes can reclassify local dates. The vault fixes an IANA timezone at first access during the connection.
+The journal rebuilds from normalized qualifying days in chronological order. Each day uses the earliest eligible local hour. Incomplete records hold the authenticated portrait. Rules use calendar days and Monday weeks, with no fixed offset or 24-hour assumptions. The calendar set uses Gregorian civil dates as optional discoveries. It gives no holiday bonus. Device zone changes can reclassify unsaved local dates. [Opted-in calendars](PRIVATE_PROGRESS.md) use the saved zone. The vault fixes an IANA timezone at first access during the connection.
 
 ## Evolving stages
 

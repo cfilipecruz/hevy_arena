@@ -1,8 +1,7 @@
-# Next bounded batches
+# Next batches
 
-1. Review feat/private-continuity against main including migrations 0008-0010, rollback compatibility and erasure. Keep production gated.
-2. Owner to approve the retention proposal, confirm backup windows, publish disclosures and test disconnected erasure. Request integration review once the testable flow and privacy notice are ready. See docs/HEVY_REVIEW.md.
-3. Within authorized pilot limits verify OAuth, remote D1, signed notifications, reconciliation, count parity, revocation and cleanup. Measure authentication and long-history CPU and database usage before rollout.
-4. For submission target 15 January 2027. Verify rules, judge access, both languages, narrow screens, keyboard, reduced motion and disconnect. Prepare synthetic walkthrough. Require separate authorization for exercise evidence and each shared audience.
-
-Independent synthetic work may proceed in separately requested batches.
+1. Review cumulative migrations 0008-0010, deletion and rollback against main.
+2. Owner to confirm retention, backup windows and disconnected erasure. Publish disclosures and request [private review](docs/HEVY_REVIEW.md) once testable.
+3. Within pilot permissions verify OAuth, remote D1, signed notifications, count parity, edits, revocation and cleanup. Measure login and long-history CPU and D1 usage.
+4. Target Funniest Idea. Freeze by 11 January and aim to submit 15 January 2027 pending [rules](https://www.hevyapp.com/labs/rules/) and judge access. Rehearse release and rollback. Test disconnect, both languages, narrow screens, keyboard and reduced motion with separate judge accounts.
+5. After clearance prioritize one private challenge before leagues.

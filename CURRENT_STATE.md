@@ -1,9 +1,7 @@
-# Private Arena review
+# Delivery
 
-feat/private-continuity integrates main b8188bd, persistence c9215c6 and documentation e8ba1c2 for cumulative review. Last recorded production access is the invitation-only read pilot. Keep ARENA_PRIVATE_PROGRESS disabled in production.
+Review add0916 incorporates main (#16), persistence and context guidance. Last recorded live access is the invitation-only 24-hour sync pilot. OAuth, import, creation, deletion reconciliation and renewal passed developer checks.
 
-The gated candidate uses local migrations through 0010. Once history settles, explicit consent saves private challenges, seasonal results, rewards and profile choices. The same account restores them after reauthorization and settled import. Corrections can withdraw eligibility. [Storage and lifecycle](docs/reference/PRIVATE_PROGRESS.md).
+Local candidate through 0010 covers portraits, XP, missions, medals, cards, comparisons, events and session-only issuance. [Opt-in saves](docs/reference/PRIVATE_PROGRESS.md) restore after settled reauthorization. Corrections can withdraw awards. Synthetic restoration passed in 49 targeted unit and three browser checks.
 
-Synthetic tests cover a new session with a different device zone, challenge and reward restoration, account isolation and withdrawal after corrections. Browser tests use a synthetic authentication boundary. Live verification remains pending.
-
-[Owner review draft](docs/HEVY_REVIEW.md) awaits approval. Exercise evidence, provider relationships, public verification and sharing remain separately gated. Independent inbox testing stays local.
+Keep production saves off. [Request](docs/HEVY_REVIEW.md) unsent. Live parity, CPU, disconnected erasure and inactivity purge remain open. Inbox stays local, exercise comparisons fictional. Sharing and verification require separate clearance.
