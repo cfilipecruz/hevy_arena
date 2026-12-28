@@ -4,7 +4,15 @@ import { webhook } from './webhook'
 import { auth } from './auth'
 import { maintain, type Bindings } from './connection'
 
+import {notice} from './privacy'
+
 const app = new Hono()
+for(const path of ['/privacy','/privacy/pt-PT']) app.get(path, c => {
+  c.header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
+  c.header('Referrer-Policy','no-referrer')
+  c.header('Cache-Control','no-store')
+  return c.html(notice(c.req.path.endsWith('pt-PT'),c.env as Parameters<typeof notice>[1]))
+})
 
 app.use('*', async (c, next) => {
   await next()

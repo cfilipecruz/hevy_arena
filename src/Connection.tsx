@@ -105,6 +105,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
     <section id="account" tabIndex={-1}>
     <details key={active&&snapshot?'compact':'full'} open={!active||!snapshot}>
     <summary>{t('sessionPrivacy')}</summary>
+    <a href={i18n.language.startsWith('pt')?'/privacy/pt-PT':'/privacy'}>{t('privacyNotice')}</a>
     {returning && !session && !problem && <p>{t('sessionLoading')}</p>}
     {session?.connected && <>
       <h2>{t('connected')}</h2>
