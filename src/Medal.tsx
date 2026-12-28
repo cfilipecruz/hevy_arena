@@ -179,11 +179,11 @@ export function Medal({motif,tier=2,locked=false}:{motif:Motif|import('./journal
         <path d="M-89 16Q-101 45 -44 79" fill="none" stroke={c}/>
         {[0,1,2].map(n=><path key={n} transform={'rotate('+(-16*n)+' 0 0)'} d="M-88 30Q-109 26 -104 8Q-87 12 -88 30ZM-86 30Q-88 8 -72 7Q-71 21 -86 30Z"/>)}
       </g>)}
-      <g transform="translate(52 64)">
+      {motif!=='mystery'&&<g transform="translate(52 64)">
         <path d={['M-23 0A23 23 0 1 0 23 0A23 23 0 1 0 -23 0','M-27 -12L0 -25 27 -12 22 13 0 26 -22 13Z','M-29 -19L-12 -10 0 -27 12 -10 29 -19 21 20H-21Z','M0 -31L33 0 0 32 -33 0Z'][tier]} fill={c} strokeWidth="5"/>
         {locked?<><rect x="-9" y="-1" width="18" height="11" rx="2"/><path d="M-6 -2V-8A6 6 0 0 1 6 -8V-2" fill="none" strokeWidth="4"/></>:
           tier===3?<path d="M0 -17L5 -5 16 0 5 5 0 17 -5 5 -16 0 -5 -5Z" fill={cream} strokeWidth="3"/>:Array.from({length:tier+1},(_,i)=><path key={i} transform={'translate('+((i-tier/2)*12)+' 0)'} d="M0 -6V7" strokeWidth="6"/>)}
-      </g>
+      </g>}
     </g>
   </svg>
 }

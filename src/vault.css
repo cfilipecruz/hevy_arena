@@ -1,9 +1,11 @@
 .vault fieldset { border:0; margin:0; padding:0; min-width:0 }
 .vault label { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-bottom:12px }
 .vault :is(select,textarea) { width:100%; min-width:0; max-width:100% }
-.vault article { padding:16px; background:#fff8ed; color:#282321; border-radius:16px; margin-top:14px }
+.vault article,.vault .issuedCertificate { padding:16px; background:#fff8ed; color:#282321; border-radius:16px; margin-top:14px }
 .vault article :is(h3,p,summary,small,b) { color:inherit; font-family:inherit }
 .vault article details { margin:12px 0 }
 .vault article summary { padding:10px 0; background:transparent }
 .vault button,.vault textarea { overflow-wrap:anywhere; min-height:44px }
 .vault textarea { background:#151621; color:#fff; font-family:monospace; padding:12px; font-size:1rem }
+.vault .issuedCertificate label { color:inherit; font-family:inherit }
+.vault .issuedCertificate textarea { background:#f7ecdb; color:inherit; border:1px solid #ac9882; font-family:inherit; letter-spacing:.03em }

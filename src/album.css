@@ -16,10 +16,10 @@ main .album { grid-template-columns:repeat(auto-fill,minmax(min(202px,100%),1fr)
  .showBack .pin { transition:translate .2s ease-out }
 }
 .face { position:absolute; inset:0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) 44px; background:radial-gradient(ellipse at 50% 30%,var(--highlight),var(--base) 78%); border-radius:18px; -webkit-backface-visibility:hidden; backface-visibility:hidden; padding:8px 8px 0; overflow:clip }
-.scene.tone0 { --highlight:#50372b; --base:#302722; --accent:#ffc092 }
-.scene.tone1 { --highlight:#3e4c59; --base:#272e37; --accent:#d6e8ff }
-.scene.tone2 { --highlight:#554326; --base:#302b21; --accent:#ffe084 }
-.scene.tone3 { --highlight:#4b3b60; --base:#302738; --accent:#ddc8f8 }
+:is(.scene,.medalSheet).tone0 { --highlight:#50372b; --base:#302722; --accent:#ffc092 }
+:is(.scene,.medalSheet).tone1 { --highlight:#3e4c59; --base:#272e37; --accent:#d6e8ff }
+:is(.scene,.medalSheet).tone2 { --highlight:#554326; --base:#302b21; --accent:#ffe084 }
+:is(.scene,.medalSheet).tone3 { --highlight:#4b3b60; --base:#302738; --accent:#ddc8f8 }
 .face.verso { transform:rotateY(180deg) }
 .album .face button { display:flex; color:var(--paper); background:transparent; border:none; font-size:.95rem; line-height:1.2; text-align:center; justify-content:center; padding:4px; width:100%; overflow-wrap:anywhere; border-radius:10px }
 .album .face button:focus-visible,.album .cardBody:focus-visible { outline:2px solid #fff; outline-offset:-2px }
@@ -30,7 +30,7 @@ main .album { grid-template-columns:repeat(auto-fill,minmax(min(202px,100%),1fr)
 .album .face small { margin:0; flex:none }
 .album .showBack .pin.dormant { opacity:.46; filter:none }
 .album .face small { color:var(--accent); font-size:.76rem; letter-spacing:.04em; line-height:1.25 }
-.album .face .showFront { flex-direction:column; align-items:stretch; gap:10px; font-size:.86rem; font-weight:400; line-height:1.3; flex:1 }
+.album .face .showFront { flex-direction:column; align-items:stretch; min-height:0; font-size:.96rem; font-weight:400; line-height:1.22; flex:1 }
 .album .showFront strong { color:var(--accent) }
 .album .showFront em { color:#eeeaf2 }
 .album .face .wear,.album .face .receipt { margin:6px 0; background:#fff1; font-size:.85rem }
@@ -49,21 +49,25 @@ main .album { grid-template-columns:repeat(auto-fill,minmax(min(202px,100%),1fr)
 .albumMenu .filterHelp details { margin-top:0 }
 .albumMenu .filterHelp summary { font-size:.9rem }
 
-.album .seal { display:grid; place-items:center; margin:0 auto; width:96px; height:96px }
-.album .seal .pin { width:80px; height:80px }
+.album .showFront .pin { display:block; position:static; flex:none; width:76px; height:76px; margin:0 auto }
 
 .album .cardActions { display:flex; gap:4px }
 .album .cardActions button { align-items:center; min-width:0; flex:1; min-height:44px }
-.album .face .showFront { min-height:0 }
 .album .face .showBack .pin { transform:none }
 /* Grouping properties on the rotating element flatten both children. */
 .album .rotor { opacity:1; filter:none; isolation:auto; contain:none }
 .album .obverse { transform:rotateY(0deg) }
 
 .motionNotice { margin:0 }
-.motionNotice span { display:none }
-.noMotion .motionNotice .profileMotion { display:inline }
-@media(prefers-reduced-motion:reduce){ .motionNotice .systemMotion { display:inline } }
+.motionCheck { font-size:.87rem; margin-bottom:8px }
+.motionCheck p { margin:4px 0 }
+:is(.motionNotice,.motionCheck) :is(.profileMotion,.systemMotion) { display:none }
+.noMotion :is(.motionNotice,.motionCheck) .profileMotion { display:inline }
+.noMotion .motionCheck .profileNormal { display:none }
+@media(prefers-reduced-motion:reduce){
+ :is(.motionNotice,.motionCheck) .systemMotion { display:inline }
+ .motionCheck .systemNormal { display:none }
+}
 .album .face .stepsIn button { flex:1; min-width:0; min-height:44px; align-items:center; flex-direction:row; background:transparent; color:#cec9d3; padding:0; font-family:inherit }
 .album .face .stepsIn button.won { color:var(--accent); font-weight:700 }
 
@@ -72,7 +76,7 @@ main .album { grid-template-columns:repeat(auto-fill,minmax(min(202px,100%),1fr)
 .album .stepsIn button:not(.won) span { opacity:.81 }
 .album .cardActions .wear,.album .cardActions .receipt { background:transparent; font-size:.75rem; gap:4px; margin:0; line-height:1.15 }
 .album .showFront b { font-size:1rem; text-wrap:balance }
-.album .cardBody .showFront { gap:6px; padding:2px; justify-content:center }
+.album .cardBody .showFront { gap:4px; padding:2px; justify-content:space-evenly }
 .album .scene .showFront em { text-wrap:pretty }
 .album .cardBody .showFront span { text-wrap:balance }
 
@@ -83,7 +87,7 @@ main .album { grid-template-columns:repeat(auto-fill,minmax(min(202px,100%),1fr)
 .album .cardActions .wear[aria-pressed=true] { color:var(--accent) }
 .album .showFront strong { font-size:.79rem }
 @container (width < 225px) {
- .album .cardBody .showFront { font-size:.8rem; gap:4px; line-height:1.2 }
+ .album .cardBody .showFront { font-size:.9rem; gap:3px; line-height:1.17 }
  .album .showFront b { font-size:.9rem }
  .album .cardActions button { flex-direction:column; gap:1px }
 }
@@ -92,8 +96,8 @@ main .album { grid-template-columns:repeat(auto-fill,minmax(min(202px,100%),1fr)
   background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--highlight) 65%,#131519),color-mix(in srgb,var(--base) 65%,#101214) 78%);
 }
 dialog.medalSheet {
-  background:#fff8ed; border:0; padding:0; max-height:90dvh; overscroll-behavior:contain;
-  color:#282321; font-family:inherit; overflow-wrap:anywhere;
+  background:var(--base); border:0; padding:0; max-height:90dvh; overscroll-behavior:contain;
+  color:#fff9ef; font-family:inherit; overflow-wrap:anywhere;
 }
 .medalSheet .awardTop {
   position:sticky; top:0; z-index:1; background:inherit; color:inherit; display:flex; align-items:center;
@@ -101,14 +105,14 @@ dialog.medalSheet {
 }
 .medalSheet .awardTop button {
   width:44px; height:44px; padding:0; border-radius:50%; font-weight:600; line-height:1;
-  background:#efe5d7; color:#282321; font-size:1.6rem;
+  background:#ffffff12; color:var(--accent); font-size:1.6rem;
 }
-.medalSheet :focus-visible { outline:3px solid #734c26; outline-offset:2px }
-.awardPaper { padding:0 22px 22px }
-.awardPaper .pin { display:block; margin:0 auto 10px; width:min(155px,24dvh) }
-.awardPaper small { background:#eee4d6; border-radius:8px; padding:4px 10px; font-weight:700 }
-.awardPaper h2 { font-family:inherit; font-size:1.5rem; line-height:1.15; margin:14px 0 8px }
-.awardPaper p { margin:12px 0; line-height:1.45 }
-.awardPaper details { text-align:left; border-block:1px solid #ded2c2; padding:8px 0 }
-.awardPaper summary { color:inherit; background:transparent; min-height:44px; padding:10px 0 }
-.awardPaper > p:last-child { font-size:.85rem; margin-bottom:0 }
+.medalSheet :focus-visible { outline:3px solid var(--accent); outline-offset:2px }
+.awardBody { padding:0 22px 22px }
+.awardBody .pin { display:block; margin:0 auto 10px; width:min(155px,24dvh) }
+.awardBody small { background:color-mix(in srgb,var(--accent) 10%,var(--base)); color:var(--accent); border-radius:8px; padding:4px 10px; font-weight:700 }
+.awardBody h2 { font-family:inherit; font-size:1.5rem; line-height:1.15; margin:14px 0 8px }
+.awardBody p { color:#eeeaf2; margin:12px 0; line-height:1.45 }
+.awardBody details { text-align:left; border-block:1px solid #fff2; padding:8px 0 }
+.awardBody summary { color:inherit; background:transparent; min-height:44px; padding:10px 0 }
+.awardBody > p:last-child { font-size:.85rem; margin-bottom:0 }

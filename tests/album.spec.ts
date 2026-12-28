@@ -126,7 +126,7 @@ for(const language of ['en','pt-PT']){
       return widths
     })
     expect(new Set(frames).size).toBeGreaterThan(3)
-    for(const width of [320,390,768,1280]){
+    for(const width of [320,390,768,1024,1280,1440,1920,2560]){
       await page.setViewportSize({width,height:900})
       const clipped=await page.locator('.cardBody,.showFront').evaluateAll(nodes=>
         nodes.filter(el=>el.scrollHeight>el.clientHeight+1).map(el=>el.querySelector('b')?.textContent))
@@ -136,17 +136,33 @@ for(const language of ['en','pt-PT']){
 }
 
 test('system and device preferences independently disable the rotation',async({page})=>{
-  for(const system of [true,false]){
+  for(const [system,profile] of [[true,false],[false,true],[true,true]] as const){
     await page.emulateMedia({reducedMotion:system?'reduce':'no-preference'})
     await page.goto('/?demo&medals')
-    if(!system)await page.evaluate(()=>document.documentElement.classList.add('noMotion'))
-    await expect(page.locator(system?'.systemMotion':'.profileMotion')).toBeVisible()
-    await expect(page.locator(system?'.profileMotion':'.systemMotion')).toBeHidden()
+    if(profile)await page.evaluate(()=>document.documentElement.classList.add('noMotion'))
+    await page.locator('.motionCheck summary').click()
+    await expect(page.locator('.systemMotion')).toBeVisible({visible:system})
+    await expect(page.locator('.profileMotion')).toBeVisible({visible:profile})
     const card=page.locator('.album .scene').first()
     await card.locator('.showBack').click()
     await expect(card.locator('.rotor')).toHaveCSS('transition-duration','0s')
     await expect(card.locator('.showFront')).toBeFocused()
     await card.locator('.showFront').click()
     await expect(card.locator('.showBack')).toBeFocused()
+  }
+})
+
+test('mystery art occupies its own row above the rarity at phone and desktop widths',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/?demo&medals')
+  const mystery=page.locator('.album .scene').filter({has:page.locator('.showBack b',{hasText:en.hide})}).first()
+  await mystery.locator('.showBack').click()
+  const back=mystery.locator('.showFront')
+  await expect(back.locator('svg')).toHaveCount(1)
+  for(const width of [390,1440]){
+    await page.setViewportSize({width,height:900})
+    const art=await back.locator('svg').boundingBox()
+    const label=await back.locator('small').boundingBox()
+    expect(art!.y+art!.height).toBeLessThanOrEqual(label!.y)
   }
 })

@@ -38,3 +38,9 @@ The card uses a perspective parent and a rotating preserve-3d child with two bac
 Local tests use invented data. The separate owner audit replayed connected workout pages in memory with the same eligibility function and Europe/Lisbon calendar. It checked ID uniqueness, pagination, a repeated first page, reversed order and inclusion/exclusion of the day of each unlock. This is a snapshot, not an independent production database reconciliation. Production load, session parity, consent, real-device assistive technology and Hevy review remain release gates. Exercise preference, strength, repetitions and duration awards are intentionally absent until supported by reliable authorized evidence.
 
 For loopback review, serve the public sample medal route through the Worker. Build the Worker with its own catalog and the browser with the public alias. Check the motion notice for the profile preference and the browser media query independently. Both can suppress the turn.
+
+### Local card motion
+
+Open `/?demo&medals&motion` on localhost or expand Card motion in the standalone file. The browser line reflects the effective media query, which can include OS settings. The profile line reflects Arena's device preference. Either reduced setting skips the transition. Clear browser automation media emulation before diagnosing the native preference. With normal motion, check the same rotor and both mounted faces through the 800 ms turn in both directions at phone, tablet and desktop widths. Save desktop frames under `previews/`.
+
+The dark Details sheet uses the selected medal rarity. Private certificates use warm paper and show the one-time code only after authenticated issuance. Keep the synthetic verification code out of screenshots and logs.

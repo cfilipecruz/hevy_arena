@@ -67,7 +67,7 @@ export function Vault(){
       </div>
       {busy&&<p role="status">{t('waiting')}</p>}
       {error&&<p role="alert">{error}</p>}
-      {checking?<form onSubmit={e=>{e.preventDefault();void run('verify')}}>
+      {checking?<form className={shown?'issuedCertificate':undefined} onSubmit={e=>{e.preventDefault();void run('verify')}}>
         <label>{shown?label('Save now. This code appears once.','Guarda já. Só vais ver este código uma vez.'):label('Private code','Código privado')}
           <textarea value={code} autoComplete="off" spellCheck={false} rows={3} maxLength={64} required
             onFocus={e=>e.target.select()} onChange={e=>{type(e.target.value);show(false);display(undefined);record('')}}/></label>

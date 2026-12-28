@@ -121,7 +121,7 @@ function TradingCard({card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=
       <div className="face verso" onClick={e=>{if(e.target===e.currentTarget)flip()}} inert={!back} aria-hidden={!back}>
         <div className="cardBody" role="group" aria-label={name} onClick={e=>{if(e.target===e.currentTarget)flip()}}>
           <button className="showFront" ref={reverse} onClick={flip} aria-description={sealed?description:[t(a.motif+'Quip'),description,progress].join(' ')} aria-label={t('flipBack')+' · '+name}>
-            {sealed&&<span className="seal" aria-hidden="true"><Medal motif="mystery" tier={0} locked/></span>}
+            {sealed&&<Medal motif="mystery" tier={0} locked/>}
             <small>{rarity} ↶</small>
             <b>{name}</b>
             {sealed?<span>{t('unknown')}</span>:<>
@@ -139,6 +139,18 @@ function TradingCard({card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=
       </div>
     </div>
   </article>
+}
+
+function MotionNotice(){
+  const {t}=useTranslation()
+  const localPreview=['localhost','127.0.0.1','[::1]'].includes(location.hostname)||location.protocol==='file:'
+  if(!localPreview)return <p className="motionNotice"><span className="profileMotion">{t('medalMotion')}</span>{' '}<span className="systemMotion">{t('browserMotion')}</span></p>
+  return <details className="motionCheck" open={new URLSearchParams(location.search).has('motion')}>
+    <summary>{t('motionCheck')}</summary>
+    <p>{t('motionBrowser')} <b className="systemMotion">{t('motionReduced')}</b><b className="systemNormal">{t('motionNormal')}</b></p>
+    <p>{t('motionArena')} <b className="profileMotion">{t('motionReduced')}</b><b className="profileNormal">{t('motionNormal')}</b></p>
+    <p>{t('motionRule')}</p>
+  </details>
 }
 
 export function Collection(props:Display){
@@ -169,7 +181,7 @@ export function Collection(props:Display){
   const selectBox=(label:string,value:string,setter:(v:string)=>void,keys:string[])=><label>{t(label)}
     <select value={value} onChange={e=>setter(e.target.value)}>{keys.map(k=><option key={k} value={k}>{t(k)}</option>)}</select></label>
   return <>
-    <p className="motionNotice"><span className="profileMotion">{t('medalMotion')}</span>{' '}<span className="systemMotion">{t('browserMotion')}</span></p>
+    <MotionNotice/>
     <div className="albumMenu">
       <b aria-live="polite">{cards.filter(c=>c.current).length} / {cards.length} · {t('unlocked')}</b>
       <details>
@@ -187,13 +199,13 @@ export function Collection(props:Display){
     {!list.length&&<p role="status">{t('noResults')}</p>}
     <div className="shelf album">{list.map(c=><TradingCard key={c.stages[0]!.id} {...props} first={first&&c.stages[0]!.id==='debut'} card={c}
       certify={select}/>)}</div>
-    <dialog ref={dialog} aria-labelledby="award" className="medalSheet" onClose={()=>select(undefined)}>
+    <dialog ref={dialog} aria-labelledby="award" className={'medalSheet tone'+item?.tier} onClose={()=>select(undefined)}>
       {item&&<>
         <div className="awardTop">
           <span>{t('medalDetails')}</span>
           <button autoFocus aria-label={t('close')} onClick={()=>dialog.current?.close()}>&times;</button>
         </div>
-        <div className="awardPaper">
+        <div className="awardBody">
           <Medal motif={selected?.stages[0]?.motif??item.motif} tier={item.tier}/>
           <small>{t(metals[item.tier]!)}</small>
           <h2 id="award">{t(item.motif)}</h2>
