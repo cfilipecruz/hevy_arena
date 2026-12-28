@@ -181,6 +181,8 @@ export function Medal({motif,tier=2,locked=false}:{motif:Motif,legend?:string,ti
   const c=metals[tier]!
   return <svg className={'medal pin tier'+tier+' '+(locked?'dormant':'')} viewBox="-110 -110 220 225" aria-hidden="true">
     <g stroke={ink} strokeWidth="6" fill={ink} strokeLinejoin="round" strokeLinecap="round">
+      {tier>=1&&<circle r="93" fill="none" stroke={c} strokeWidth="4"/>}
+      {tier>=2&&[-1,1].map(side=><path key={side} transform={'scale('+side+' 1)'} d="M75 48Q105 28 99 -5Q76 15 75 48Z" fill={c} strokeWidth="3"/>)}
       {tier===3&&<g className="orbit">
         <path d="M0 -105L50 -75 91 -62 87 4 100 48 0 105 -100 48 -87 4 -91 -62 -50 -75Z" fill="#532ba2" stroke={c}/>
         {[-1,1].map(i=><path key={i} transform={'scale('+i+' 1)'} d="M72 -85L79 -67 96 -61 79 -54 72 -35 65 -54 48 -61 65 -67Z" fill="#fff2b0" strokeWidth="3"/>)}

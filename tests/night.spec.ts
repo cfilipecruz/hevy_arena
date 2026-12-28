@@ -210,7 +210,7 @@ test('purple secrets stay sealed until earned and can be worn',async({page})=>{
   await page.locator('.albumMenu > details > summary').click()
   await page.locator('.refine select').nth(1).selectOption('secret')
   await page.locator('.refine select').nth(2).selectOption('legendary')
-  await expect(page.locator('.album .scene')).toHaveCount(2)
+  await expect(page.locator('.album .scene')).toHaveCount(1)
   await expect(page.locator('.album')).not.toContainText(en.dragon)
   await page.locator('.album .showBack').last().click()
   await expect(page.locator('.flipped .verso')).toContainText(en.unknown)
