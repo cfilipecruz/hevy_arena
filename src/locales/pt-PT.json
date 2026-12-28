@@ -1,4 +1,9 @@
 {
+  "seasonName": "{{tour}} {{season}} · {{year}}",
+  "avatarChoice": "Avatar",
+  "defaultAvatar": "Usar a minha personalidade de ginásio",
+  "weekWon": "Objetivo semanal atingido",
+  "weekClosed": "Semana encerrada",
   "creditedWeek": "{{xp}} XP ganhos esta semana",
   "pastTours": "Épocas anteriores",
   "soloTour": "O carimbo assinala a meta da época. Na participação individual não há subidas de divisão.",
@@ -379,7 +384,7 @@
   "firstMission": "Ver o próximo objetivo",
   "guideEnd": "A tua semana tem um cartão só dela.",
   "dismiss": "Sair do guia",
-  "goalAction": "Ver missões",
+  "goalAction": "Ver objetivo semanal",
   "nextVisit": "No próximo treino",
   "lookBack": "A tua semana em emblemas",
   "setsLabel": "Categoria",

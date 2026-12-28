@@ -139,34 +139,52 @@ export function Profile(props:ProfileProps){
   const {t,i18n}=useTranslation()
   const selected=book.earned.find(a=>a.id===pin)
   const rank=ranks.find(([key,level])=>pin===key&&data.level>=level)?.[0]??data.rank
+  const equipped=selected?.motif??rank
+  const ready=data.days>=4
+  const portrait=display.avatar?.motif??personalities[data.personality]??'bag'
+  const personality=ready?data.personality:'forming'
+  const nextLevel=t('until',{level:data.level+1,xp:(data.next-data.xp).toLocaleString(i18n.language)})
   const editor=useRef<HTMLDetailsElement>(null)
   function editSlot(index:number){
     const panel=editor.current!
     panel.open=true
-    const field=panel.querySelectorAll('select')[index+1]??panel.querySelector('input')!
+    const field=panel.querySelectorAll<HTMLSelectElement>('.customize select')[index+1]??panel.querySelector('input')!
     field.focus()
     field.scrollIntoView({block:'center'})
   }
   const stamps=seasonHistory(book)
-  const ready=data.days>=4
   const stats=[[data.sessions,'sessions'],[data.days,'days'],[data.weeks,'active'],[book.collected.length,'collection']] as const
   return <>
     <div className="pills pageTabs" role="group" aria-label={t('profile')}>{['yourStory','rankPath','settings'].map(tab=>
       <button key={tab} onClick={()=>{set(tab);if(tab==="rankPath")note(tab)}} aria-pressed={tab===mode}>{t(tab)}</button>)}</div>
     {mode==='settings'?<Settings {...props}/>:<>
       <div className="showcase">
-        <Medal motif={personalities[data.personality]??'bag'}/>
-        <div><small>{t('identity')} &middot; {t(ready?data.personality:'forming')}</small>
+        <div className="playerPortrait" role="img" aria-label={t(display.avatar?.motif??personality)}>
+          <Medal motif={portrait}/>
+        </div>
+        <div>
           <h2 dir="auto">{display.alias.trim()||t('playerFallback')}</h2>
-          <p>{t('titleChoice')} &middot; <strong>{t(selected?.motif??rank)}</strong></p>
-          <div className="traits">
-            <div><small>{t('permanentRank')}</small><b>{t(data.rank)}</b></div>
-            <div><small>{t('levelLabel')}</small><b>{data.level}</b></div>
-            <div><small>{t('until',{level:data.level+1,xp:(data.next-data.xp).toLocaleString(i18n.language)})}</small></div>
+          <p className="portraitName">{t('identity')} &middot; {t(personality)}</p>
+          <p className="careerLine">
+            <span className="sr">{t(equipped===data.rank?'permanentRank':'titleChoice')}</span>
+            <strong>{t(equipped)}</strong>
+            {equipped!==data.rank&&<span>{t('permanentRank')} &middot; {t(data.rank)}</span>}
+            <span>{t('current',{level:data.level})}</span>
+          </p>
+          <div className="rankLine">
+            <progress aria-label={t('rank')} aria-valuetext={nextLevel}
+              value={data.xp-data.floor} max={data.next-data.floor}/>
+            <XP value={data.xp}/>
           </div>
-          <div className="rankLine"><progress aria-label={t('rank')} value={data.xp-data.floor} max={data.next-data.floor}/><XP value={data.xp}/></div>
+          <p className="nextStep">{nextLevel}</p>
           <details ref={editor} className="wardrobe"><summary>{t('playerEdit')}</summary>
             <label>{t('playerAlias')}<input maxLength={28} autoComplete="off" value={display.alias} onChange={event=>display.setAlias(event.target.value)}/></label>
+            <label className="avatarPicker">{t('avatarChoice')}
+              <select value={display.avatar?.id??''} onChange={event=>display.setAvatar(event.target.value)}>
+                <option value="">{t('defaultAvatar')}</option>
+                {display.portraits.map(art=><option key={art.id} value={art.id}>{t(art.motif)}</option>)}
+              </select>
+            </label>
             <Customize {...props}/>
           </details>
         </div>
@@ -175,7 +193,7 @@ export function Profile(props:ProfileProps){
         <div className="pathIntro">
           <h2>{t('rankPath')}</h2>
           <p>{t('pathHelp')}</p>
-          <b>{t('until',{xp:(data.next-data.xp).toLocaleString(i18n.language),level:data.level+1})}</b>
+          <b>{nextLevel}</b>
           <RankHint data={data}/>
           <details><summary>{t('proof')}</summary><p>{t('rankInfo')} {t('ranksIntro')}</p></details>
         </div>
@@ -190,7 +208,7 @@ export function Profile(props:ProfileProps){
           <dt>{t(key)}</dt><dd>{value.toLocaleString(i18n.language)}</dd>
         </div>)}</dl>
         <div className="playerGrid">
-          <section><h2>{t('featureMedals')}</h2>
+          <section className="featuredShelf"><h2>{t('featureMedals')}</h2>
             <Showcase display={display} onEdit={editSlot}/>
             {!book.earned.length&&<p>{t('emptyMedals')}</p>}
           </section>
@@ -198,7 +216,7 @@ export function Profile(props:ProfileProps){
             <div className="rewardList">
             <div><small>{t('themes')}</small><ThemeChoice/></div>
             <div><small>{t('titleChoice')}</small>
-            <button className="link" onClick={()=>editSlot(-1)}>{t(selected?.motif??rank)} &rarr;</button></div>
+            <button className="link" onClick={()=>editSlot(-1)}>{t(equipped)} &rarr;</button></div>
             <div><small>{t('specialPins')}</small><b>{inventory.filter(item=>item.prize.date!==undefined).length} / {inventory.length}</b></div>
             <div><small>{t('seasonBook')}</small><b>{[...stamps.values()].filter(types=>types.size>=3).length}</b></div>
             </div>
@@ -224,7 +242,7 @@ export function Profile(props:ProfileProps){
           </div>
           {!!data.days&&<Activity book={book} data={data}/>}
           <details className="habits"><summary>{t('evolve')}</summary>
-            <div className="mini"><Medal motif={selected?.motif??personalities[data.personality]??'bag'}/><b>{t(data.personality)}</b></div>
+            <div className="mini"><Medal motif={personalities[data.personality]??'bag'}/><b>{t(personality)}</b></div>
             {ready?<Story data={data}/>:<p>{t('remaining',{count:4-data.days})}</p>}
           </details>
         </div>

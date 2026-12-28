@@ -92,13 +92,17 @@ export function SeasonTour({book,open,expanded}:{book:Journal,open?:()=>void,exp
   const remaining=boundary+(8-stamp(boundary).getUTCDay())%7-book.today
   const {t}=useTranslation()
   const designs=seasonHistory(book).get(quarter(book.current))??new Set<string>()
+  const name=t('seasonName',{season:quarter(book.current)%4+1,year:date.getUTCFullYear(),tour:t('seasonNow')})
+  const complete=designs.size===4
+  const goal=complete?4:3
+  const label=complete?'constellation':designs.size===3?'tourTitle':'seasonGoal'
   if(expanded){
     const current=eventFor(book,book.current)
     return <>
       <div className="tourBanner">
         <Medal motif="festival" tier={2} locked={designs.size<3}/>
-        <div><small>{date.getUTCFullYear()} &middot; {t('seasonLabel')} {quarter(book.current)%4+1} &middot; {t('seasonLeft',{count:remaining})}</small>
-          <h2>{t('seasonNow')}</h2>
+        <div><small>{t('seasonLeft',{count:remaining})}</small>
+          <h2>{name}</h2>
           <b>{t('divisionFree')}</b>
           <p>{t('soloTour')}</p>
           <p>{t('seasonRule')}</p>
@@ -121,10 +125,10 @@ export function SeasonTour({book,open,expanded}:{book:Journal,open?:()=>void,exp
     </>
   }
   if(open)return <section className="seasonTour">
-    <div><small>{t('seasonNow')} &middot; {t('seasonLabel')} {quarter(book.current)%4+1}</small>
-      <h2>{t('divisionFree')}</h2>
-      <b>{t(designs.size>=3?'tourTitle':'seasonGoal')} &middot; {Math.min(3,designs.size)} / 3</b>
-      <progress aria-label={t('seasonGoal')} max={3} value={Math.min(3,designs.size)}/>
+    <div><h2>{name}</h2>
+      <p>{t('divisionFree')}</p>
+      <b>{t(label)} &middot; {designs.size} / {goal}</b>
+      <progress aria-label={t('seasonDetail')} max={goal} value={designs.size}/>
       <div className="objectiveHead">{t('seasonLeft',{count:remaining})}
         <button className="link" onClick={open}>{t('seasons')} &rarr;</button>
       </div>

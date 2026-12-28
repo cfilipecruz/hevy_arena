@@ -35,6 +35,17 @@ export function useDisplay(book:Journal,example?:string){
   const choices=useMemo(()=>cards.flatMap(card=>card.stages.filter(a=>a.date!==undefined).map(award=>({
     key:stageKey(award),root:card.stages[0]!.id,art:card.stages[0]!.motif,award
   }))),[cards])
+  // The avatar uses the earned illustration, independently of its featured stage.
+  const portraits=useMemo(()=>cards.flatMap(card=>card.current?[card.stages[0]!]:[]),[cards])
+  const [avatarId,changeAvatar]=useState(()=>{
+    try{return key?localStorage.getItem(key+'.avatar')??'':''}catch{return ''}
+  })
+  const avatar=portraits.find(art=>art.id===avatarId)
+  function setAvatar(id:string){
+    if(id&&!portraits.some(art=>art.id===id))return
+    changeAvatar(id)
+    if(key)try{localStorage.setItem(key+'.avatar',id)}catch{ /* Memory only. */ }
+  }
   const used=new Set<string>()
   const slots=Array.from({length:3},(_,i)=>{
     const choice=choices.find(c=>c.key===values[i+1])
@@ -62,7 +73,7 @@ export function useDisplay(book:Journal,example?:string){
     next[to]=slots[slot]
     save(pin,next)
   }
-  return {alias,setAlias,pin,wear:(id:string)=>save(id,slots),cards,slots,choices,place,move}
+  return {alias,setAlias,portraits,avatar,setAvatar,pin,wear:(id:string)=>save(id,slots),cards,slots,choices,place,move}
 }
 export type Display=ReturnType<typeof useDisplay>
 

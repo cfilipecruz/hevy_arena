@@ -1,8 +1,7 @@
-
 #arenaHeader { gap:8px }
 #arenaHeader label { margin-left:auto }
 .avatarJump { display:flex; align-items:center; gap:6px; padding:2px 8px; background:#243444; color:#baddf5; text-transform:none }
-.avatarJump .pin { width:42px; margin:0 }
+.avatarJump .pin { width:42px; height:42px; flex:none; margin:0 }
 .avatarJump span { max-width:12ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .avatarJump[aria-current] { outline:2px solid var(--lime) }
 main > section.compactIdentity:not(.hero) {
@@ -32,14 +31,14 @@ main > section.compactIdentity:not(.hero) {
   gap:12px; font-size:1rem; text-transform:none; letter-spacing:normal; padding:12px; color:var(--paper)
 }
 .arenaFeed .mini div { flex:1; min-width:0; overflow-wrap:anywhere }
-.arenaFeed .reward .mini small,.compactIdentity summary,.traits small { color:#acd5ee }
+.arenaFeed .reward .mini small,.compactIdentity summary { color:#acd5ee }
 .arenaFeed .mini span { display:block; font-size:.9rem; font-weight:400; margin-block:5px }
 .arenaFeed .reward .mini .pin { width:22%; max-width:82px }
 .arenaFeed .reward button.nextPin { background:linear-gradient(115deg,#27374a,#192531); flex-basis:100% }
 .arenaFeed .reward button.nextPin .pin { width:32%; max-width:152px }
 .arenaFeed .nextPin b { font-size:1.3rem }
 .arenaFeed .nextPin progress { width:100%; margin:8px 0 }
-.arenaFeed .progressPair section { padding:16px; width:100%; align-self:start }
+.arenaFeed .progressPair section { padding:clamp(14px,1.6vw,22px); width:100%; align-self:start }
 .arenaFeed .progressPair h2 { font-size:1.18rem; margin:6px 0 }
 .arenaFeed .progressPair progress { margin:8px 0; width:100% }
 .arenaFeed .progressPair p { font-size:.94rem; margin:4px 0 }
@@ -48,16 +47,14 @@ main > section.compactIdentity:not(.hero) {
 :is(.tourPage,.arenaFeed .seasonTour) progress::-webkit-progress-value { background:#ebc17a }
 :is(.tourPage,.arenaFeed .seasonTour) progress::-moz-progress-bar { background:#ebc17a }
 .arenaFeed .levelPanel,.myProfile .showcase { background:linear-gradient(120deg,#312b42,#24232f) }
-.arenaFeed .levelPanel :is(h2,small,.link),.promotion small,.pathIntro b,.traits div+div b { color:#d5baf5 }
+.arenaFeed .levelPanel :is(h2,small,.link),.promotion small,.pathIntro b { color:#d5baf5 }
 .arenaFeed .levelLinks { justify-content:start; gap:12px }
 .arenaFeed .levelLinks:has(details[open]) { display:block }
 .arenaFeed .levelLinks summary { color:var(--paper) }
 .myProfile .showcase { overflow-wrap:anywhere; align-items:center }
 .myProfile .showcase h2 { text-transform:none }
-.traits,.rewardList,.designs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
-.traits>div,.rewardList>div,.designs>div { display:grid; align-content:start; gap:6px; background:#0002; border-radius:12px; padding:12px; min-width:0 }
-.traits>div:first-child { grid-column:1/-1 }
-.myProfile .playerGrid .inventory { grid-column:1/-1; padding-block:14px }
+.rewardList,.designs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.rewardList>div,.designs>div { display:grid; align-content:start; gap:6px; background:#0002; border-radius:12px; padding:12px; min-width:0 }
 .rewardList { margin-bottom:12px }
 .rewardList .link { text-align:left; padding:0 }
 .rewardList label { justify-content:start }
@@ -89,6 +86,7 @@ main > section.compactIdentity:not(.hero) {
 .tourPage h2 { margin:18px 0 10px }
 @media(max-width:600px){
   .avatarJump span { display:none }
+  .avatarJump { min-width:46px; justify-content:center; padding-inline:2px }
   #arenaHeader .mark { font-size:clamp(1rem,5vw,1.4rem) }
   #arenaHeader select { padding:4px }
   .arenaFeed section.objective { position:relative; padding:16px }
@@ -96,15 +94,12 @@ main > section.compactIdentity:not(.hero) {
   .arenaFeed .objective :is(.objectiveHead,h2) { width:76% }
   .arenaFeed .objective button { width:100% }
   .myProfile .showcase { display:grid; grid-template-columns:68px minmax(0,1fr); align-items:start }
-  .myProfile .showcase>.pin { width:100% }
-  .myProfile .showcase:has(.wardrobe[open]) { display:block }
-  .myProfile .showcase:has(.wardrobe[open])>.pin { display:none }
+  .myProfile .showcase>.playerPortrait { width:100% }
+
   .tourBanner { display:block }
   .tourBanner .pin { float:right }
 }
 @media(min-width:601px){
-  .traits { grid-template-columns:repeat(3,minmax(0,1fr)) }
-  .traits>div:first-child { grid-column:auto }
   .rewardList,.designs { grid-template-columns:repeat(4,minmax(0,1fr)) }
   .arenaFeed .progressPair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
   .compactIdentity .copy { display:grid; grid-template-columns:1fr auto; align-items:center }
@@ -113,23 +108,20 @@ main > section.compactIdentity:not(.hero) {
   .compactIdentity details[open] { grid-column:1/-1; grid-row:auto; margin:0 }
 }
 @media(min-width:920px){
-  .arenaFeed { display:grid; grid-template-columns:minmax(0,1fr) 315px; align-items:start }
+  .arenaFeed { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); align-items:start }
   .arenaFeed .objective { grid-column:1/-1; padding:20px 36px }
   .arenaFeed .progressPair { display:flex; grid-column:2; grid-row:2 }
   .arenaFeed section.reward { grid-column:1; grid-row:2 }
   .arenaFeed .objective>.pin { width:20% }
   .arenaFeed .reward button.nextPin .pin { width:35%; max-width:190px }
-  .myProfile .playerGrid>section:first-child { grid-column:1 }
-  .myProfile .playerGrid .inventory { grid-row:3 }
+
   .myProfile .showcase .wardrobe:not([open]) { position:absolute; top:12px; right:20px }
-  .myProfile .showcase h2 { padding-right:180px }
+  .myProfile .showcase:not(:has(.wardrobe[open])) h2 { padding-right:180px }
 }
 
 .myProfile .pageTabs { grid-template-columns:repeat(3,minmax(0,1fr)) }
 .myProfile .showcase { position:relative }
-.myProfile .showcase h2 { overflow-wrap:anywhere }
 .myProfile .totals { margin:12px 0 }
-.myProfile .playerGrid { row-gap:12px }
 .myProfile .inventory h2 { font-size:1.3rem }
 .myProfile .inventory .rewardList div { background:#202936 }
 .myProfile .inventory .rewardList small { color:#bcd8ef }
@@ -147,12 +139,9 @@ main > section.compactIdentity:not(.hero) {
   .compactIdentity .copy h1.long { font-size:clamp(1rem,5vw,1.5rem) }
 }
 
-
 .arenaFeed .reward button.mini:focus-visible { outline:3px solid var(--paper); outline-offset:-3px }
 .arenaFeed .objective button { max-width:410px }
 .arenaFeed .objective h2 { overflow-wrap:anywhere }
-.myProfile .showcase .traits b { display:block }
-.myProfile .showcase .wardrobe summary { min-height:44px }
 .myProfile .rankLine progress { flex:1 }
 .myProfile .inventory .rewardList label { flex-wrap:wrap }
 #arenaHeader:has(.avatarJump) .mark { flex-shrink:1 }
@@ -161,10 +150,8 @@ main > section.compactIdentity:not(.hero) {
   #arenaHeader:has(.avatarJump) .mark { font-size:1.04rem }
   .avatarJump { padding-inline:2px }
   .myProfile .showcase { grid-template-columns:52px minmax(0,1fr) }
-  .myProfile .traits { grid-template-columns:minmax(0,1fr) }
 }
 
-.arenaFeed .progressPair .seasonTour h2 { font-size:1rem }
 .arenaFeed .levelPanel .levelLinks { border-top:1px solid #ffffff20 }
 .arenaFeed .levelPanel .levelLinks summary { font-size:.9rem }
 .arenaFeed .levelPanel .levelLinks details { margin:0 }
@@ -173,9 +160,7 @@ main > section.compactIdentity:not(.hero) {
 .arenaFeed .reward button.nextPin span:last-of-type { color:var(--lime); font-weight:700 }
 .arenaFeed .reward button.nextPin progress { height:11px }
 .arenaFeed .progressPair .seasonTour>div { width:100% }
-.myProfile .showcase .wardrobe summary { cursor:pointer }
 .myProfile .inventory .rewardList .link { overflow-wrap:anywhere; white-space:normal }
-.myProfile .showcase .rankLine { margin:8px 0 }
 .myProfile .promotion li[aria-current] h2 { font-size:1.75rem }
 .myProfile .settings section>label { padding:6px 0; min-height:48px }
 .myProfile .settings section>p { margin:4px 0 }
@@ -187,7 +172,6 @@ main > section.compactIdentity:not(.hero) {
   .arenaFeed .objective { justify-content:space-between }
   .arenaFeed .objective>.pin { width:23%; margin-inline:auto }
   .arenaFeed .objective .segments { max-width:95% }
-
 }
 
 .tourPage .seasonList { grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)) }
@@ -199,7 +183,6 @@ main > section.compactIdentity:not(.hero) {
 .myProfile .monthly .bars { max-height:165px }
 .myProfile .freeSpot { min-height:114px }
 .myProfile .podium .link { min-height:44px; padding:4px; font-size:.86rem }
-.myProfile .playerGrid .inventory { margin-top:0 }
 .arenaFeed .progressPair .seasonTour .link { padding-inline:0 }
 @media(max-width:600px){
   .arenaFeed .reward button.nextPin { align-items:start }
@@ -207,5 +190,80 @@ main > section.compactIdentity:not(.hero) {
   .arenaFeed .reward button.nextPin b { font-size:1.1rem }
   .arenaFeed .reward button.mini span { line-height:1.36 }
   .myProfile .pageTabs button { overflow-wrap:anywhere }
-  .myProfile .playerGrid .inventory { grid-row:auto }
+}
+
+.arenaFeed .progressPair .seasonTour h2 {
+  font-size:clamp(1.12rem,1.7vw,1.38rem);
+  line-height:1.24;
+  margin:0 0 6px;
+}
+.arenaFeed .progressPair .seasonTour p { margin:0 0 10px; color:#e4cfa6 }
+.arenaFeed .levelPanel .levelLinks { flex-wrap:wrap }
+.quests :is(.featureQuest,.paper)[tabindex] { scroll-margin-block:12px }
+.myProfile .showcase { gap:clamp(12px,2vw,24px); padding:clamp(16px,2vw,24px) }
+.myProfile .showcase>.playerPortrait { width:clamp(80px,13vw,136px); flex:none }
+.myProfile .showcase .playerPortrait>.pin { width:100%; margin:0 }
+.myProfile .showcase h2 { font-size:clamp(1.4rem,3vw,2.4rem); margin:0 }
+.myProfile .showcase .portraitName { color:#b5d7ed; margin:3px 0 8px }
+.myProfile .showcase .careerLine {
+  display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline;
+  margin:6px 0; line-height:1.4
+}
+.careerLine strong { color:#dbc2f4; font-size:1.08rem }
+.careerLine strong+span { color:var(--paper) }
+.myProfile .showcase .nextStep { font-size:.92rem; line-height:1.35; color:#d5c6e7; margin:0 }
+.myProfile .showcase .rankLine {
+  display:flex; align-items:center; flex-wrap:wrap;
+  width:100%; max-width:620px; margin:8px 0
+}
+.myProfile .showcase .rankLine .xp { flex-shrink:0; white-space:nowrap }
+.myProfile .showcase .rankLine progress { flex-basis:80px }
+.myProfile .showcase .wardrobe summary { display:flex; align-items:center; width:fit-content; color:var(--lime); min-height:44px; cursor:pointer }
+.myProfile .wardrobe[open] { max-width:660px; overflow-wrap:anywhere }
+.myProfile .wardrobe :is(label,select) { min-width:0 }
+.myProfile .wardrobe .avatarPicker { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-top:10px }
+.myProfile .wardrobe .avatarPicker select { width:min(100%,230px); min-height:44px }
+.myProfile .wardrobe .avatarPicker select:focus-visible { outline:2px solid var(--paper); outline-offset:3px }
+.myProfile .playerGrid { gap:14px; align-items:start }
+.myProfile .playerGrid>section {
+  min-width:0; margin:0; padding:16px; border-radius:var(--radius);
+  background:linear-gradient(130deg,#202b37,var(--plate));
+  border:1px solid #91bacd24
+}
+.myProfile .playerGrid>section h2 { font-size:clamp(1.1rem,2vw,1.4rem); margin:0 0 12px; color:#baddf5 }
+.myProfile .playerGrid .featuredShelf { background:var(--plate) }
+.myProfile .playerGrid .featuredShelf h2 { color:var(--paper) }
+.myProfile .playerGrid .inventory { grid-column:1/-1; min-width:0; padding:8px 0; align-self:start }
+.myProfile .playerGrid .habits { margin:0; align-self:start }
+.myProfile .playerGrid .inventory h2 { margin-bottom:10px }
+.myProfile .timeline>div { margin:10px 0; gap:12px }
+.myProfile .timeline .pin { width:46px }
+.myProfile .playerGrid .monthly .bars { gap:5px; margin:8px 0 }
+.myProfile .playerGrid .monthly summary { min-height:44px }
+.myProfile .inventory .rewardList>div { padding:10px; gap:4px }
+@media(min-width:761px){
+  .myProfile .playerGrid { grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
+  .myProfile .playerGrid .featuredShelf { grid-column:1; align-self:stretch; display:flex; flex-direction:column }
+  .myProfile .featuredShelf .podium { flex:1 }
+  .myProfile .playerGrid .featuredShelf .podium>.freeSpot { align-self:stretch; padding-block:12px; max-height:190px }
+  .myProfile .playerGrid .inventory { grid-row:2 }
+  .myProfile .playerGrid .monthly { grid-column:2; grid-row:1 }
+  .myProfile .playerGrid .habits { grid-column:2; grid-row:3 }
+  .myProfile .playerGrid:not(:has(.monthly)) .habits { grid-column:2; grid-row:1 }
+}
+@media(max-width:760px){
+  .myProfile .playerGrid { grid-template-columns:minmax(0,1fr) }
+  .myProfile .showcase .wardrobe[open] { margin-top:8px }
+  .myProfile .showcase:has(.wardrobe[open]) { display:block }
+  .myProfile .showcase:has(.wardrobe[open])>.playerPortrait { width:72px; float:left; margin-right:12px }
+  .myProfile .showcase:has(.wardrobe[open]) .careerLine { clear:both; padding-top:10px }
+  .myProfile .inventory .rewardList { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:600px){
+  .myProfile .showcase:not(:has(.wardrobe[open]))>.playerPortrait { width:100% }
+  .myProfile .showcase>.playerPortrait { align-self:start }
+  .myProfile .showcase .wardrobe .avatarPicker select { width:100% }
+  .myProfile .showcase .careerLine { gap:2px 10px }
+  .myProfile .showcase h2 { font-size:clamp(1.22rem,5vw,1.56rem) }
+  .myProfile .playerGrid>section { padding:12px }
 }

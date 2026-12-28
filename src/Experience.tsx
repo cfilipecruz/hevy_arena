@@ -7,7 +7,7 @@ import { Friends } from './Friends'
 import { Ledger } from './Ledger'
 import { scores } from './lab/progression'
 import { Profile, RankHint, Story } from './Profile'
-import { Weeks, missionKey } from './Weeks'
+import { Weeks, missionKey, type QuestEntry } from './Weeks'
 import { Collection } from './Collection'
 import {calendar} from './questPlan'
 import { formatted,journal } from './journal'
@@ -92,6 +92,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   }
   const [header,setHeader]=useState<HTMLElement|null>(null)
   useEffect(()=>setHeader(document.getElementById('arenaHeader')),[])
+  const [questEntry,openQuest]=useState<QuestEntry>()
   const [entry,setEntry]=useState('yourStory')
   const [awardId,inspect]=useState<string>()
   const [page,setPage] = useState<Page>(()=>{
@@ -115,13 +116,15 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       const key=event.state?.arenaPage
       if(!destinations.includes(key))return
       inspect(undefined)
+      openQuest(undefined)
       guide('off');openPrivacy(undefined);setPage(key)
       requestAnimationFrame(()=>{(focus.current??friendsFocus.current)?.focus({preventScroll:true});window.scrollTo(0,0)})
     }
     window.addEventListener('popstate',restore)
     return ()=>window.removeEventListener('popstate',restore)
   },[])
-  function go(to:Page,settings?:'manual'|'shared') {
+  function go(to:Page,settings?:'manual'|'shared',quest?:QuestEntry) {
+    openQuest(quest)
     if(to!=='collection')inspect(undefined)
     openPrivacy(settings)
     if (expiry && to!=='intro' && ready) {
@@ -136,6 +139,15 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     setPage(to)
     requestAnimationFrame(()=>{
       if(document.querySelector("dialog[open]"))return
+      if(quest){
+        const feature=document.querySelector<HTMLElement>(quest==='goal'?'.featureQuest':'.quests .paper')
+        if(feature){
+          feature.tabIndex=-1
+          feature.focus({preventScroll:true})
+          feature.scrollIntoView({block:'start'})
+          return
+        }
+      }
       ;(focus.current??friendsFocus.current)?.focus({preventScroll:true})
       window.scrollTo(0,0)
     })
@@ -202,16 +214,24 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   const week=calendar(book)
   const selectedDay=week.slots.find(s=>s.day===day&&s.open)?.day
   const aim=picked?.week===book.current&&picked.goal<=week.ceiling?picked.goal:undefined
-  const target=missions.find(m=>m.target===(aim??week.target)&&m.progress<m.target)
+  const goal=aim??week.target
+  const target=missions.find(m=>m.target===goal&&m.progress<m.target)
   const nextAward=book.upcoming[0]
   const completedDays=Math.min(scores.length,week.basis.count)
   const weeklyXP=book.history.get(book.current)?.xp??0
-  const reason=week.basis.count>=3?t('rest'):week.basis.count===week.ceiling?t('calendarFull'):
-    t('return',{xp:scores[week.basis.count]})
+  const nextCredit=scores[completedDays]
+  const reason=nextCredit===undefined?t('rest'):week.basis.count===week.ceiling?t('calendarFull'):
+    t('return',{xp:nextCredit})
+  const recap=!target&&completedDays>0
+  function visitGoal(){
+    guide('off')
+    const quest=target?'goal':recap?'weeklyCard':undefined
+    go('missions',undefined,quest)
+  }
   return <I18nextProvider i18n={medalLanguage}><EarnedArt.Provider value={proof?.art??{}}>
     {header&&createPortal(<button className="avatarJump" aria-label={t('profile')} aria-current={page==='profile'?'page':undefined}
       onClick={()=>{setEntry('yourStory');guide('off');go('profile')}}>
-      <Medal motif={icons[id]??'bag'}/><span>{display.alias.trim()||t('profile')}</span>
+      <Medal motif={display.avatar?.motif??icons[data.personality]??'bag'}/><span>{display.alias.trim()||t('profile')}</span>
     </button>,header)}
     <Navigation page={page==='intro'||page==='reveal'?'home':page} visit={key=>{inspect(undefined);guide('off');go(key)}}/>
     {step!=='off'&&<aside className="coach">
@@ -235,7 +255,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
           <button className="link" onClick={()=>{pick(undefined);markDay(undefined);follow(undefined);simulate(practice===undefined?0:undefined)}}>{t(practice===undefined?'demoWeek':'demoExit')} ↻</button>
         </div>}
       </div>
-      <Weeks selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={follow} choose={(goal,from)=>pick(goal?{week:book.current,goal,from}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
+      <Weeks initialQuest={questEntry} selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={follow} choose={(goal,from)=>pick(goal?{week:book.current,goal,from}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
     </section> : <>
       <section className="compactIdentity">
         <div className="art">{medal}</div>
@@ -249,15 +269,23 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
         <section className="objective">
           <Medal motif={target?'rocket':'festival'}/>
           <div>
-          <div className="objectiveHead"><small>{t('weekly')}</small>
-            <XP gain value={target?scores[target.target-1]!:weeklyXP}/></div>
-          <h2>{t(target?missionKey(book.current,target.target):'done')}</h2>
-          {target&&completedDays>0&&<p>{t('creditedWeek',{xp:n(weeklyXP)})}</p>}
-          {target&&week.basis.count===0&&data.days>0&&<p>{t('quietWeek')}</p>}
-          {target?<><b>{t('missionProgress',{done:target.progress,goal:target.target})}</b>
-            <div className="segments" aria-hidden="true">{missions.slice(0,target.target).map(m=><span key={m.id} className={m.target===m.progress?'lit':''}/>)}</div></>:<><b>{t('missionProgress',{done:completedDays,goal:Math.max(1,completedDays,aim??week.ceiling)})}</b><p>{reason}</p></>}
-          {selectedDay!==undefined&&<p className="plannedDate">◆ {t('planDate',{date:formatted(selectedDay,i18n.language)})}</p>}
-          <button onClick={()=>{guide('off');go('missions')}}>{t(target?'goalAction':'missions')} →</button>
+            <div className="objectiveHead"><small>{t('weekly')}</small>
+              <XP gain={!!target} value={target?scores[target.target-1]!:weeklyXP}/>
+            </div>
+            <h2>{t(target?missionKey(book.current,target.target):recap?'weekWon':'weekClosed')}</h2>
+            {target&&completedDays>0&&<p>{t('creditedWeek',{xp:n(weeklyXP)})}</p>}
+            {target&&!completedDays&&data.days>0&&<p>{t('quietWeek')}</p>}
+            {target?<><b>{t('missionProgress',{done:target.progress,goal:target.target})}</b>
+              <div className="segments" aria-hidden="true">{missions.slice(0,target.target).map(m=>
+                <span key={m.id} className={m.target===m.progress?'lit':''}/>)}</div>
+            </>:<>
+              {recap&&<b>{t(missionKey(book.current,goal))} &middot; {t('missionProgress',{done:goal,goal})}</b>}
+              <p>{reason}</p>
+            </>}
+            {target&&selectedDay!==undefined&&<p className="plannedDate">&diams; {t('planDate',{date:formatted(selectedDay,i18n.language)})}</p>}
+            <button onClick={visitGoal}>
+              {t(target?'goalAction':recap?'openRecap':'missions')} &rarr;
+            </button>
           </div>
         </section>
         <section className="reward">
@@ -289,10 +317,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
           <Ledger book={book}/></div>
         </section>
         </div>
-
-
       </div>
-      {ready&&<button className="link" onClick={()=>go('intro')}>{t('again')} &larr;</button>}
     </>}
 
   </EarnedArt.Provider></I18nextProvider>

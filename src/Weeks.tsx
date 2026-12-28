@@ -35,7 +35,9 @@ export function comparison(book:Journal,span:2|4|8,back:number,end=book.current)
   return {former,recent,earlier,latest,before,after,ready,matched:ready&&after>=before}
 }
 
-export function Weeks({book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
+export type QuestEntry='goal'|'weeklyCard'
+
+export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{initialQuest?:QuestEntry,trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
   const {t,i18n}=useTranslation()
   const {aim,choose,following,follow}=tracking
   const practice=trial?.state?.rounds??[]
@@ -60,11 +62,11 @@ export function Weeks({book,reactions,react,guided,seen,note,teamUp,trial,select
     set(key);link(false);open(undefined);reveal()
     if(extras.includes(key))note(key)
   }
-  const [mode,set]=useState('nowWeek')
+  const [mode,set]=useState(initialQuest==='weeklyCard'?'weeklyCard':'nowWeek')
   const [span,resize]=useState<2|4|8>(4)
   const [linked,link]=useState(false)
   const [back,look]=useState(4)
-  const [selected,open]=useState<number>()
+  const [selected,open]=useState<number|undefined>(initialQuest==='weeklyCard'?book.current:undefined)
   const weeks=[...book.history.values()].reverse()
   const past=weeks.filter(w=>w.start<book.current)
   const entries=mode==='past'?past:weeks
@@ -101,7 +103,7 @@ export function Weeks({book,reactions,react,guided,seen,note,teamUp,trial,select
         <button key={key} aria-pressed={tab===key} onClick={()=>visit(key)}>{t(key==='nowWeek'?'forYou':key==='archive'?'history':key)}</button>)}
     </div>
     {mode==='nowWeek'&&<>
-      <Featured {...tracking} book={book} goal={target} title={t(missionKey(start,target))} recap={recap}
+      <Featured showRules={initialQuest==='goal'} {...tracking} book={book} goal={target} title={t(missionKey(start,target))} recap={recap}
         why={basis.weeks?t('basis',basis):t('begin')}/>
     </>}
     {['versus','ahead','weeklyCard','past'].includes(mode)&&<div className="weekTools">
@@ -153,7 +155,7 @@ export function Weeks({book,reactions,react,guided,seen,note,teamUp,trial,select
       <div className="strip"><XP value={current.xp} gain/><b>{t('days')} · {current.days.length}</b><b>{t('missionCount')} · {Math.min(current.days.length,3)}</b></div>
       {current.start<book.current&&Math.min(3,current.days.length)>week.basis.count&&Math.min(3,current.days.length)<=week.ceiling&&
         <button onClick={()=>{choose(Math.min(3,current.days.length),current.start);visit('nowWeek')}}>{t('matchAgain')} →</button>}
-      <details className="recapGoals">
+      <details className="recapGoals" open={initialQuest==='weeklyCard'&&current.start===book.current}>
         <summary>{t('archiveWeeks')}</summary>
         {current.days.slice(0,3).map((day,i)=><div key={day}>
           <b>✓ {t(missionKey(current.start,i+1))}</b>

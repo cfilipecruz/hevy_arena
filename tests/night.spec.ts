@@ -1,7 +1,12 @@
 import earnedCopy from '../worker/earned-en.json' with {type:'json'}
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import en from '../src/locales/en.json' with { type: 'json' }
 import pt from '../src/locales/pt-PT.json' with { type: 'json' }
+
+async function openSettings(page:Page){
+  await page.locator('.avatarJump').click()
+  await page.locator('.pageTabs button').last().click()
+}
 
 for (const width of [320,390,768,1440]) {
   test('Night Press sample at ' + width, async ({page}) => {
@@ -20,6 +25,7 @@ for (const width of [320,390,768,1440]) {
       const fits = async () => expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
       if (locale==='pt-PT') {
         await click(copy.home)
+        await openSettings(page)
         await click(copy.again)
       }
       await fits()
@@ -79,6 +85,8 @@ test('verified session uses local days, skips repeats and never persists history
   await page.getByRole('button',{name:en.discover}).click()
   await expect(page.locator('.record b').first()).toHaveText('4')
   await page.reload()
+  await expect(page.locator('.arenaFeed')).toBeVisible()
+  await openSettings(page)
   await expect(page.getByRole('button',{name:en.again})).toBeVisible()
   expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain(String(portrait[0]))
 })
@@ -91,6 +99,7 @@ test('replays preserve historical credits, rank and the medal shelf',async ({pag
   const replay = page.getByRole('button',{name:en.again})
   let count:string|undefined
   for (let i=0;i<3;i++) {
+    await openSettings(page)
     await replay.click()
     await page.getByRole('button',{name:en.discover}).click()
     const stats=await page.locator('.record b').allTextContents()
@@ -98,7 +107,7 @@ test('replays preserve historical credits, rank and the medal shelf',async ({pag
     count??=stats[2]
     expect(stats[2]).toBe(count)
     await page.getByRole('button',{name:en.enter}).click()
-    await expect(replay).toBeVisible()
+    await expect(replay).toHaveCount(0)
     expect(await panels.textContent()).toEqual(baseline)
     await page.getByRole('button',{name:en.collection,exact:true}).click()
     await page.locator('.albumMenu > details > summary').click()
@@ -208,6 +217,7 @@ test('a first visit connects the first pin, next goal, reward and weekly recap',
   await click(en.discoverCard)
   await expect(page.locator('.paper')).toContainText('125 XP')
   await click(en.home)
+  await openSettings(page)
   await click(en.again)
   await click(en.skip)
   await expect(page.locator('.coach')).toHaveCount(0)

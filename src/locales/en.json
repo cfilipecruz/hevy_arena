@@ -1,4 +1,9 @@
 {
+  "seasonName": "{{tour}} {{season}} · {{year}}",
+  "avatarChoice": "Avatar",
+  "defaultAvatar": "Use my gym personality",
+  "weekWon": "Weekly goal complete",
+  "weekClosed": "Week closed",
   "creditedWeek": "{{xp}} XP earned this week",
   "pastTours": "Previous seasons",
   "soloTour": "Your stamp is the next milestone. There are no competitive promotions in individual play.",
@@ -379,7 +384,7 @@
   "firstMission": "Find my next goal",
   "guideEnd": "Your week has a card of its own.",
   "dismiss": "End guide",
-  "goalAction": "Open quests",
+  "goalAction": "View weekly goal",
   "nextVisit": "Next time at the gym",
   "lookBack": "Your week in pins",
   "setsLabel": "Category",
