@@ -43,6 +43,12 @@ export function album(book:Journal){
   })
 }
 type Card=ReturnType<typeof album>[number]
+const strokes=[
+  'M0 -6L-.5 6',
+  'M-4 -6L-4.5 6M4 -6L3.5 6',
+  'M-8 -6L-8.5 6M0 -6L-.5 6M8 -6L7.5 6',
+  'M-10 -6L-10.5 6M-3 -6Q0 3 3 6L9 -6'
+]
 function TradingCard({card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=>void}&Display){
   const {t,i18n}=useTranslation()
   const {stages,current,base}=card
@@ -51,7 +57,7 @@ function TradingCard({card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=
   const front=useRef<HTMLButtonElement>(null), reverse=useRef<HTMLButtonElement>(null)
   const moveFocus=useRef(false)
 
-  const a=stages[preview??(first?0:base.tier)]??base
+  const a=stages[preview??base.tier]??base
   const original=stages[0]!
   const sealed=hidden(original)
   const future=a.date===undefined&&a.tier>0
@@ -78,7 +84,6 @@ function TradingCard({card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=
   },[back])
   useEffect(()=>{
     if(first){
-      pick(0)
       front.current?.focus()
     }
   },[first])
@@ -89,7 +94,10 @@ function TradingCard({card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=
         const title=t(metals[s.tier]!)+' · '+t(top?'currently':won?'unlocked':'locked')
         return <button key={s.tier} className={'tone'+s.tier+(won?' won':'')} aria-label={numerals[s.tier]+' · '+title} title={title}
           aria-pressed={a.tier===s.tier} aria-current={top?'step':undefined} onClick={()=>pick(s.tier)}>
-          <span aria-hidden="true">{numerals[s.tier]}</span>
+          <span aria-hidden="true"><svg viewBox="-16 -10 32 20">
+            <title>{numerals[s.tier]}</title>
+            <path d={strokes[s.tier]}/>
+          </svg></span>
         </button>
       })}
     </div>
@@ -98,7 +106,7 @@ function TradingCard({card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=
     <div className={'rotor'+(back?' flipped':'')}>
       <div className="face obverse" onClick={e=>{if(e.target===e.currentTarget)flip()}} inert={back} aria-hidden={back}>
         <button ref={front} className="showBack" aria-label={name} aria-description={rarity+' · '+t(unlocked?'unlocked':'locked')+' · '+t('flip')} onClick={flip}>
-          <Medal motif={!unlocked?'mystery':original.motif} tier={concealed?0:a.tier} locked={!unlocked}/>
+          <Medal motif={concealed?'mystery':original.motif} tier={concealed?0:a.tier} locked={!unlocked}/>
           <b>{name}</b>
           <small aria-live="polite">{rarity}<span className="sr">{' · '+t(unlocked?'unlocked':'locked')}</span></small>
           <span className="cardDate">{a.date===undefined?t('cardLocked'):
@@ -115,12 +123,12 @@ function TradingCard({card,pin,wear,first,certify}:{card:Card,certify:(a:Award)=
             {concealed?<span>{t(sealed?'unknown':'veiled')}</span>:<>
               <em>{t(a.motif+'Quip')}</em>
               <span>{requirement()}</span>
-              <strong>{a.date===undefined?Math.min(a.value,a.goal)+' / '+a.goal:t('earnedDate')+' · '+date(a.date)}</strong>
+              <strong><span className="sr">{unlocked&&t('earnedDate')}</span>{a.date===undefined?Math.min(a.value,a.goal)+' / '+a.goal:date(a.date)}</strong>
             </>}
           </button>
           {unlocked&&<div className="cardActions">
-            <button className="wear" aria-pressed={pin===a.id} onClick={()=>wear(pin===a.id?'':a.id)}>{t(pin===a.id?'pinned':'pin')}</button>
-            <button className="receipt" onClick={()=>certify(a)}>{t('medalDetails')}</button>
+            <button className="wear" aria-pressed={pin===a.id} onClick={()=>wear(pin===a.id?'':a.id)}><span aria-hidden="true">&#9734;</span>{t(pin===a.id?'pinned':'pin')}</button>
+            <button className="receipt" onClick={()=>certify(a)}><span aria-hidden="true">&#9432;</span>{t('medalDetails')}</button>
           </div>}
         </div>
         {controls()}

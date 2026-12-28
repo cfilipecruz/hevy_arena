@@ -169,13 +169,12 @@ export function Medal({motif,tier=2,locked=false}:{motif:Motif|import('./journal
   const c=metals[tier]!
   return <svg className={'medal pin tier'+tier+' '+(locked?'dormant':'')} viewBox="-110 -110 220 225" aria-hidden="true">
     <g stroke={ink} strokeWidth="6" fill={ink} strokeLinejoin="round" strokeLinecap="round">
-      {tier===0&&<circle r="92" fill="#6d3926" stroke={c} strokeWidth="3" strokeDasharray="3 12"/>}
-      {tier>=1&&<circle r="94" fill={['#6d3926','#314966','#775400','#594370'][tier]} stroke={c} strokeWidth="7"/>}
+      {tier>=1&&tier<3&&[-1,1].map(side=><path key={side} transform={'scale('+side+' 1)'} d="M75 -80L80 -68 92 -63 80 -58 75 -46 70 -58 58 -63 70 -68Z" fill={c} strokeWidth="3"/>)}
       {tier===3&&<g className="orbit">
         <path d="M0 -105L50 -75 91 -62 87 4 100 48 0 105 -100 48 -87 4 -91 -62 -50 -75Z" fill="#594370" stroke={c}/>
         {[-1,1].map(i=><path key={i} transform={'scale('+i+' 1)'} d="M72 -85L79 -67 96 -61 79 -54 72 -35 65 -54 48 -61 65 -67Z" fill="#fff2b0" strokeWidth="3"/>)}
       </g>}
-      <g transform="rotate(-7) scale(.87)">{image?<image href={image} x="-110" y="-110" width="220" height="220"/>:<Drawing tier={tier} m={motif as Motif} c={c}/>}</g>
+      <g transform="rotate(-7) scale(.96)">{image?<image href={image} x="-110" y="-110" width="220" height="220"/>:<Drawing tier={tier} m={motif as Motif} c={c}/>}</g>
       {tier>=2&&[-1,1].map(side=><g key={side} transform={'scale('+side+' 1)'} fill={c} strokeWidth="3">
         <path d="M-89 16Q-101 45 -44 79" fill="none" stroke={c}/>
         {[0,1,2].map(n=><path key={n} transform={'rotate('+(-16*n)+' 0 0)'} d="M-88 30Q-109 26 -104 8Q-87 12 -88 30ZM-86 30Q-88 8 -72 7Q-71 21 -86 30Z"/>)}
