@@ -43,10 +43,21 @@ export function Story({data}:{data:Snapshot}) {
   </>
 }
 
+const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function applyMotion(){
+  const root=document.documentElement
+  const mode=root.dataset.motion
+  root.classList.toggle('noMotion',mode==='reduced'||(mode!=='enabled'&&systemMotion.matches))
+}
+
 export function preferences(){
-  for(const name of ['noMotion','warm']) {
-    try {document.documentElement.classList.toggle(name,localStorage.getItem('arena.'+name)==='1')}catch{ /* device storage unavailable */ }
-  }
+  try {
+    document.documentElement.dataset.motion=localStorage.getItem('arena.motion')??
+      (localStorage.getItem('arena.noMotion')==='1'?'reduced':'system')
+  }catch{ /* tab only */ }
+  applyMotion()
+  systemMotion.addEventListener('change',applyMotion)
+  try {document.documentElement.classList.toggle('warm',localStorage.getItem('arena.warm')==='1')}catch{ /* tab only */ }
 }
 
 type ProfileProps={language:(lng:string)=>void,vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
@@ -61,13 +72,23 @@ function Settings(props:ProfileProps) {
       <label>{t('language')}<select value={i18n.language} onChange={e=>props.language(e.target.value)}>
         <option value="en" lang="en">English</option><option value="pt-PT" lang="pt-PT">Português (Portugal)</option>
       </select></label>
-      {['noMotion','warm'].map(name=><label key={name}>
-        <input type="checkbox" aria-label={t(name)} defaultChecked={document.documentElement.classList.contains(name)}
+      <label>{t('animations')}<select defaultValue={document.documentElement.dataset.motion??'system'} onChange={event=>{
+        const mode=event.target.value
+        document.documentElement.dataset.motion=mode
+        applyMotion()
+        try {localStorage.setItem('arena.motion',mode)}catch{ /* tab only */ }
+      }}>
+        <option value="system">{t('systemDefault')}</option>
+        <option value="enabled">{t('enabledMotion')}</option>
+        <option value="reduced">{t('noMotion')}</option>
+      </select></label>
+      <label>
+        <input type="checkbox" aria-label={t('warm')} defaultChecked={document.documentElement.classList.contains('warm')}
           onChange={event=>{
             const value=event.currentTarget.checked
-            document.documentElement.classList.toggle(name,value)
-            try {localStorage.setItem('arena.'+name,value?'1':'0')}catch{ /* tab only */ }
-          }}/><span>{t(name)}<em>{t(name==='warm'?'warmNote':'motionNote')}</em></span></label>)}
+            document.documentElement.classList.toggle('warm',value)
+            try {localStorage.setItem('arena.warm',value?'1':'0')}catch{ /* tab only */ }
+          }}/><span>{t('warm')}<em>{t('warmNote')}</em></span></label>
       <p>{t('devicePrefs')}</p>
     </section>
     <section>

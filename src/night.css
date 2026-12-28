@@ -95,14 +95,12 @@ dialog svg { max-width: min(260px, 34vh); margin-top: 16px }
   button:hover, .action:hover, select:hover { filter: brightness(1.14) }
   .shelf button:hover { border-color: var(--lime) }
 }
-@media (prefers-reduced-motion:no-preference) {
-  .art .medal, dialog[open] .medal { animation: strike 520ms cubic-bezier(.16,.88,.36,1.18) }
-  dialog[open] { animation: lift 220ms ease-out }
-  button, .action { transition: transform 140ms ease, filter 140ms ease }
-  button:active, .action:active { transform: scale(.98) }
-  @keyframes strike { from { opacity: 0; transform: scale(.78) rotate(-12deg) } }
-  @keyframes lift { from { opacity: 0; transform: translateY(14px) } }
-}
+.art .medal, dialog[open] .medal { animation: strike 520ms cubic-bezier(.16,.88,.36,1.18) }
+dialog[open] { animation: lift 220ms ease-out }
+button, .action { transition: transform 140ms ease, filter 140ms ease }
+button:active, .action:active { transform: scale(.98) }
+@keyframes strike { from { opacity: 0; transform: scale(.78) rotate(-12deg) } }
+@keyframes lift { from { opacity: 0; transform: translateY(14px) } }
 @media (max-width: 760px) {
   .hero, .landing { grid-template-columns: 100% }
   .art { grid-row: 1; padding: 14px }

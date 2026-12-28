@@ -37,11 +37,11 @@ The card uses a perspective parent and a rotating preserve-3d child with two bac
 
 Local tests use invented data. The separate owner audit replayed connected workout pages in memory with the same eligibility function and Europe/Lisbon calendar. It checked ID uniqueness, pagination, a repeated first page, reversed order and inclusion/exclusion of the day of each unlock. This is a snapshot, not an independent production database reconciliation. Production load, session parity, consent, real-device assistive technology and Hevy review remain release gates. Exercise preference, strength, repetitions and duration awards are intentionally absent until supported by reliable authorized evidence.
 
-For loopback review, serve the public sample medal route through the Worker. Build the Worker with its own catalog and the browser with the public alias. Check the motion notice for the profile preference and the browser media query independently. Both can suppress the turn.
+For loopback review, serve the public sample medal route through the Worker. Build the Worker with its own catalog and the browser with the public alias. Check the browser and effective motion values in the development build.
 
 ### Local card motion
 
-Open `/?demo&medals&motion` on localhost or expand Card motion in the standalone file. The browser line reflects the effective media query, which can include OS settings. The profile line reflects Arena's device preference. Either reduced setting skips the transition. Clear browser automation media emulation before diagnosing the native preference. With normal motion, check the same rotor and both mounted faces through the 800 ms turn in both directions at phone, tablet and desktop widths. Save desktop frames under `previews/`.
+Settings offers System default, Enabled and Reduced motion. System default follows live browser changes. Enabled overrides system reduction. Development builds expose diagnostics at `/?demo&medals&motion`. With normal motion, check the same rotor and both mounted faces through the 800 ms turn in both directions at phone, tablet and desktop widths. Save desktop frames under `previews/`.
 
 The dark Details sheet uses the selected medal rarity. Private certificates use warm paper and show the one-time code only after authenticated issuance. Keep the synthetic verification code out of screenshots and logs.
 
@@ -50,3 +50,7 @@ The dark Details sheet uses the selected medal rarity. Private certificates use 
 An earned stage can fill the first of three empty places. One illustrated path occupies at most one place. A full showcase requires choosing a medal and confirming replacement. Changing the stage of a featured medal requires confirmation on that same slot. Escape and Cancel leave the order alone. Expand a featured medal in Profile to move or remove it. Removal leaves the spot empty. The profile title is independent.
 
 Sample choices are scoped to that sample in this browser when storage is available. Private sessions use memory only. Account synchronization of display choices has no authorization or storage contract. The synthetic review supports private certificates through the authenticated vault. Later presentation-only stages do not receive separate credentials. Standalone samples do not issue certificates.
+
+### Collection totals
+
+The browser groups 95 original records into 59 families with 236 stages. Ten further discoveries require Worker confirmation. The journal tests compare all 105 original IDs and dates with the album. Discovery requires one earned stage, completion requires all four, and the stage total counts each earned tier once. Visual Legendary at 52 later qualifying weeks can precede a third anniversary. The certificate rules above apply independently.

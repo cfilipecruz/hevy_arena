@@ -10,9 +10,7 @@
 .ribbon .ink { background:#242520; color:#fff9e9; font-weight:bold; border-radius:4px }
 .mini { display:flex; gap:12px; align-items:center; margin:10px 0 }
 .mini .medal { max-width:48px; margin:0; filter:drop-shadow(0 3px 4px #0003) }
-@media(prefers-reduced-motion:no-preference) {
-  .paper,.cleared small { display:block; animation:lift .32s ease-out }
-}
+.paper,.cleared small { display:block; animation:lift .32s ease-out }
 @media(max-width:500px) {
   .paper { padding:12px }
   .pills button { padding:8px; font-size:.82rem }
@@ -43,6 +41,4 @@
   .duelTools label { font-size:.88rem; display:grid; grid-template-columns:1fr 128px; gap:6px }
   .duelTools select { min-width:0; width:100%; padding-inline:6px; font-size:.9rem }
 }
-@media(prefers-reduced-motion:no-preference) {
-  .duel,.syncSeal { animation:lift .32s ease-out }
-}
+.duel,.syncSeal { animation:lift .32s ease-out }

@@ -42,7 +42,7 @@ test('device settings restore, customizations stay with the sample, and replay l
   const progress=await page.locator('.showcase .xp').innerText()
   await page.locator('.pageTabs button').last().click()
   await page.getByLabel(en.guidance).check()
-  await page.getByLabel(en.noMotion).check()
+  await page.getByLabel(en.animations).selectOption('reduced')
   await page.getByLabel(en.warm).check()
   await page.locator('.settings select').first().selectOption('pt-PT')
   await page.getByText(pt.playerEdit).click()

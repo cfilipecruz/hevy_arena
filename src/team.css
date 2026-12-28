@@ -56,10 +56,8 @@
   .teamCover>div>button { width:100% }
   .roundDates,.roundFace span { font-size:.84rem }
 }
-@media(prefers-reduced-motion:no-preference){
-  html:not(.noMotion) .teamWin .pin { animation:teamPop .48s cubic-bezier(.15,.83,.3,1.3) }
-  @keyframes teamPop { from { transform:scale(.62) rotate(-23deg) } 60% { transform:scale(1.12) rotate(9deg) } }
-}
+html:not(.noMotion) .teamWin .pin { animation:teamPop .48s cubic-bezier(.15,.83,.3,1.3) }
+@keyframes teamPop { from { transform:scale(.62) rotate(-23deg) } 60% { transform:scale(1.12) rotate(9deg) } }
 .compose[open] details:not([open])>summary::after { content:' +' }
 .compose .composeTools label { justify-content:stretch }
 .network .teamCard.chain { background:linear-gradient(118deg,var(--wash),#1c1c27); border-left:3px solid var(--accent) }

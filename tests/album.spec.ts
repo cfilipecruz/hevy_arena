@@ -135,14 +135,26 @@ for(const language of ['en','pt-PT']){
   })
 }
 
+test('enabled overrides system reduction and system default follows changes',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/?demo&medals')
+  await expect(page.locator('.rotor').first()).toHaveCSS('transition-duration','0s')
+  await page.evaluate(()=>localStorage.setItem('arena.motion','enabled'))
+  await page.reload()
+  await expect(page.locator('.rotor').first()).toHaveCSS('transition-duration','0.8s')
+  await page.evaluate(()=>localStorage.setItem('arena.motion','system'))
+  await page.reload()
+  await expect(page.locator('.rotor').first()).toHaveCSS('transition-duration','0s')
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await expect(page.locator('.rotor').first()).toHaveCSS('transition-duration','0.8s')
+})
+
 test('system and device preferences independently disable the rotation',async({page})=>{
   for(const [system,profile] of [[true,false],[false,true],[true,true]] as const){
     await page.emulateMedia({reducedMotion:system?'reduce':'no-preference'})
     await page.goto('/?demo&medals')
     if(profile)await page.evaluate(()=>document.documentElement.classList.add('noMotion'))
-    await page.locator('.motionCheck summary').click()
-    await expect(page.locator('.systemMotion')).toBeVisible({visible:system})
-    await expect(page.locator('.profileMotion')).toBeVisible({visible:profile})
+    await expect(page.locator('.motionCheck')).toHaveCount(0)
     const card=page.locator('.album .scene').first()
     await card.locator('.showBack').click()
     await expect(card.locator('.rotor')).toHaveCSS('transition-duration','0s')
@@ -274,6 +286,8 @@ test('one showcase slot tracks an explicit earned stage even when all stages sha
   await expect(medal.locator('.wear')).toHaveAttribute('aria-pressed','false')
   await medal.locator('.wear').click()
   const modal=page.locator('.swapMedal')
+  await expect(modal.getByRole('button',{name:en.close,exact:true})).toBeVisible()
+  await expect(modal.locator('button').last()).toBeDisabled()
   await expect(modal.getByRole('radio')).toHaveCount(1)
   await modal.getByRole('radio').check()
   await modal.locator('button').last().click()

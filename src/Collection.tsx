@@ -194,6 +194,7 @@ function Replacement({candidate,display,dismiss}:{candidate:Choice,display:Profi
   const match=display.slots.findIndex(s=>s?.root===candidate.root)
   useLayoutEffect(()=>{dialog.current?.showModal()},[])
   return <dialog ref={dialog} className="swapMedal" aria-labelledby="swapTitle" onClose={dismiss}>
+    <button autoFocus aria-label={t('close')} onClick={()=>dialog.current?.close()}>&times;</button>
     <h2 id="swapTitle">{t('changeShowcase')}</h2>
     <FeaturedMedal entry={candidate}/>
     <fieldset>
@@ -215,8 +216,7 @@ function Replacement({candidate,display,dismiss}:{candidate:Choice,display:Profi
 
 function MotionNotice(){
   const {t}=useTranslation()
-  const localPreview=['localhost','127.0.0.1','[::1]'].includes(location.hostname)||location.protocol==='file:'
-  if(!localPreview)return <p className="motionNotice"><span className="profileMotion">{t('medalMotion')}</span>{' '}<span className="systemMotion">{t('browserMotion')}</span></p>
+
   return <details className="motionCheck" open={new URLSearchParams(location.search).has('motion')}>
     <summary>{t('motionCheck')}</summary>
     <p>{t('motionBrowser')} <b className="systemMotion">{t('motionReduced')}</b><b className="systemNormal">{t('motionNormal')}</b></p>
@@ -267,9 +267,14 @@ export function Collection(props:Display){
   const selectBox=(label:string,value:string,setter:(v:string)=>void,keys:string[])=><label>{t(label)}
     <select value={value} onChange={e=>setter(e.target.value)}>{keys.map(k=><option key={k} value={k}>{t(k)}</option>)}</select></label>
   return <>
-    <MotionNotice/>
+    {import.meta.env.DEV&&<MotionNotice/>}
     <div className="albumMenu">
-      <b aria-live="polite">{cards.filter(c=>c.current).length} / {cards.length} · {t('unlocked')}</b>
+      <b aria-live="polite">{t('albumTotals',{
+        discovered:cards.filter(c=>c.current).length,total:cards.length,
+        completed:cards.filter(c=>c.stages.every(a=>a.date!==undefined)).length,
+        earned:cards.reduce((sum,c)=>sum+c.stages.filter(a=>a.date!==undefined).length,0),
+        stages:cards.reduce((sum,c)=>sum+c.stages.length,0)
+      })}</b>
       <details>
         <summary>{t('moreFilter')}{list.length!==cards.length?' · '+list.length:''}</summary>
         <div className="refine">

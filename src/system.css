@@ -52,15 +52,8 @@ progress::-moz-progress-bar { background:var(--lime); border-radius:inherit }
   .myProfile .pageTabs { grid-template-columns:.94fr 1fr .87fr 1.17fr }
   .xp { font-size:.8rem; padding:4px 8px }
 }
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after { transition:none!important; animation:none!important }
-}
 .noMotion button:active,.noMotion .playbook button:hover .pin { transform:none }
 .noMotion .scene:hover .showBack .pin { translate:none }
-@media(prefers-reduced-motion:reduce){
-  button:active,.playbook button:hover .pin { transform:none }
-  .scene:hover .showBack .pin { translate:none }
-}
 #account .danger { background:#442529; color:#ffc0bf }
 @media(min-width:761px) and (max-width:970px){
  .coach { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 var(--s3) }

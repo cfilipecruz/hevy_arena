@@ -10,11 +10,9 @@ main .album { grid-template-columns:repeat(auto-fill,minmax(min(202px,100%),1fr)
 .scene:focus-within { z-index:1 }
 .rotor { position:absolute; inset:0; overflow:visible; -webkit-transform-style:preserve-3d; transform-style:preserve-3d; transform:rotateY(0deg) }
 .rotor.flipped { transform:rotateY(180deg) }
-@media(prefers-reduced-motion:no-preference){
- .rotor { transition:transform 800ms cubic-bezier(.45,.05,.55,.95) }
- .scene:hover .showBack .pin { translate:0 -3px }
- .showBack .pin { transition:translate .2s ease-out }
-}
+.rotor { transition:transform 800ms cubic-bezier(.45,.05,.55,.95) }
+.scene:hover .showBack .pin { translate:0 -3px }
+.showBack .pin { transition:translate .2s ease-out }
 .face { position:absolute; inset:0; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) 44px; background:radial-gradient(ellipse at 50% 30%,var(--highlight),var(--base) 78%); border-radius:18px; -webkit-backface-visibility:hidden; backface-visibility:hidden; padding:8px 8px 0; overflow:clip }
 :is(.scene,.medalSheet,.featureChoice,.stageTrail li).tone0 { --highlight:#50372b; --base:#302722; --accent:#ffc092 }
 :is(.scene,.medalSheet,.featureChoice,.stageTrail li).tone1 { --highlight:#3e4c59; --base:#272e37; --accent:#d6e8ff }
@@ -64,14 +62,14 @@ main .album { grid-template-columns:repeat(auto-fill,minmax(min(202px,100%),1fr)
 .album .rotor { opacity:1; filter:none; isolation:auto; contain:none }
 .album .obverse { transform:rotateY(0deg) }
 
-.motionNotice { margin:0 }
+
 .motionCheck { font-size:.87rem; margin-bottom:8px }
 .motionCheck p { margin:4px 0 }
-:is(.motionNotice,.motionCheck) :is(.profileMotion,.systemMotion) { display:none }
-.noMotion :is(.motionNotice,.motionCheck) .profileMotion { display:inline }
+.motionCheck :is(.profileMotion,.systemMotion) { display:none }
+.noMotion .motionCheck .profileMotion { display:inline }
 .noMotion .motionCheck .profileNormal { display:none }
 @media(prefers-reduced-motion:reduce){
- :is(.motionNotice,.motionCheck) .systemMotion { display:inline }
+ .motionCheck .systemMotion { display:inline }
  .motionCheck .systemNormal { display:none }
 }
 .album .face .stepsIn button { flex:1; min-width:0; min-height:44px; align-items:center; flex-direction:row; background:transparent; color:#cec9d3; padding:0; font-family:inherit }
@@ -128,7 +126,8 @@ dialog.medalSheet {
 .awardBody > p:last-child { font-size:.85rem; margin-bottom:0 }
 
 dialog.swapMedal { width:min(94vw,420px); max-height:92dvh; padding:16px; border:0; background:#24222e; color:var(--paper); text-align:left }
-.swapMedal h2 { font-size:1.24rem; margin:0 0 8px }
+.swapMedal > button { float:right; width:44px }
+.swapMedal h2 { padding-right:48px; min-height:44px; font-size:1.24rem; margin:0 0 8px }
 .swapMedal fieldset { margin:12px 0; padding:0; border:0; min-width:0 }
 .swapMedal legend { padding:0; font-size:.94rem; font-weight:650 }
 .swapMedal label { display:flex; gap:10px; align-items:center; min-height:52px; margin-top:5px; background:#ffffff0b; border-radius:12px; padding:4px 8px; cursor:pointer }
@@ -164,3 +163,5 @@ dialog.swapMedal { width:min(94vw,420px); max-height:92dvh; padding:16px; border
   .awardBody .stageTrail { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:12px }
   .stageTrail li:nth-child(2):not(:last-child)::after { display:none }
 }
+
+.album .cardBody .showFront:has(.pin) small { margin:0 }

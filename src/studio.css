@@ -16,11 +16,9 @@ main .shelf button { display:flex; flex-direction:column; gap:9px; justify-conte
 dialog button+button { margin-top:8px }
 dialog button[aria-pressed] { background:#eedec4; color:var(--ink) }
 dialog .medal { max-width:min(210px,26vh) }
-@media(prefers-reduced-motion:no-preference) {
-  dialog.mint[open] .medal { animation:minted .68s cubic-bezier(.15,.83,.3,1.08) both }
-  .shelf button:hover .medal { transform:translateY(-4px) }
-  .shelf .medal { transition:transform .18s ease-out }
-}
+dialog.mint[open] .medal { animation:minted .68s cubic-bezier(.15,.83,.3,1.08) both }
+.shelf button:hover .medal { transform:translateY(-4px) }
+.shelf .medal { transition:transform .18s ease-out }
 @media(max-width:760px) {
   .hero .art .medal { max-width:175px }
   .hero .copy { padding-top:0 }

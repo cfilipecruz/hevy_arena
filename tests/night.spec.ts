@@ -150,7 +150,7 @@ test('Freestyle stays on one line and pinning, motion and private settings work'
   await click(en.profile)
   await expect(page.locator('.podium')).toContainText(en.crown)
   await click(en.settings)
-  await page.getByLabel(en.noMotion).check()
+  await page.getByLabel(en.animations).selectOption('reduced')
   await page.getByLabel(en.warm).check()
   await page.reload()
   await expect(page.locator('html')).toHaveClass(/noMotion/)
