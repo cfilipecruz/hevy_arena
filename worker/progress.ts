@@ -93,18 +93,19 @@ progress.post('/',async c=>{
   if(stored.state!==json){
     // Separate INSERT and UPDATE prevent a stale command recreating deleted progress.
     const statement=version===0
-      ? db.prepare(`INSERT INTO private_progress(account,version,zone,state,updated)
-          SELECT account,?,?,?,unixepoch() FROM connections c WHERE ${owner}
+      ? db.prepare(`INSERT INTO private_progress(account,version,zone,state,updated,last_visit)
+          SELECT account,?,?,?,unixepoch(),unixepoch() FROM connections c WHERE ${owner}
           ON CONFLICT(account) DO NOTHING RETURNING version`).bind(initialVersion(),zone,json,...args)
-      : db.prepare(`UPDATE private_progress SET state=?,version=version+1,updated=unixepoch()
+      : db.prepare(`UPDATE private_progress SET state=?,version=version+1,updated=unixepoch(),last_visit=max(last_visit,unixepoch())
           WHERE version=? AND account=(SELECT account FROM connections c WHERE ${owner})
           RETURNING version`).bind(json,version,...args)
     const result=await statement.first<{version:number}>()
     if(!result)return c.body(null,409)
     version=result.version
   }else{
-    const valid=await db.prepare(`SELECT 1 FROM connections c JOIN private_progress p ON p.account=c.account
-      WHERE ${owner} AND p.version=?`).bind(...args,version).first()
+    const valid=await db.prepare(`UPDATE private_progress SET last_visit=max(last_visit,unixepoch())
+      WHERE version=? AND account=(SELECT account FROM connections c WHERE ${owner})
+      RETURNING 1 AS visited`).bind(version,...args).first()
     if(!valid)return c.body(null,409)
   }
   const preferences={...state,attempts:state.attempts.map(({goal,objective,start,source})=>({goal,objective,start,source}))}

@@ -23,11 +23,26 @@ Please confirm whether you permit the following schedule and how to receive revo
 | Data | Current candidate | Proposed release limit |
 |---|---|---|
 | Connection, encrypted credentials, workout evidence and private vault | Sign-out or replacement clears the old session. Expiry blocks access at 24 hours with cleanup on the next successful scheduled run. | Keep the 24-hour session cap. Verify cleanup within 24 hours of expiry and alert the owner on failures. |
-| Optional account profile | Retained until erased, including across sign-out. No automatic inactivity purge. | Erase after 90 days without a successful authenticated profile visit. Track visits separately before enforcement because the current update timestamp measures changes. Provide expiry notice before consent. |
+| Optional account profile | Authenticated profile access refreshes a separate clock. Purge is unwired. | Erase after 90 days without a successful authenticated profile visit. Allow three months for a return regardless of training breaks. Provide expiry notice before consent. |
 | Erasure | Forget removes saved progress while connected. Disconnect removes both. Detected active revocation removes the profile. | Delete active records immediately on withdrawal. Provide a verified owner contact route for disconnected users, acknowledge within two business days and complete verified requests within seven days. |
-| Recovery copies and exports | Provider recovery lifetime unconfirmed. Downloaded cards remain on the device. | Seek a maximum 30-day recovery window, restrict restore access and replay deletions before reopening. Confirm actual support before publishing a guarantee. |
+| Recovery copies and exports | D1 Time Travel offers 7 days on Free and 30 on Paid. Downloaded cards remain on the device. | Seek a maximum 30-day recovery window, restrict restore access and replay deletions before reopening. Confirm actual support before publishing a guarantee. |
 
 These are proposed limits. Require owner acceptance, implementation and verification before activation. A user who signs out must reconnect to use in-app erasure. Revoking only in Hevy after sign-out cannot notify Arena through an expired session. Publish the controller contact and alternative erasure instructions before inviting testers.
+
+## Owner decision before release
+
+1. Name the controller and publish a monitored erasure address and bilingual notice. Include the checklist below, voluntary consent and withdrawal, data categories and sources, rights and complaints, correction of inferred awards, disconnected revocation gap and device exports. Confirm the applicable terms and any shorter mandatory deadlines first.
+2. Approve or revise the table. Short sessions limit credential exposure. Require daily cleanup monitoring. A 90-day profile clock counts successful authenticated profile views and saves, including unchanged views, irrespective of workout dates. Existing rows start at migration. Keep automatic purge disconnected pending separate approval, scheduling and capacity checks.
+3. Check the actual plan against [D1 limits](https://developers.cloudflare.com/d1/platform/limits/). Time Travel is database recovery. Confirm physical expiry and any additional copies with Cloudflare. Require a restricted deletion register covering the recovery window and rehearse replay in isolation before restoring service. Block restores until replay is verified.
+4. Rehearse the procedure below, complete the reviewer checklist and submit the description, additional private request, proposed limits and question 1 only. Obtain written Hevy confirmation including disconnected verification and revocation support. Record the response and approve release separately after live checks and reviewed merge.
+
+### Disconnected requests
+
+Direct users to reconnect with the same account and choose Disconnect and erase, or contact the published address without sending credentials or training records. Acknowledge within two business days. Give the same response regardless of account existence.
+
+For assisted requests require authenticated Hevy support confirmation binding a fresh single-use case reference to the immutable provider user ID and explicit deletion intent. Verify through an independently opened provider channel. Reject names, email alone, screenshots and supplied digests. This support route is unconfirmed. Escalate unresolved identity to the controller and keep assisted release blocked until verified.
+
+Within seven days of verification, a restricted operator derives lowercase SHA-256 hex of UTF-8 'hevy:' followed by the exact verified ID locally. In a restricted parameterized D1 session bind account to that digest and version to the current private_progress version checked for that account. Execute [erasure.sql](../erasure.sql) once. Never interpolate input or log parameters. An active connection requires authenticated disconnect. On zero rows recheck privately for absence or changed consent and require renewed verification for changed consent. Confirm absence before closing. Record case outcome and date, discard identity evidence, restrict recovery replay data and notify the verified requester. Revoke separately in Hevy.
 
 ## Reviewer walkthrough once access is approved
 

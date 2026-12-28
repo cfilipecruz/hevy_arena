@@ -16,6 +16,7 @@ db.exec(readFileSync('migrations/0004_reconciliation.sql', 'utf8'))
 db.exec(readFileSync('migrations/0005_eligibility.sql', 'utf8'))
 db.exec(readFileSync('migrations/0008_history_revision.sql', 'utf8'))
 db.exec(readFileSync('migrations/0009_progress.sql', 'utf8'))
+db.exec(readFileSync('migrations/0011_profile_visit.sql', 'utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
