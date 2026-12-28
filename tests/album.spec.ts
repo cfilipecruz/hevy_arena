@@ -55,11 +55,21 @@ test('one evolving card turns continuously in place with independent stages',asy
   await card.locator('.verso .stepsIn button').first().click()
   await expect(card.locator('.verso')).toContainText(en.earnedDate)
   await card.locator('.showFront').press('Enter')
+  const frames=await rotor.evaluate(async el=>{
+    const values=[]
+    for(let i=0;i<20;i++){
+      await new Promise(requestAnimationFrame)
+      values.push(new DOMMatrix(getComputedStyle(el).transform).m11)
+    }
+    return values
+  })
+  expect(new Set(frames.filter(x=>Math.abs(x)<.999)).size).toBeGreaterThan(2)
   await expect(card.locator('.showBack')).toBeFocused()
   await expect(rotor).toHaveCSS('transform','matrix(1, 0, 0, 1, 0, 0)')
   expect(await grid()).toEqual(before)
 })
 test('live history separates import from new awards and only offers enabled private verification',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
   const portrait=Array.from({length:6},(_,i)=>new Date(2024,0,1+i,10).getTime())
   let vault=false
   await page.route('**/api/auth/hevy/session',r=>r.fulfill({json:{
@@ -69,11 +79,18 @@ test('live history separates import from new awards and only offers enabled priv
   await page.goto('/#connected')
   await page.getByText(en.skip).click()
   await page.locator('nav button').nth(1).click()
+  const days=page.locator('.scene').filter({has:page.getByRole('button',{name:en.bolt,exact:true})})
+  await days.locator('.obverse .stepsIn button').first().click()
   await page.getByRole('button',{name:en.star,exact:true}).click()
-  await expect(page.locator('.flipped .verso')).toContainText(en.imported)
+  await page.locator('.flipped .receipt').click()
+  await expect(page.getByRole('dialog')).toContainText(en.imported)
   await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await page.locator('.scene').filter({has:page.getByRole('button',{name:en.star,exact:true})}).locator('.obverse .stepsIn button').nth(1).click()
   await page.getByRole('button',{name:en.bolt,exact:true}).click()
-  await expect(page.locator('.flipped .verso')).toContainText(en.fresh)
+  await page.locator('.flipped .receipt').click()
+  await expect(page.getByRole('dialog')).toContainText(en.fresh)
+  await page.keyboard.press('Escape')
   await page.locator('nav button').last().click()
   await expect(page.locator('.vault')).toHaveCount(0)
   vault=true
@@ -83,3 +100,30 @@ test('live history separates import from new awards and only offers enabled priv
   await expect(page.getByText('Verify code')).toBeVisible()
   await expect(page.locator('.samples')).toHaveCount(0)
 })
+
+for(const language of ['en','pt-PT']){
+  test('medal backs fit and a tap rotates in real time '+language,async({page})=>{
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    await page.goto('/?demo')
+    await page.getByText(en.skip).click()
+    await page.locator('header select').selectOption(language)
+    await page.locator('nav button').nth(1).click()
+    const front=page.locator('.album .showBack').first()
+    await front.click()
+    const frames=await page.locator('.rotor').first().evaluate(async el=>{
+      const widths=[]
+      for(let i=0;i<24;i++){
+        await new Promise(requestAnimationFrame)
+        widths.push(Math.round(el.getBoundingClientRect().width))
+      }
+      return widths
+    })
+    expect(new Set(frames).size).toBeGreaterThan(3)
+    for(const width of [320,390,768,1280]){
+      await page.setViewportSize({width,height:900})
+      const clipped=await page.locator('.cardScroll,.showFront').evaluateAll(nodes=>
+        nodes.filter(el=>el.scrollHeight>el.clientHeight+1).map(el=>el.querySelector('b')?.textContent))
+      expect(clipped,String(width)).toEqual([])
+    }
+  })
+}
