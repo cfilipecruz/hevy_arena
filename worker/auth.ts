@@ -1,7 +1,8 @@
+import {confirmed} from './medalEvidence'
 import { now, random, hash, exchange, establish, erase, sync, lifetime, type Bindings } from './connection'
 import { Hono } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
-import { vault } from './vault'
+import { vault,localCalendar } from './vault'
 
 export const auth = new Hono<{ Bindings: Bindings & {ARENA_PRIVATE_VAULT?:string} }>()
 const production = 'https://hevy-arena.fromfilipecruz.workers.dev'
@@ -105,8 +106,16 @@ auth.get('/session', async c => {
       END AS portrait
       FROM connections c WHERE session=? AND expires>unixepoch()`
   ).bind(c.req.header('X-Arena-Portrait') === '1' ? 1 : 0, await hash(cookie)).first<{ portrait: string | null; page: number; total: number; expires: number; reconcile_due: number }>()
+  const portrait=info?.portrait?JSON.parse(info.portrait) as number[]:null
+  const zone=c.req.header('X-Arena-Zone')
+  let medals
+  if(portrait&&zone&&/^[A-Za-z0-9_+./-]{1,64}$/.test(zone)){
+    try{
+      medals=confirmed(localCalendar(portrait,zone,Date.now()).data)
+    }catch(error){if(!(error instanceof RangeError))throw error}
+  }
   return c.json(info ? { connected: true, ...info, connectedAt:info.expires-lifetime,
-    vault:new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1', portrait: info.portrait ? JSON.parse(info.portrait) : null } : { connected: false })
+    vault:new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1', portrait,medals } : { connected: false })
 })
 
 auth.post('/sync', async c => {

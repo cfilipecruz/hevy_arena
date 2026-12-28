@@ -1,3 +1,4 @@
+import {privateCatalog,privateRules} from '../worker/privateMedals'
 import { scores } from './lab/progression'
 import type { portrait } from './portrait'
 
@@ -18,6 +19,7 @@ export const families = [["odometer","career",[25,75,250,750]],
   ["relay","quarters",[2,4,8,16]],
   ["mixTape","clock",[2,5,12,28]]] as const
 const catalog = [
+  ...privateCatalog,
   ['festival','festival','eventSet',1,1],
   ['constellation','constellation','eventSet',1,2],
   ['metronome','metronome','eventSet',1,1],
@@ -34,10 +36,8 @@ const catalog = [
   ['confetti','confetti','calendarSet',1,1],
   ['parcel','parcel','calendarSet',1,1],
   ['lantern','lantern','calendarSet',1,1],
-  ['clover','clover','secret',1,1],
   ['hourglass','hourglass','clock',1,0],
   ['tent','tent','returning',1,1],
-  ['sunset','sunset','secret',1,1],
   ['bookStack','bookStack','career',1,2],
   ['rainbow','rainbow','variety',1,2],
   ['bell','bell','questsSet',1,0],
@@ -72,21 +72,19 @@ const catalog = [
   ['improve','steps','rhythm',1,1],
   ['keeper','tortoise','career',156,3],
   ['museum','mammoth','secret',48,3],
-  ['weekendReturn','slipper','secret',1,1],
-  ['split','toast','secret',1,0],
-  ['turn','rocket','secret',1,0],
   ['nap','bear','secret',1,1],
   ['round','planet','secret',3,1],
-  ['ticket','ghost','secret',1,2],
   ['rerun','cassette','secret',3,2],
-  ['dynasty','dragon','secret',4,3],
-  ['leap','frog','secret',1,2],
-  ['bookend','doors','secret',1,1],
-  ['bingo','grid','secret',12,2],
 ] as const
 type Family=typeof families[number][0]
 export type BadgeId = typeof catalog[number][0] | `${Family}-${number}`
 export type Award = { id:BadgeId, version:number, family?:Family, witness?:number, atUnlock?:number, motif:typeof catalog[number][1]|Family, group:string, goal:number, tier:number, value:number, date?:number }
+const paths:BadgeId[][]=[
+  ['debut','double','ten','century'],
+  ['month','season','year','keeper']
+]
+export const illustratedBy=(award:Award)=>paths.find(path=>path.includes(award.id))
+
 export type Week = { start:number, days:number[], xp:number, identity:string, total:number, awards:Award[] }
 export const weeklyXP = [0,...scores.map((_,i)=>scores.slice(0,i+1).reduce((a,b)=>a+b,0))]
 
@@ -101,7 +99,8 @@ export function eventFor(book:{history:Map<number,Week>},start:number) {
     key==='mirrorWeek'?prior.has(day-start):!prior.has(day-start)))
   return {key,start,hits,prior:[...prior].sort(),days}
 }
-export function journal(data:Snapshot) {
+export function journal(data:Snapshot, discoveries:Award[]=[]) {
+  const check=privateRules(data.calendar)
   const prizes = new Map<BadgeId,Award>()
   for(const [id,motif,group,goal,tier] of catalog) prizes.set(id,{id,motif,group,goal,tier,value:0,version:1})
   for(const [family,group,goals] of families)for(const [tier,goal] of goals.entries()){
@@ -109,12 +108,15 @@ export function journal(data:Snapshot) {
     prizes.set(id,{id,family,motif:family,tier,group,value:0,goal,version:1})
   }
   const history = new Map<number,Week>()
-  const months = new Set<number>(), weekdays = new Set<number>(), hours = new Map<number,number>()
-  const openings = new Set<number>(), shifts = new Map<number,Set<string>>()
+  const weekdays = new Set<number>(), hours = new Map<number,number>()
+  const shifts = new Map<number,Set<string>>()
+  // Each repeatable condition contributes once per active week. The
+  // original evaluator supplies both the unlock date and the later evidence.
+  const repeatsByMedal=new Map<BadgeId,Map<number,number>>()
   const records = data.calendar
   const first = records[0]?.day
   const periods=new Map<number,number>()
-  const years=new Map<number,number>(), birthdays=new Map<number,number>()
+  const birthdays=new Map<number,number>()
   const anniversary3=stamp(first??0)
   anniversary3.setUTCFullYear(anniversary3.getUTCFullYear()+3)
   const activeMonths=new Set<number>()
@@ -129,7 +131,7 @@ export function journal(data:Snapshot) {
   const matches=new Map<number,number>(), wild=new Set<number>(), opening=new Set<string>(), stickerDays=new Set<number>()
   const dawn=new Set<string>(), evening=new Set<string>()
   let changedWeek=-Infinity
-  let early=false,late=false,returnWeek:number|undefined
+  let returnWeek:number|undefined
   let previous:number|undefined, comeback:number|undefined, total=0
   for (const [i,{day,hour,identity}] of records.entries()) {
     const start = monday(day)
@@ -144,6 +146,11 @@ export function journal(data:Snapshot) {
     const date=stamp(day)
     function mark(id:BadgeId,value?:number) {
       const item=prizes.get(id)!
+      if(value===undefined&&!item.family){
+        let dates=repeatsByMedal.get(id)
+        if(!dates)repeatsByMedal.set(id,dates=new Map())
+        if(!dates.has(start))dates.set(start,day)
+      }
       item.value=value===undefined?item.value+1:Math.max(item.value,value)
       if(item.date===undefined && item.value>=item.goal && !(item.family && item.tier===3 && date<anniversary3)) {
         item.atUnlock=item.value
@@ -152,6 +159,7 @@ export function journal(data:Snapshot) {
         w.awards.push(item)
       }
     }
+    check?.(records[i]!,i,start,date,mark,anniversary3)
     for (const id of ['debut','double','ten','century'] as const) mark(id,i+1)
     for (const id of ['month','season','year'] as const) mark(id,history.size)
     if(hour<9) mark('rooster')
@@ -215,12 +223,10 @@ export function journal(data:Snapshot) {
     if(date.getUTCMonth()===0&&date.getUTCDate()===1)mark('confetti',1)
     if(date.getUTCMonth()===11&&date.getUTCDate()===25)mark('parcel',1)
     if(date.getUTCMonth()===11&&date.getUTCDate()===31)mark('lantern',1)
-    if(date.getUTCDate()===13&&weekday===4)mark('clover',1)
     if(weekday>=5&&hour>=12&&hour<14)mark('hourglass',1)
     if(weekday>=5&&w.days.length===1)mark('bell',1)
     if(previous!==undefined && day-previous>=14){
       campStart=day;camp.clear()
-      if(hour>=18&&records[i-1]!.hour<9)mark('sunset',1)
     }
     if(day-campStart<28&&crosses(camp,start,3))mark('tent',1)
     if(crosses(yearMonths,month,12))mark('bookStack',1)
@@ -274,13 +280,8 @@ export function journal(data:Snapshot) {
     const slot=date.getUTCMonth()*100+date.getUTCDate()
     birthdays.set(slot,(birthdays.get(slot)??0)+1)
     mark('rerun',birthdays.get(slot))
-    early ||= hour<9
-    late ||= hour>=18
-    if(early && late) mark('split',1)
-    if(previous!==undefined && stamp(previous).getUTCFullYear()!==year && day-previous<=14) mark('turn',1)
     if(w.days.length===1) {
       // Credit each week to the year of its first eligible day.
-      years.set(year,(years.get(year)??0)+1)
       if(returnWeek!==undefined && start===returnWeek+7) mark('nap',1)
       periods.set(start,hour<9?0:hour>=18?2:1)
       if([0,7,14].every(offset=>history.has(start-offset))) {
@@ -290,15 +291,9 @@ export function journal(data:Snapshot) {
     }
     if(date>=anniversary3) {
       mark('keeper',history.size)
-      mark('dynasty',[...years.values()].filter(count=>count>=36).length)
     } else {
       prizes.get('keeper')!.value=history.size
     }
-    months.add(date.getUTCMonth())
-    mark('bingo',months.size)
-    if(date.getUTCMonth()===1 && date.getUTCDate()===29) mark('leap')
-    if(date.getUTCDate()===1) openings.add(day)
-    if(stamp(day+1).getUTCDate()===1 && openings.has(day-date.getUTCDate()+1)) mark('bookend')
     if(first!==undefined) {
       const anniversary=stamp(first)
       anniversary.setUTCFullYear(anniversary.getUTCFullYear()+1)
@@ -311,9 +306,7 @@ export function journal(data:Snapshot) {
     if(comeback!==undefined && day-comeback<=14) mark('reunion',1)
     comeback=undefined
     if(previous!==undefined && day-previous>=14) {
-      if(day-start>=5 && previous-monday(previous)<5) mark('weekendReturn',1)
       returnWeek=start
-      if(day-previous>=180 && date.getUTCDay()===stamp(previous).getUTCDay()) mark('ticket',1)
       mark('encore')
       comeback=day
       if(day-previous>=90) mark('archivist')
@@ -322,12 +315,35 @@ export function journal(data:Snapshot) {
     if(i>=23 && identity!=='freestyle' && before!=='freestyle' && before!==identity) mark('plot',1)
     previous=day
   }
+  for(const award of discoveries){
+    if(award.date===undefined||prizes.has(award.id))continue
+    const w=history.get(monday(award.date))
+    if(!w?.days.includes(award.date))continue
+    prizes.set(award.id,award)
+    w.awards.push(award)
+  }
   const awards=[...prizes.values()]
   const earned=awards.filter(a=>a.date!==undefined).sort((a,b)=>b.date!-a.date!)
   const upcoming=awards.filter(a=>a.date===undefined && a.group!=='secret').sort((a,b)=>b.value/b.goal-a.value/a.goal)
-  const collected=earned.filter(a=>!a.family||prizes.get(`${a.family}-${a.tier+1}`)?.date===undefined)
+  // The ledger and certificate evaluator retain every original stage.
+  // The collection counter counts each illustrated path exactly once.
+  const collected=earned.filter(a=>{
+    const route=illustratedBy(a)
+    if(route){
+      const next=route[route.indexOf(a.id)+1]
+      return !next||prizes.get(next)?.date===undefined
+    }
+    return !a.family||prizes.get(`${a.family}-${a.tier+1}`)?.date===undefined
+  })
   const current=monday(data.today)
-  const next=upcoming.filter(a=>!a.family||a.tier===0||prizes.get(`${a.family}-${a.tier-1}`)?.date!==undefined)
-  return {awards,earned,collected,upcoming:next,history,current,first,today:data.today}
+  const next=upcoming.filter(a=>{
+    const route=illustratedBy(a)
+    if(route){
+      const previous=route[route.indexOf(a.id)-1]
+      return !previous||prizes.get(previous)?.date!==undefined
+    }
+    return !a.family||a.tier===0||prizes.get(`${a.family}-${a.tier-1}`)?.date!==undefined
+  })
+  return {awards,repeatsByMedal,earned,collected,upcoming:next,history,current,first,today:data.today}
 }
 export type Journal=ReturnType<typeof journal>

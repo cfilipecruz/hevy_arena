@@ -8,7 +8,7 @@ test('one evolving card turns continuously in place with independent stages',asy
   await page.getByText(en.skip).click()
   await page.locator('nav button').nth(1).click()
   await page.locator('.albumMenu > details > summary').click()
-  await page.getByRole('combobox',{name:en.filter,exact:true}).selectOption('evolving')
+  await page.getByRole('combobox',{name:en.filter,exact:true}).selectOption('all')
   await page.locator('.albumMenu > details > summary').click()
   const card=page.locator('.scene').filter({has:page.locator('.showBack b',{hasText:en.stampBook})})
   await expect(card).toHaveCount(1)
@@ -16,6 +16,7 @@ test('one evolving card turns continuously in place with independent stages',asy
   const grid=()=>page.locator('.scene').evaluateAll(nodes=>nodes.filter((el):el is HTMLElement=>el instanceof HTMLElement).map(el=>[el.offsetTop,el.offsetWidth,el.offsetHeight]))
   const before=await grid()
   const stages=card.locator('.obverse .stepsIn button')
+  await expect(stages).toHaveText(['I','II','III','IV'])
   await expect(stages.first()).toHaveAttribute('aria-current','step')
   await stages.last().click()
   await expect(card.locator('.showBack small')).toContainText(en.locked)
@@ -50,7 +51,8 @@ test('one evolving card turns continuously in place with independent stages',asy
     expect(await grid()).toEqual(before)
   }
   await rotor.evaluate(el=>el.getAnimations()[0]?.finish())
-  await expect(card.locator('.verso')).toContainText('500')
+  await expect(card.locator('.verso')).toContainText(en.veiled)
+  await expect(card.locator('.verso')).not.toContainText('500')
   await expect(card.locator('.verso .wear')).toHaveCount(0)
   await card.locator('.verso .stepsIn button').first().click()
   await expect(card.locator('.verso')).toContainText(en.earnedDate)
@@ -121,9 +123,24 @@ for(const language of ['en','pt-PT']){
     expect(new Set(frames).size).toBeGreaterThan(3)
     for(const width of [320,390,768,1280]){
       await page.setViewportSize({width,height:900})
-      const clipped=await page.locator('.cardScroll,.showFront').evaluateAll(nodes=>
+      const clipped=await page.locator('.cardBody,.showFront').evaluateAll(nodes=>
         nodes.filter(el=>el.scrollHeight>el.clientHeight+1).map(el=>el.querySelector('b')?.textContent))
       expect(clipped,String(width)).toEqual([])
     }
   })
 }
+
+test('system and device preferences independently disable the rotation',async({page})=>{
+  for(const system of [true,false]){
+    await page.emulateMedia({reducedMotion:system?'reduce':'no-preference'})
+    await page.goto('/?demo&medals')
+    if(!system)await page.evaluate(()=>document.documentElement.classList.add('noMotion'))
+    await expect(page.locator('.motionNotice')).toBeVisible()
+    const card=page.locator('.album .scene').first()
+    await card.locator('.showBack').click()
+    await expect(card.locator('.rotor')).toHaveCSS('transition-duration','0s')
+    await expect(card.locator('.showFront')).toBeFocused()
+    await card.locator('.showFront').click()
+    await expect(card.locator('.showBack')).toBeFocused()
+  }
+})

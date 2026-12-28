@@ -11,7 +11,7 @@ for(const language of ['en','pt-PT']){
     await page.locator('.dock button').nth(1).click()
     const stages=page.locator('.obverse .stepsIn')
     expect(await stages.count()).toBeGreaterThan(0)
-    expect(await page.locator('.obverse:not(:has(.stepsIn))').count()).toBeGreaterThan(0)
+    await expect(stages).toHaveCount(await page.locator('.scene').count())
     for(const width of [320,375,390,430,768,820,1024,1280,1440]){
       await page.setViewportSize({width,height:900})
       const offsets=async()=>page.locator('.obverse').evaluateAll(faces=>faces.map(face=>{

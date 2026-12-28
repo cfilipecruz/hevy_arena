@@ -17,7 +17,7 @@ const ready=`expires>unixepoch() AND page=0 AND credentials<>'' AND busy_until<=
 const facts=`(SELECT json_group_array(started) FROM
   (SELECT started FROM activity WHERE session=c.session AND eligible=1 ORDER BY started))`
 
-export function evaluatePrivate(times:number[],zone:string,now:number,pt:boolean,connectedAt=now){
+export function localCalendar(times:number[],zone:string,now:number){
   const calendar=new Intl.DateTimeFormat('sv-SE',{
     timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'
   })
@@ -27,8 +27,13 @@ export function evaluatePrivate(times:number[],zone:string,now:number,pt:boolean
   }
   const eligible=times.filter(ms=>Number.isSafeInteger(ms)&&ms>0&&ms<=now)
   const starts=eligible.map(local)
-  const imported=new Set(starts.filter((_,i)=>eligible[i]!<connectedAt).map(({day})=>Date.parse(day+'T00:00:00Z')/86400000))
   const data=score(starts,local(now).day)
+  return {data,eligible,starts}
+}
+
+export function evaluatePrivate(times:number[],zone:string,now:number,pt:boolean,connectedAt=now){
+  const {data,eligible,starts}=localCalendar(times,zone,now)
+  const imported=new Set(starts.filter((_,i)=>eligible[i]!<connectedAt).map(({day})=>Date.parse(day+'T00:00:00Z')/86400000))
   const regular=journal(data).awards.flatMap((a:Stage)=>a.date===undefined?[]:[{
     id:a.id,motif:a.motif,family:a.family,tier:a.tier,version:a.version??1,date:a.date,value:a.atUnlock??a.goal,goal:a.goal
   }])

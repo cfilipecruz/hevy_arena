@@ -1,3 +1,4 @@
+import earnedCopy from '../worker/earned-en.json' with {type:'json'}
 import { test, expect } from '@playwright/test'
 import en from '../src/locales/en.json' with { type: 'json' }
 import pt from '../src/locales/pt-PT.json' with { type: 'json' }
@@ -189,6 +190,7 @@ test('a first visit connects the first pin, next goal, reward and weekly recap',
   await click(en.discover)
   await click(en.enter)
   await click(en.firstPin)
+  await page.getByRole('button',{name:en.star,exact:true}).click()
   await expect(page.locator('.flipped .verso')).toContainText(en.star)
   await expect(page.locator('.flipped .showFront')).toContainText(en.starInfo)
   await page.keyboard.press('Escape')
@@ -210,9 +212,11 @@ test('purple secrets stay sealed until earned and can be worn',async({page})=>{
   await page.locator('.albumMenu > details > summary').click()
   await page.locator('.refine select').nth(1).selectOption('secret')
   await page.locator('.refine select').nth(2).selectOption('legendary')
-  await expect(page.locator('.album .scene')).toHaveCount(1)
-  await expect(page.locator('.album')).not.toContainText(en.dragon)
-  await page.locator('.album .showBack').last().click()
+  await expect(page.locator('.album .scene')).toHaveCount(4)
+  await expect(page.locator('.album')).not.toContainText(earnedCopy.dragon)
+  const mystery=page.locator('.album .scene').last()
+  await mystery.locator('.obverse .stepsIn button').last().click()
+  await mystery.locator('.showBack').click()
   await expect(page.locator('.flipped .verso')).toContainText(en.unknown)
   await page.keyboard.press('Escape')
   await page.getByText(en.tryHistory).click()
@@ -221,8 +225,8 @@ test('purple secrets stay sealed until earned and can be worn',async({page})=>{
   await page.locator('.albumMenu > details > summary').click()
   await page.locator('.refine select').nth(1).selectOption('secret')
   await page.locator('.refine select').nth(2).selectOption('legendary')
-  await page.getByRole('button',{name:en.dragon,exact:true}).click()
-  await expect(page.locator('.flipped .verso')).toContainText(en.dragonInfo)
+  await page.getByRole('button',{name:earnedCopy.dragon,exact:true}).click()
+  await expect(page.locator('.flipped .verso')).toContainText(en.sustain.replace('{{count}}','52'))
   await page.getByRole('button',{name:en.pin,exact:true}).click()
   await expect(page.locator('.flipped .verso')).toContainText(en.pinned)
 })

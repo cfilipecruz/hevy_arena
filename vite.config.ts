@@ -1,7 +1,12 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
+import { fileURLToPath } from 'node:url'
 
 export default defineConfig({
+  resolve: { alias: process.env.VITEST ? {} : {
+    '../worker/privateMedals': fileURLToPath(new URL('./src/publicMedals.ts',import.meta.url))
+  } },
+  server: { fs: { deny: ['**/worker/**','**/.env*','**/*.{crt,pem}','**/.git/**'] } },
   plugins: [
     react(),
     {

@@ -1,3 +1,5 @@
+import {confirmed} from './medalEvidence'
+import {sample,examples,rehearse} from '../src/portrait'
 import { Hono } from 'hono'
 import { social } from './social'
 import { webhook } from './webhook'
@@ -14,6 +16,15 @@ app.use('*', async (c, next) => {
 })
 
 app.get('/api/health', c => c.json({ service: 'hevy-arena', status: 'ok' }))
+// Fixed built-in examples only. Never accept activity or arbitrary dates.
+app.get('/api/medals/example/:name',c=>{
+  const index=examples.findIndex(name=>name===c.req.param('name'))
+  if(index<0)return c.notFound()
+  const step=c.req.query('step')
+  if(step!==undefined&&!/^[0-3]$/.test(step))return c.notFound()
+  const base=sample(index)
+  return c.json(confirmed(step===undefined?base:rehearse(base,Number(step))))
+})
 app.route('/api/webhooks/hevy', webhook)
 app.route('/api/social', social)
 app.route('/api/auth/hevy', auth)

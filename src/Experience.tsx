@@ -1,3 +1,5 @@
+import {useExampleMedals,type Evidence} from './earnedMedals'
+import {EarnedArt} from './Medal'
 import type {Practice} from './team'
 import {InboxScope} from './Inbox'
 import { Friends } from './Friends'
@@ -9,7 +11,7 @@ import { Collection } from './Collection'
 import {calendar} from './questPlan'
 import { formatted,journal } from './journal'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { I18nextProvider, useTranslation } from 'react-i18next'
 import {useDisplay,personalities as icons,XP} from './Player'
 import { Medal, type Motif } from './Medal'
 import { examples, sample, rehearse, type portrait } from './portrait'
@@ -54,7 +56,7 @@ export function Experience({result,expiry,connection,historyThrough,vault}:Acces
   </>
 }
 
-function Journey({data:base,example,connection,expiry,personal,historyThrough,vault}:Access&{example?:string,data:Result,expiry?:number,personal:boolean}) {
+function Journey({data:base,example,connection,expiry,personal,historyThrough,vault}:Access&{example?:string,data:Result&{medals?:Evidence},expiry?:number,personal:boolean}) {
   const { t, i18n } = useTranslation()
   const [practice,simulate]=useState<number>()
   const data=useMemo(()=>personal||practice===undefined?base:rehearse(base,practice),[personal,base,practice])
@@ -86,6 +88,8 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     })
   }
   const [page,setPage] = useState<Page>(()=>{
+    const query=new URLSearchParams(location.search)
+    if(!personal&&query.has('demo')&&query.has('medals'))return 'collection'
     if(personal && tips.includes("direct"))return "home"
     try { if(expiry && sessionStorage.getItem('arena.seen')===String(expiry)) return 'home' } catch { /* optional */ }
     return 'intro'
@@ -127,7 +131,16 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       window.scrollTo(0,0)
     })
   }
-  const book=useMemo(()=>journal(data),[data])
+  const synthetic=useExampleMedals(example,practice)
+  const proof=personal?base.medals:synthetic
+  const book=useMemo(()=>journal(data,proof?.earned),[data,proof])
+  const medalLanguage=useMemo(()=>{
+    if(!proof)return i18n
+    const copy=i18n.cloneInstance({forkResourceStore:true,lng:i18n.language})
+    copy.addResources('en','translation',proof.en)
+    copy.addResources('pt-PT','translation',proof['pt-PT'])
+    return copy
+  },[proof,i18n,i18n.language])
   const [reactions,save]=useState<Record<number,string>>({})
   const display=useDisplay(example)
   const {pin,wear}=display
@@ -184,7 +197,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   const nextAward=book.upcoming[0]
   const reason=week.basis.count>=3?t('rest'):week.basis.count===week.ceiling?t('calendarFull'):
     t('return',{xp:scores[week.basis.count]})
-  return <>
+  return <I18nextProvider i18n={medalLanguage}><EarnedArt.Provider value={proof?.art??{}}>
     <Navigation page={page==='intro'||page==='reveal'?'home':page} visit={key=>{guide('off');go(key)}}/>
     {step!=='off'&&<aside className="coach">
       <div><small>{t(step==='points'?'rank':step==='pin'?'collection':'weekly')}</small>
@@ -196,7 +209,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     {page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
       <Profile vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
-      <Collection historyThrough={historyThrough} key={step==='pin'?'first':'browse'} first={step==='pin'} book={book} pin={pin} wear={wear}/>
+      <Collection historyThrough={historyThrough} first={step==='pin'} book={book} pin={pin} wear={wear}/>
     </section> : page==='missions' ? <section className="quests">
       <div className="boardTop">
         <h1 {...heading}>{t('missions')}</h1>
@@ -239,7 +252,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
         </section>
         <section className="reward">
           {medals[0] && <div className="mini"><Medal motif={medals[0].motif} tier={medals[0].tier}/><div>
-            <small>{t('recentMedal')}</small><b>{t(medals[0].motif)}</b></div></div>}
+            <small>{t('recentMedal')}</small><b>{medalLanguage.t(medals[0].motif)}</b></div></div>}
           {nextAward&&<div className="mini nextPin"><Medal motif={nextAward.motif} tier={nextAward.tier} locked/><div>
             <small>{t('nextUnlock')} · {Math.min(nextAward.goal,nextAward.value)}/{nextAward.goal}</small>
             <b>{t(nextAward.motif)}</b></div></div>}
@@ -249,5 +262,5 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       </div>
     </>}
 
-  </>
+  </EarnedArt.Provider></I18nextProvider>
 }

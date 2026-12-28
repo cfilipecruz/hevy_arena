@@ -19,15 +19,19 @@ The journal rebuilds from normalized qualifying days in chronological order. Eac
 | Season ticket | 2 / 4 / 8 / 16 | Calendar quarters with activity in every month |
 | Shuffle mode | 2 / 5 / 12 / 28 | Months with early, daytime and evening visits |
 
-The 100-day milestone uses its original eligibility. All other evolving Legendary stages also require a training day at least three calendar anniversaries after the first. February 29 rolls to March 1 in non-leap years. The threshold is inclusive. These are design targets, without population rarity claims. At two days per active week and 45 active weeks a year, 750 days take about 8.3 years and 500 missions take about 5.6 years. There are no streak penalties. No collectible, certificate or replay adds XP.
+The training-day and active-week milestones keep their original eligibility. The 156-week award and the established four-stage families require a training day on or after the third anniversary for Legendary. A February 29 anniversary rolls to March 1 in non-leap years. At two days per active week and 45 active weeks a year, 750 days take about 8.3 years and 500 missions take about 5.6 years. There are no streak penalties. No collectible, certificate or replay adds XP.
 
 Each entry uses a stable rule ID, version, tier, target, progress and first qualifying local day. Historical corrections rebuild dates and invalidate inconsistent receipts on audit. Offline samples cannot issue or verify credentials. Session-backed audit distinguishes historical and later activity. Exact on-screen evidence varies by rule and remains a derived summary. Do not retain source workouts in documentation or screenshots.
 
 ## Interaction and checks
 
-Use the five-year sample, open Medals → Filters, select Evolving, then choose any of the four in-card controls. Numbers 1 to 4 stay visible. A diamond marks the highest earned tier, ticks mark earlier stages and locks mark future stages. A white outline marks the selection. Tap the art or press Enter or Space to rotate. Open the certificate for supporting evidence. Turn back by tapping the text or using Escape. Certificate viewing is a separate explicit action.
+Every card has four stages. Discoveries outside the table keep the original ID, evidence, award date and certificate rarity. Their album starts with the discovery itself. Silver, Gold and Legendary recognize 4, 12 and 52 distinct later weeks. For repeatable patterns such as early visits, only weeks matching the original pattern count. For one-off discoveries the measure is subsequent active weeks. Pauses never reset progress. These visual stages do not issue new credentials.
 
-The front reserves the same space for the illustration, three-line name, rarity and award date or lock state. Only evolving medals get a tier control. On a single-stage medal the reserved footer is part of the flip target. The back can use the whole height when there are no tiers. Clear filters restores the original sorting as well.
+Use I, II, III and IV at the bottom of either face. An underline marks the selection. Earned stages use the medal color. Unrevealed stages hide the art and target. Tap the illustration or use Enter or Space to turn the card. Tap the reverse or press Escape to return. Details contains unlock evidence and the stage history.
+
+The local demo opens directly at `/?demo&medals`. The app uses the current device and system motion preferences. The static client cannot verify signed discoveries alone. Use the existing local Worker for the full interactive example.
+
+Four visible mysteries keep their rules sealed until earned. Other discoveries are evaluated by the Worker for the active session or the selected built-in example. Only earned records carry their private names, art and explanations. The standalone client cannot verify these discoveries offline.
 
 The card uses a perspective parent and a rotating preserve-3d child with two backface-hidden faces. See [DeSandro](https://3dtransforms.desandro.com/card-flip), [the W3Schools working example](https://www.w3schools.com/howto/howto_css_flip_card.asp) and [MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/backface-visibility). The 800 ms transition is suppressed by reduced motion. The geometry test samples the actual transform at 40, 89, 138 and 180 degrees and compares all grid coordinates.
 

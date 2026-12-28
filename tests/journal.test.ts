@@ -1,3 +1,5 @@
+import {album} from '../src/Collection'
+import {confirmed} from '../worker/medalEvidence'
 import {comparison} from '../src/Weeks'
 import {eventFor} from '../src/Events'
 import {ledger} from '../src/Ledger'
@@ -105,5 +107,45 @@ test('event set uses first hit and week boundaries, without awarding a gap on de
   expect(comeback?.date).toBe([...followed.history.values()][1]?.days[0])
   for(const a of b.earned.filter(a=>a.group==='eventSet'&&a.id!=='origami')){
     expect([...b.history.keys()].some(week=>eventFor(b,week).hits===a.date)).toBe(true)
+  }
+})
+
+test('every visible family has four ordered stages and preserves original unlocks',()=>{
+  for(let i=0;i<8;i++){
+    const book=journal(sample(i))
+    const cards=album(book)
+    const unlocked=new Set<string>()
+    for(const card of cards){
+      expect(card.stages.map(a=>a.tier)).toEqual([0,1,2,3])
+      const dates=card.stages.map(a=>a.date??Infinity)
+      expect(dates).toEqual([...dates].sort((a,b)=>a-b))
+      for(const s of card.stages)if(s.date!==undefined)unlocked.add(s.id)
+    }
+    expect(unlocked).toEqual(new Set(book.earned.map(a=>a.id)))
+  }
+})
+
+test('continuation counts later qualifying weeks once and allows breaks',()=>{
+  const start=new Date(2024,0,1,7)
+  const day=(i:number,hour=7)=>new Date(2024,0,1+i,hour).getTime()
+  const records=[...Array.from({length:8},(_,i)=>day(i)),day(8),day(14,15),day(21),day(28),day(35),day(42)]
+  const path=(times:number[])=>album(journal(portrait(times,new Date(2025,0,1)))).find(c=>c.base.motif==='rise')!
+  const original=path(records)
+  expect(original.stages[0]?.date).toBe(Date.UTC(2024,0,8)/86400000)
+  expect(original.stages[1]?.date).toBe(Date.UTC(2024,1,12)/86400000)
+  expect(path(records.slice(0,-1)).current?.tier).toBe(0)
+  expect(path([...records,start.getTime()].reverse()).stages).toEqual(original.stages)
+})
+
+test('discovery response carries only confirmed artwork and rules',()=>{
+  expect(confirmed(sample(5))).toEqual({earned:[],art:{},en:{},'pt-PT':{}})
+  const found=confirmed(sample(7))
+  expect(found.earned.length).toBeGreaterThan(0)
+  expect(Object.keys(found.art).sort()).toEqual(found.earned.map(a=>a.motif).sort())
+  for(const a of found.earned){
+    expect(a.date).toBeDefined()
+    expect(found.en[a.motif+'Info']).toBeTruthy()
+    expect(found['pt-PT'][a.motif+'Info']).toBeTruthy()
+    expect(decodeURIComponent(found.art[a.motif]!)).toContain('<svg')
   }
 })

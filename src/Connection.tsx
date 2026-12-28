@@ -4,14 +4,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const base = '/api/auth/hevy/'
-type Session = { vault?:boolean; connectedAt?:number; portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
+type Session = { medals?:import('./earnedMedals').Evidence; vault?:boolean; connectedAt?:number; portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
 
 export function Connection({ returning, landing }: { returning: boolean, landing: React.ReactNode }) {
   const { t, i18n } = useTranslation()
   const [session, setSession] = useState<Session>()
   const [checked,stamp]=useState(0)
   const today=new Date().toDateString()
-  const snapshot=useMemo(()=>session?.portrait?portrait(session.portrait):undefined,[session?.portrait,today])
+  const snapshot=useMemo(()=>session?.portrait?{...portrait(session.portrait),medals:session.medals}:undefined,[session?.portrait,session?.medals,today])
   const historyThrough=useMemo(()=>{
     if(!session?.connectedAt||!session.portrait)return undefined
     const cutoff=session.connectedAt*1000
@@ -32,7 +32,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
     let timer: number
     async function update() {
       try {
-        const response = await fetch(base + 'session', { signal, headers: { 'X-Arena-Portrait': '1' } })
+        const response = await fetch(base + 'session', { signal, headers: { 'X-Arena-Portrait': '1', 'X-Arena-Zone':Intl.DateTimeFormat().resolvedOptions().timeZone } })
         if (!response.ok) throw new Error()
         const info: Session = await response.json()
         if (signal.aborted) return

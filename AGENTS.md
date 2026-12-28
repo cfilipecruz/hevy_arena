@@ -9,3 +9,7 @@ Hevy records your workouts. Arena discovers what kind of gym person you've becom
 - Create a dedicated branch from current main before starting each new feature or fix. Keep unrelated work separate. Push and verify the feature branch for review. Never commit or push directly to main. Keep production migrations, registration and deployment out of feature validation. Use a reviewed merge for release.
 - Use project Node 24, inspect status and remotes, test incrementally with synthetic data, review the diff, update documentation, stage intended files only, make a Conventional Commit and verify the push and deployment. Never commit generated files or credentials. Preserve unrelated work.
 - Validate live OAuth, D1, signed webhook handling and reconciliation before substantial gameplay work. Measure actual Cloudflare CPU for authentication and historical sync. Request integration review as soon as the testable flow and privacy disclosures are ready.
+
+## Interactive UI review
+
+After every UI implementation batch, refresh or start the latest interactive local preview and automatically open it in the user's default browser. Reuse the existing server whenever possible. Verify that the served assets match the latest build. Include the localhost URL and any functionality unavailable in the standalone preview in the final report. Maintain a dedicated local previews/ directory for standalone previews and visual review artifacts. Keep generated preview files out of Git.
