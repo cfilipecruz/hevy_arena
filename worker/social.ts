@@ -29,7 +29,7 @@ social.post('/',async c=>{
   // D1 also counts changes made by cleanup and invitation triggers.
   const changed=async(q:string,...args:(string|number)[])=>(await sql(q,...args).run()).meta.changes>0
   const token=getCookie(c,cookie)
-  const me=validID(token)?await sql('SELECT id,name,badge,discover,expires FROM social_people WHERE session_digest=? AND expires>?',await hash(token),t).first<Person>():null
+  const me=validID(token)?await sql('SELECT id,name,badge,discover,expires,polling,board_alerts FROM social_people WHERE session_digest=? AND expires>?',await hash(token),t).first<Person>():null
   if(!me&&action==='state')return c.json({me:null})
   if(!me&&action!=='create')return c.json(unavailable,401)
   const bucket=await hash('social:'+Math.floor(t/60)+':'+(me?.id??'register'))
@@ -58,6 +58,11 @@ social.post('/',async c=>{
     await changed('DELETE FROM social_people WHERE id=?',self)
     deleteCookie(c,cookie,{path:'/api/social'})
     return c.json({ok:true})
+  }
+  if(action==='notifications'&&typeof data.polling==='boolean'&&typeof data.board==='boolean'){
+    const saved=await changed('UPDATE social_people SET polling=?,board_alerts=? WHERE id=? AND expires>?',
+      Number(data.polling),Number(data.board),self,t)
+    return saved?c.json({ok:true}):c.json(unavailable,409)
   }
   if(action==='profile'&&typeof discover==='boolean'&&Number.isInteger(badge)&&badge>=0&&badge<=3){
     await changed('UPDATE social_people SET discover=?,badge=? WHERE id=?',Number(discover),badge,self)

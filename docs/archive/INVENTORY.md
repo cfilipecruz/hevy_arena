@@ -1,4 +1,4 @@
-> Historical evidence only. [Product roadmap](ROADMAP.md) governs status and sequencing.
+> Historical evidence only. [Product roadmap](../ROADMAP.md) governs status and sequencing.
 
 # Arena individual product inventory · 24 December 2026
 
