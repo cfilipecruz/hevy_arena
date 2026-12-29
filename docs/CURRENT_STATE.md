@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Base 4be2208 on feat/local-receipt-qr. 1.01 reconciled. src/GuestQR.tsx, src/Vault.tsx, tests/album.spec.ts and locked uqr dependency. TypeScript, build and a 320px opt-in, local encoding and withdrawal case passed. Next 2.13 and 15.24, check audit recovery and migration rollback. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.
+Base 8bb5777 on fix/import-recovery. 1.01 reconciled. worker/{connection,reconcile}.ts and tests/auth.test.ts. TypeScript, eight affected sync cases and two additional rollback checks passed. Next 15.23–24, validate the full local migration path, recovery and account-scoped deletion. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.

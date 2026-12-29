@@ -157,6 +157,13 @@ async function readPage(env: Bindings, row: Connection, token: string) {
   const pages = body.page_count
   if (pages !== undefined) {
     if (!Number.isSafeInteger(pages) || pages < 0) return 'retry'
+    if (audit && row.page > 1 && (pages < row.page || list.length === 0)) {
+      // An edit may have removed the requested tail. A retry of that cursor alone
+      // could never progress. Keep the published history until a stable replacement.
+      await DB.prepare('UPDATE connections SET page=1,checked_at=unixepoch()+600 WHERE session=? AND page=?')
+        .bind(row.session,row.page).run()
+      return 'retry'
+    }
     if (pages === 0) {
       if (row.page !== 1 || list.length !== 0) return 'retry'
     } else if (pages < row.page || (!list.length && (pages > row.page || row.page > 1))) {
@@ -176,7 +183,7 @@ async function readPage(env: Bindings, row: Connection, token: string) {
   if (audit && !more) {
     const finalCount = await providerCount(env, row, token)
     if (typeof finalCount !== 'number') return finalCount
-    await DB.batch(batch)
+    if(batch.length)await DB.batch(batch)
     const counts = await DB.prepare('SELECT expected, (SELECT count(*) FROM import_starts WHERE session=?) AS stored ' +
       'FROM import_audits WHERE session=?').bind(row.session, row.session).first<{ expected: number; stored: number }>()
     if (!counts || counts.expected !== finalCount || counts.stored !== finalCount) {
@@ -270,7 +277,8 @@ export async function sync(env: Bindings, session: string, scheduled = false) {
     if (pending) return await readEvent(env, row, token, pending)
     if (row.page) return await readPage(env, row, token)
     if (row.events_due <= now()) {
-      const state=await reconcile(env,row,token)
+      const state=await reconcile(env,row,token,env.ARENA_IMPORT_AUDIT==='1'
+        ? ()=>providerCount(env,row,token) : undefined)
       review=state==='complete'&&env.ARENA_LOCAL_RETENTION==='1'
       return state
     }

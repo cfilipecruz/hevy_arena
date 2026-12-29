@@ -28,7 +28,7 @@ const env = {
       function bind(...args: string[]) {
         return {
           bind,
-          run: () => ({ meta: stmt.run(...args) }),
+          run: () => stmt.columns().length ? { results: stmt.all(...args) } : { meta: stmt.run(...args) },
           first: () => stmt.get(...args),
           all: () => ({ results: stmt.all(...args) }),
         }
@@ -153,6 +153,17 @@ test('audited imports retry unstable counts and duplicates before publishing a d
   expect(await step(page(2, 'b'), count(2))).toBe('complete')
   expect(await (await call('session')).json()).toMatchObject({ page: 0, total: 2, reconcile_due: 1 })
   expect(db.prepare('SELECT * FROM import_starts').all()).toHaveLength(0)
+})
+
+test('a shrinking final page restarts the audited import without publishing an incomplete replacement',async()=>{
+  const {call,mock}=await connect({...env,ARENA_IMPORT_AUDIT:'1'})
+  mock.mockResolvedValueOnce(Response.json({workout_count:6}))
+    .mockResolvedValueOnce(Response.json({page:1,page_count:2,workouts:[workout]}))
+  await call('sync')
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(Response.json({page:2,page_count:1,workouts:[]}))
+  expect(await (await call('sync')).json()).toEqual({status:'retry'})
+  expect(await (await call('session')).json()).toMatchObject({page:1,portrait:null})
 })
 
 test('enabling audits mid-import restarts before counting and supports an empty account', async () => {
@@ -524,6 +535,38 @@ test('malformed events and an empty stream never imply deletion', async () => {
   expect(await (await call('session')).json()).toMatchObject({ total: 1 })
 })
 
+test('the audited feed compares provider count after applying edits and recovers a missing event',async()=>{
+  const {mock,call}=await history()
+  const audited={...env,ARENA_IMPORT_AUDIT:'1'}
+  const count=(workout_count:number)=>Response.json({workout_count})
+  const original=db.prepare('SELECT events_since FROM connections').get()?.events_since
+  mock.mockResolvedValueOnce(changes([removed])).mockResolvedValueOnce(count(2))
+  await maintain(audited)
+  expect(db.prepare('SELECT page,events_since FROM connections').get()).toMatchObject({page:1,events_since:original})
+  expect(await (await call('session')).json()).toMatchObject({portrait:null,page:1})
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(count(2))
+    .mockResolvedValueOnce(Response.json({page:1,page_count:1,workouts:[workout,{...workout,id:'missed'}]}))
+    .mockResolvedValueOnce(count(2))
+  await maintain(audited)
+  expect(await (await call('session')).json()).toMatchObject({total:2,portrait:null})
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(changes([removed])).mockResolvedValueOnce(count(1))
+  await maintain(audited)
+  expect(await (await call('session')).json()).toMatchObject({total:1,reconcile_due:0,page:0})
+  expect(db.prepare('SELECT events_since FROM connections').get()?.events_since).toBeGreaterThan(0)
+})
+
+test('an unreachable provider count cannot commit staged deletions or advance the watermark',async()=>{
+  const {mock}=await history()
+  mock.mockResolvedValueOnce(changes([removed])).mockResolvedValueOnce(new Response(null,{status:503}))
+  await maintain({...env,ARENA_IMPORT_AUDIT:'1'})
+  expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(1)
+  expect(db.prepare('SELECT events_since,events_started FROM connections').get()).toMatchObject({
+    events_since:0,events_started:expect.any(Number)
+  })
+})
+
 test('only the final settled page of the change feed rechecks local receipt eligibility',async()=>{
   const {mock}=await history()
   db.exec(`UPDATE activity SET eligible=1;
@@ -625,6 +668,23 @@ test.each([401,403])('event denial %i erases history, staged changes and retaine
   expect(await (await call('session')).json()).toEqual({ connected: false })
   expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
   expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
+})
+
+test('a shrinking event window restarts at the old watermark without applying a staged deletion',async()=>{
+  const {mock,call}=await history()
+  mock.mockResolvedValueOnce(changes([removed],1,2))
+  await maintain(env)
+  expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(1)
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(changes([],2,1))
+  await maintain(env)
+  expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
+  expect(await (await call('session')).json()).toMatchObject({total:1,reconcile_due:1,portrait:null})
+  expect(db.prepare('SELECT events_since,events_page FROM connections').get()).toMatchObject({events_since:0,events_page:1})
+  db.exec('UPDATE connections SET events_due=0,checked_at=0')
+  mock.mockResolvedValueOnce(changes([]))
+  await maintain(env)
+  expect(await (await call('session')).json()).toMatchObject({total:1,reconcile_due:0})
 })
 
 test('a failed final write rolls back the deletion and leaves the checkpoint unchanged', async () => {

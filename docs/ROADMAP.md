@@ -114,6 +114,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 ### 2 Connector
 
+2.11, 2.13 Import audit checks the provider count again after the final change page and updates the watermark only on parity. Unavailable totals keep staged edits pending. A truncated page restarts the pending pass. Live tests must confirm the count endpoint, rolling windows, quota and ID parity.
+
 5.17, 5.19 The optional local QR encodes only the synthetic guest page reference. A local link can also be copied or entered manually. Keep all sharing of real accounts disabled. Test on-device scanning after clearance.
 
 5.16, 5.20–26, 5.30–32, 5.39 Migration 0012 is local only. ARENA_LOCAL_INSPECTION=synthetic-only, localhost:3000 and a seeded fixture owner are all required. Publication is per credential. A separate reference allows anonymous lookup. Recheck settled history before returning minimal award details. Withdraw during pending sync. Actual publication, external distribution and real profiles require written approval.
