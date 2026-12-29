@@ -138,7 +138,7 @@ Each product entry requires real controls and API integration, durable isolated 
 
 2.22, 15.23–24, 16.19 All twelve migrations applied to an isolated local Wrangler D1. SQLite upgrade and failed-delete recovery preserve the other account, pending work and unknown eligibility. Follow the [recovery procedure](D1_RECOVERY.md) for a reviewed release. Cloud recovery remains outstanding.
 
-2.11, 2.13 Import audit checks the provider count again after the final change page and updates the watermark only on parity. Unavailable totals keep staged edits pending. A truncated page restarts the pending pass. Live tests must confirm the count endpoint, rolling windows, quota and ID parity.
+2.11, 2.13 Both import paths check page ownership and the live lease. Audited replacement commits the cursor, history and staging cleanup together. Synthetic tests cover a handoff after counting and rollback after a failed insert. Import audit checks the provider count again after the final change page and updates the watermark only on parity. Unavailable totals keep staged edits pending. A truncated page restarts the pending pass. Live tests must confirm the count endpoint, rolling windows, quota and ID parity.
 
 5.17, 5.19 The optional local QR encodes only the synthetic guest page reference. A local link can also be copied or entered manually. Keep all sharing of real accounts disabled. Test on-device scanning after clearance.
 

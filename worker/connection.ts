@@ -108,17 +108,21 @@ async function rotate(env: Bindings, row: Connection, refresh: string) {
   }
 }
 
+const pageOwner = 'session=? AND page=? AND busy_until=? AND busy_until>unixepoch() AND expires>unixepoch()'
+const pageClaim = (row:Connection) => [row.session,row.page,row.busy_until] as const
+
 async function historyRequest(env: Bindings, row: Connection, token: string, path: string) {
   const response = await fetch('https://api.hevyapp.com/v1/workouts' + path, {
     headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
     redirect: 'manual', signal: AbortSignal.timeout(12000),
   })
   if (response.status === 401 || response.status === 403) {
+    if (!await env.DB.prepare('SELECT 1 FROM connections WHERE '+pageOwner).bind(...pageClaim(row)).first()) return 'retry'
     await erase(env, row.session)
     return 'ended'
   }
   if (response.status === 429) {
-    await env.DB.prepare('UPDATE connections SET checked_at=unixepoch()+600 WHERE session=?').bind(row.session).run()
+    await env.DB.prepare('UPDATE connections SET checked_at=unixepoch()+600 WHERE '+pageOwner).bind(...pageClaim(row)).run()
     return 'retry'
   }
   return response.ok ? response : 'retry'
@@ -134,21 +138,24 @@ async function providerCount(env: Bindings, row: Connection, token: string) {
 
 async function readPage(env: Bindings, row: Connection, token: string) {
   const { DB } = env
+  const claim = pageClaim(row)
+  const guard = 'EXISTS (SELECT 1 FROM connections WHERE '+pageOwner+')'
+  const restart = DB.prepare('UPDATE connections SET page=1,checked_at=unixepoch()+600 WHERE '+pageOwner).bind(...claim)
   const audit = env.ARENA_IMPORT_AUDIT === '1'
   const batch = []
   if (audit && row.page > 1) {
     const pending = await DB.prepare('SELECT expected FROM import_audits WHERE session=?').bind(row.session).first()
     if (!pending) {
-      await DB.prepare('UPDATE connections SET page=1 WHERE session=? AND page=?').bind(row.session, row.page).run()
+      await DB.prepare('UPDATE connections SET page=1 WHERE '+pageOwner).bind(...claim).run()
       return 'more'
     }
   }
   if (audit && row.page === 1) {
     const expected = await providerCount(env, row, token)
     if (typeof expected !== 'number') return expected
-    batch.push(DB.prepare('DELETE FROM import_audits WHERE session=?').bind(row.session),
-      DB.prepare('INSERT INTO import_audits(session,expected) SELECT session,? FROM connections WHERE session=? AND page=1')
-        .bind(expected, row.session))
+    batch.push(DB.prepare('DELETE FROM import_audits WHERE session=? AND '+guard).bind(row.session,...claim),
+      DB.prepare('INSERT INTO import_audits(session,expected) SELECT session,? FROM connections WHERE '+pageOwner)
+        .bind(expected, ...claim))
   }
   const response = await historyRequest(env, row, token, '?page=' + row.page + '&pageSize=5')
   if (typeof response === 'string') return response
@@ -161,8 +168,7 @@ async function readPage(env: Bindings, row: Connection, token: string) {
     if (audit && row.page > 1 && (pages < row.page || list.length === 0)) {
       // An edit may have removed the requested tail. A retry of that cursor alone
       // could never progress. Keep the published history until a stable replacement.
-      await DB.prepare('UPDATE connections SET page=1,checked_at=unixepoch()+600 WHERE session=? AND page=?')
-        .bind(row.session,row.page).run()
+      await restart.run()
       return 'retry'
     }
     if (pages === 0) {
@@ -176,9 +182,9 @@ async function readPage(env: Bindings, row: Connection, token: string) {
     const time = Date.parse(item?.start_time)
     if (typeof item?.id !== 'string' || !item.id || !Number.isFinite(time)) return 'retry'
     batch.push(env.DB.prepare(
-      `INSERT INTO ${table}(session,workout,started,eligible) SELECT session,?,?,? FROM connections WHERE session=? AND page=? ` +
+      `INSERT INTO ${table}(session,workout,started,eligible) SELECT session,?,?,? FROM connections WHERE ${pageOwner} ` +
       'ON CONFLICT(session,workout) DO UPDATE SET started=excluded.started,eligible=excluded.eligible'
-    ).bind(await hash(row.account + ':' + item.id), time, eligibility(item), row.session, row.page))
+    ).bind(await hash(row.account + ':' + item.id), time, eligibility(item), ...claim))
   }
   const more = pages === undefined ? list.length === 5 : row.page < pages
   if (audit && !more) {
@@ -188,22 +194,26 @@ async function readPage(env: Bindings, row: Connection, token: string) {
     const counts = await DB.prepare('SELECT expected, (SELECT count(*) FROM import_starts WHERE session=?) AS stored ' +
       'FROM import_audits WHERE session=?').bind(row.session, row.session).first<{ expected: number; stored: number }>()
     if (!counts || counts.expected !== finalCount || counts.stored !== finalCount) {
-      await DB.prepare('UPDATE connections SET page=1,checked_at=unixepoch()+600 WHERE session=? AND page=?')
-        .bind(row.session, row.page).run()
+      await restart.run()
       return 'retry'
     }
     // Publish only the matched snapshot. Replay overlapping changes before exposing evidence.
-    await DB.batch([
-      DB.prepare('DELETE FROM activity WHERE session=?').bind(row.session),
-      DB.prepare('INSERT INTO activity(session,workout,started,eligible) SELECT session,workout,started,eligible FROM import_starts WHERE session=?').bind(row.session),
-      DB.prepare('DELETE FROM import_audits WHERE session=?').bind(row.session),
-      DB.prepare('UPDATE connections SET page=0,events_due=0 WHERE session=?').bind(row.session),
+    // Sample the clock once at the transaction boundary. After the cursor transition
+    // D1 holds the write lock until all three snapshot statements commit or roll back.
+    const snapshot = 'session=? AND EXISTS (SELECT 1 FROM connections WHERE session=? AND busy_until=? AND page=0)'
+    const owner = [row.session,row.session,row.busy_until]
+    const published = await DB.batch<{page:number}>([
+      DB.prepare('UPDATE connections SET page=0,events_due=0 WHERE '+pageOwner+' RETURNING page').bind(...claim),
+      DB.prepare('DELETE FROM activity WHERE '+snapshot).bind(...owner),
+      DB.prepare('INSERT INTO activity(session,workout,started,eligible) SELECT session,workout,started,eligible FROM import_starts WHERE '+snapshot).bind(...owner),
+      DB.prepare('DELETE FROM import_audits WHERE '+snapshot).bind(...owner),
     ])
-    return 'complete'
+    return published[0]?.results?.length ? 'complete' : 'retry'
   }
-  batch.push(env.DB.prepare('UPDATE connections SET page=? WHERE session=? AND page=?')
-    .bind(more ? row.page + 1 : 0, row.session, row.page))
-  await env.DB.batch(batch)
+  batch.push(env.DB.prepare('UPDATE connections SET page=? WHERE '+pageOwner+' RETURNING page')
+    .bind(more ? row.page + 1 : 0, ...claim))
+  const result=await env.DB.batch(batch)
+  if(!result.at(-1)?.results?.length)return 'retry'
   return more ? 'more' : 'complete'
 }
 

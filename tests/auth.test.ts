@@ -216,6 +216,69 @@ test.each([0, 1])('empty history can finish with page count %i', async page_coun
   expect(await (await call('sync')).json()).toEqual({ status: 'complete' })
 })
 
+test.each([false,true])('a late import page cannot publish over its replacement (audit %s)',async audit=>{
+  const {call,mock}=await connect({...env,ARENA_IMPORT_AUDIT:audit?'1':'0'})
+  if(audit)mock.mockResolvedValueOnce(Response.json({workout_count:1}))
+  mock.mockImplementationOnce(async()=>{
+    db.exec("UPDATE connections SET busy_until=unixepoch()+170; INSERT INTO activity SELECT session,'newer',1234,1 FROM connections")
+    return Response.json({page:1,page_count:1,workouts:[workout]})
+  })
+  if(audit)mock.mockResolvedValueOnce(Response.json({workout_count:1}))
+  expect(await (await call('sync')).json()).toMatchObject({status:'retry'})
+  expect(db.prepare('SELECT workout FROM activity').all()).toEqual([{workout:'newer'}])
+  expect(db.prepare('SELECT page,busy_until>unixepoch() AS held FROM connections').get()).toMatchObject({page:1,held:1})
+  expect(db.prepare('SELECT * FROM import_audits').all()).toHaveLength(0)
+})
+
+test('a handoff between the audit count and publication preserves the new owner snapshot and staging',async()=>{
+  const {call,mock}=await connect({...env,ARENA_IMPORT_AUDIT:'1'})
+  mock.mockResolvedValueOnce(Response.json({workout_count:1}))
+    .mockResolvedValueOnce(Response.json({page:1,page_count:1,workouts:[workout]}))
+    .mockResolvedValueOnce(Response.json({workout_count:1}))
+  const prepare=env.DB.prepare.bind(env.DB)
+  let handedOff=false
+  const spy=vi.spyOn(env.DB,'prepare').mockImplementation(sql=>{
+    if(!handedOff&&sql.startsWith('DELETE FROM activity WHERE session=')){
+      handedOff=true
+      db.exec(`UPDATE connections SET busy_until=unixepoch()+170, page=2;
+        INSERT INTO activity SELECT session,'winner',1234,1 FROM connections;
+        UPDATE import_starts SET started=777`)
+    }
+    return prepare(sql)
+  })
+  try{
+    expect(await (await call('sync')).json()).toMatchObject({status:'retry'})
+    expect(handedOff).toBe(true)
+    expect(db.prepare('SELECT workout FROM activity').all()).toEqual([{workout:'winner'}])
+    expect(db.prepare('SELECT started FROM import_starts').all()).toEqual([{started:777}])
+    expect(db.prepare('SELECT page FROM connections').get()?.page).toBe(2)
+  }finally{spy.mockRestore()}
+})
+
+test('a failed audited publication restores the old history, final page and staged audit',async()=>{
+  const {call,mock}=await connect({...env,ARENA_IMPORT_AUDIT:'1'})
+  db.exec(`INSERT INTO activity SELECT session,'previous',1000,1 FROM connections;
+    CREATE TRIGGER reject_snapshot BEFORE INSERT ON activity BEGIN SELECT RAISE(ABORT,'fixture'); END`)
+  const snapshot=()=>{
+    mock.mockResolvedValueOnce(Response.json({workout_count:1}))
+      .mockResolvedValueOnce(Response.json({page:1,page_count:1,workouts:[workout]}))
+      .mockResolvedValueOnce(Response.json({workout_count:1}))
+  }
+  snapshot()
+  try{
+    expect(await (await call('sync')).json()).toMatchObject({status:'retry'})
+    expect(db.prepare('SELECT workout FROM activity').all()).toEqual([{workout:'previous'}])
+    expect(db.prepare('SELECT page FROM connections').get()?.page).toBe(1)
+    expect(db.prepare('SELECT count(*) AS n FROM import_starts').get()?.n).toBe(1)
+  }finally{db.exec('DROP TRIGGER reject_snapshot')}
+  db.exec('UPDATE connections SET checked_at=0')
+  snapshot()
+  expect(await (await call('sync')).json()).toMatchObject({status:'complete'})
+  expect(db.prepare('SELECT * FROM import_starts').all()).toHaveLength(0)
+  expect(db.prepare("SELECT count(*) AS n FROM activity WHERE workout='previous'").get()?.n).toBe(0)
+  expect(await (await call('session')).json()).toMatchObject({page:0,total:1,portrait:null})
+})
+
 test('in-flight page cannot restore deleted activity', async () => {
   const { call, mock } = await connect()
   mock.mockImplementationOnce(async () => {
