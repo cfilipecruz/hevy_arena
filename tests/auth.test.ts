@@ -126,6 +126,31 @@ test('encrypted connection, isolated pagination, deduplication and cascading del
   expect(await (await call('session')).json()).toEqual({ connected: false })
 })
 
+test('invalid history metadata preserves the pending page until a valid retry', async () => {
+  const { call, mock } = await connect()
+  async function sync(page: number, page_count: unknown, workouts: unknown[]) {
+    db.exec('UPDATE connections SET checked_at=0')
+    mock.mockResolvedValueOnce(Response.json({ page, page_count, workouts }))
+    return (await call('sync')).json()
+  }
+  expect(await sync(1, 2, [])).toEqual({ status: 'retry' })
+  expect(await sync(1, 0, [workout])).toEqual({ status: 'retry' })
+  expect(await sync(1, '2', [workout])).toEqual({ status: 'retry' })
+  expect(await sync(1, 2, [workout])).toEqual({ status: 'more' })
+  expect(await sync(2, 1, [workout])).toEqual({ status: 'retry' })
+  expect(await sync(2, 2, [])).toEqual({ status: 'retry' })
+  expect(await (await call('session')).json()).toMatchObject({ page: 2, total: 1 })
+  expect(await sync(2, 2, [{ ...workout, id: 'another' }])).toEqual({ status: 'complete' })
+  expect(await (await call('session')).json()).toMatchObject({ page: 0, total: 2 })
+})
+
+test.each([0, 1])('empty history can finish with page count %i', async page_count => {
+  const { call, mock } = await connect()
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(Response.json({ page: 1, page_count, workouts: [] }))
+  expect(await (await call('sync')).json()).toEqual({ status: 'complete' })
+})
+
 test('in-flight page cannot restore deleted activity', async () => {
   const { call, mock } = await connect()
   mock.mockImplementationOnce(async () => {

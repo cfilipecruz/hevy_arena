@@ -115,6 +115,15 @@ async function readPage(env: Bindings, row: Connection, token: string) {
   const body = await response.json() as { workouts: unknown; page_count?: number; page?: number }
   const list = body?.workouts
   if (!Array.isArray(list) || list.length > 5 || (body.page !== undefined && body.page !== row.page)) return 'retry'
+  const pages = body.page_count
+  if (pages !== undefined) {
+    if (!Number.isSafeInteger(pages) || pages < 0) return 'retry'
+    if (pages === 0) {
+      if (row.page !== 1 || list.length !== 0) return 'retry'
+    } else if (pages < row.page || (!list.length && (pages > row.page || row.page > 1))) {
+      return 'retry'
+    }
+  }
   const batch = []
   for (const item of list) {
     const time = Date.parse(item?.start_time)
@@ -124,7 +133,7 @@ async function readPage(env: Bindings, row: Connection, token: string) {
       'ON CONFLICT(session,workout) DO UPDATE SET started=excluded.started,eligible=excluded.eligible'
     ).bind(await hash(row.account + ':' + item.id), time, eligibility(item), row.session, row.page))
   }
-  const more = list.length > 0 && (typeof body.page_count === 'number' ? row.page < body.page_count : list.length === 5)
+  const more = pages === undefined ? list.length === 5 : row.page < pages
   batch.push(env.DB.prepare('UPDATE connections SET page=? WHERE session=? AND page=?')
     .bind(more ? row.page + 1 : 0, row.session, row.page))
   await env.DB.batch(batch)
