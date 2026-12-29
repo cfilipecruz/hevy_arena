@@ -7,7 +7,7 @@ test('connected settings require an explicit save and support restore and withdr
   await page.emulateMedia({reducedMotion:'reduce'})
   const now=Math.floor(Date.now()/1000)
   await page.route('**/api/auth/hevy/session',route=>route.fulfill({json:{
-    connected:true,preferences:true,page:0,total:1,reconcile_due:0,expires:now+600,
+    connected:true,preferences:true,zone:'Pacific/Auckland',page:0,total:1,reconcile_due:0,expires:now+600,
     connectedAt:now-3600,portrait:[(now-7200)*1000]
   }}))
   let saved: {language:string;guidance:boolean;until:number}|null=null
@@ -27,12 +27,14 @@ test('connected settings require an explicit save and support restore and withdr
   await page.locator('.avatarJump').click()
   await page.locator('.pageTabs button').last().click()
   const panel=page.locator('.settings')
+  await expect(panel).toContainText(en.calendarPolicy.replace('{{zone}}','Pacific/Auckland'))
   await panel.getByText(en.retry,{exact:true}).click()
   await expect(panel).toContainText(en.emptyPrefs)
   await panel.getByText(en.savePrefs).press('Enter')
   await expect(panel).toContainText(en.savedPrefs)
   await panel.getByLabel(en.language).selectOption('pt-PT')
   await expect(panel).toContainText(pt.preferenceNotice)
+  await expect(panel).toContainText(pt.calendarPolicy.replace('{{zone}}','Pacific/Auckland'))
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   await panel.getByText(pt.applyPrefs).click()
   await expect(panel).toContainText(en.appliedPrefs)

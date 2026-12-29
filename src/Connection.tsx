@@ -1,25 +1,32 @@
 import { Experience } from './Experience'
 import { portrait } from './portrait'
+import { localCalendar, trainingClock } from './trainingCalendar'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const base = '/api/auth/hevy/'
-type Session = { wait_seconds?:number; preferences?:boolean; medals?:import('./earnedMedals').Evidence; vault?:boolean; connectedAt?:number; portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
+type Session = { zone?:string; wait_seconds?:number; preferences?:boolean; medals?:import('./earnedMedals').Evidence; vault?:boolean; connectedAt?:number; portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
 
 export function Connection({ returning, landing }: { returning: boolean, landing: React.ReactNode }) {
   const { t, i18n } = useTranslation()
   const [session, setSession] = useState<Session>()
   const [checked,stamp]=useState(0)
-  const today=new Date().toDateString()
-  const snapshot=useMemo(()=>session?.portrait?{...portrait(session.portrait),medals:session.medals}:undefined,[session?.portrait,session?.medals,today])
+  const zone=session?.zone
+  const today=zone?trainingClock(zone)(Date.now()).day:new Date().toDateString()
+  const snapshot=useMemo(()=>{
+    if(!session?.portrait)return undefined
+    const data=zone?localCalendar(session.portrait,zone,Date.now()).data:portrait(session.portrait)
+    return {...data,medals:session.medals}
+  },[session?.portrait,session?.medals,today,zone])
   const historyThrough=useMemo(()=>{
     if(!session?.connectedAt||!session.portrait)return undefined
     const cutoff=session.connectedAt*1000
     const prior=session.portrait.reduce((latest,time)=>time<cutoff?Math.max(time,latest):latest,0)
     if(!prior)return -1
+    if(zone)return Date.parse(trainingClock(zone)(prior).day+'T00:00:00Z')/86400000
     const local=new Date(prior)
     return Date.UTC(local.getFullYear(),local.getMonth(),local.getDate())/86400000
-  },[session?.portrait,session?.connectedAt])
+  },[session?.portrait,session?.connectedAt,zone])
   const [problem, setProblem] = useState(false)
   const [deleteProblem, setDeleteProblem] = useState(false)
   const [erased, setErased] = useState(false)
@@ -91,7 +98,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
   const active=session?.connected&&session.expires*1000>Date.now()&&!session.page&&!session.reconcile_due&&!problem&&!deleting&&!deleteProblem
   return <>
     {active &&
-      (snapshot ? <Experience connection={{checked,total:session.total,preferences:session.preferences}} historyThrough={historyThrough} vault={session.vault} key={session.expires} expiry={session.expires} result={snapshot}/> :
+      (snapshot ? <Experience connection={{checked,total:session.total,preferences:session.preferences,zone}} historyThrough={historyThrough} vault={session.vault} key={session.expires} expiry={session.expires} result={snapshot}/> :
         <p>{t('pending')}</p>)}
     <section id="account" tabIndex={-1}>
     <details key={active&&snapshot?'compact':'full'} open={!active||!snapshot}>

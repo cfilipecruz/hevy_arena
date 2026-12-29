@@ -45,7 +45,7 @@ function Navigation({page,visit}:{page:Destination,visit:(page:Destination)=>voi
     </button>)}</nav>
 }
 
-type Access={historyThrough?:number,vault?:boolean,connection?:{checked:number,total:number,preferences?:boolean}}
+type Access={historyThrough?:number,vault?:boolean,connection?:{checked:number,total:number,preferences?:boolean,zone?:string}}
 export function Experience({result,expiry,connection,historyThrough,vault}:Access&{result:Result,expiry?:number}) {
   return <InboxScope><Journey connection={connection} vault={vault} historyThrough={historyThrough}
     personal data={result} expiry={expiry}/></InboxScope>

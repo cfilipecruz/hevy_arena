@@ -4,6 +4,7 @@ import {test,expect} from 'vitest'
 import app from '../worker'
 import {hash} from '../worker/identity'
 import {evaluatePrivate} from '../worker/vault'
+import {localCalendar} from '../src/trainingCalendar'
 
 const origin='http://localhost:3000'
 const cookie='1'.repeat(64),other='2'.repeat(64)
@@ -32,8 +33,33 @@ async function setup(){
       'Content-Length':String(body.length),'Content-Type':'application/json',Origin:from,Cookie:'local-session='+identity
     },body},env)
   }
-  return {db,post}
+  const session=(zone:string)=>app.request(origin+'/api/auth/hevy/session',{headers:{
+    Cookie:'local-session='+cookie,'X-Arena-Portrait':'1','X-Arena-Zone':zone
+  }},env)
+  return {db,post,session}
 }
+test('a later device uses the same calendar as the first settled private audit',async()=>{
+  const {post,session}=await setup()
+  expect((await post({zone:'Europe/Lisbon'})).status).toBe(200)
+  const info=await (await session('Pacific/Auckland')).json()
+  expect(info).toMatchObject({connected:true,zone:'Europe/Lisbon'})
+  expect(await (await post({zone:'Pacific/Auckland'})).json()).toMatchObject({zone:info.zone})
+})
+
+test('Monday rollover and daylight saving use local dates and count repeated hours once per day',()=>{
+  const now=Date.parse('2026-10-26T00:00:00Z')
+  const {starts,data}=localCalendar([
+    Date.parse('2026-03-29T00:59:00Z'),Date.parse('2026-03-29T01:00:00Z'),
+    Date.parse('2026-10-25T00:30:00Z'),Date.parse('2026-10-25T01:30:00Z'),now,now+1
+  ],'Europe/Lisbon',now)
+  expect(starts).toEqual([
+    {day:'2026-03-29',hour:0},{day:'2026-03-29',hour:2},
+    {day:'2026-10-25',hour:1},{day:'2026-10-25',hour:1},{day:'2026-10-26',hour:0}
+  ])
+  expect(data.days).toBe(3)
+  expect(data.missions[0]?.progress).toBe(1)
+  expect(localCalendar([now],'America/New_York',now).starts).toEqual([{day:'2026-10-25',hour:20}])
+})
 test('owner audit requires session, same origin, settled change feed and known eligibility',async()=>{
   const {db,post}=await setup()
   expect((await post({},'',origin)).status).toBe(401)

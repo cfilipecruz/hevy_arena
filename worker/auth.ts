@@ -4,7 +4,8 @@ import { profile } from './profile'
 import { now, random, hash, exchange, establish, erase, sync, lifetime, type Bindings } from './connection'
 import { Hono } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
-import { vault,localCalendar } from './vault'
+import { vault } from './vault'
+import { localCalendar } from '../src/trainingCalendar'
 
 export const auth = new Hono<{ Bindings: Bindings & {ARENA_PRIVATE_VAULT?:string} }>()
 const production = 'https://hevy-arena.fromfilipecruz.workers.dev'
@@ -113,7 +114,10 @@ auth.get('/session', async c => {
   if (!info) return c.json({ connected: false })
   const { revision, ...status } = info
   const portrait = revision === null ? null : await startsFor(c.env.DB, session, revision)
-  const zone=c.req.header('X-Arena-Zone')
+  const vault=new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1'
+  const pinned=portrait&&vault ? await c.env.DB.prepare('SELECT zone FROM vault_limits WHERE session=?')
+    .bind(session).first<{zone:string}>() : null
+  const zone=pinned?.zone??c.req.header('X-Arena-Zone')
   let medals
   if(portrait&&zone&&/^[A-Za-z0-9_+./-]{1,64}$/.test(zone)){
     try{
@@ -122,7 +126,7 @@ auth.get('/session', async c => {
   }
   return c.json({ connected: true, ...status, connectedAt:info.expires-lifetime,
     preferences:new URL(c.req.url).origin===local && c.env.ARENA_LOCAL_PROFILES==='1',
-    vault:new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1', portrait,medals })
+    vault, portrait,medals,zone:pinned?.zone })
 })
 
 auth.post('/sync', async c => {

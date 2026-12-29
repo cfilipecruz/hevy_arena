@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Base 0b2487d on fix/revocation-cleanup. 1.01 reconciled. worker/{profile,reconcile,connection}.ts and tests/auth.test.ts. TypeScript and 16 targeted lifecycle tests passed. Next 2.16, check local timezone handling and private evidence consistency. Existing preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.
+Base 6563922 on fix/account-calendar. 1.01 reconciled. src/trainingCalendar.ts, worker/{vault,auth}.ts, connected profile components and tests/{vault.test,preferences.spec}.ts. Eight vault checks, TypeScript, build and bilingual mobile settings passed. Next 5.01–15, review durable owner evidence and pilot gates. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.

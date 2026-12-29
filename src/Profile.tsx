@@ -75,7 +75,7 @@ export function preferences(){
 }
 
 type ProfileProps={entry:string,language:(lng:string)=>void,vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
-  data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,connection?:{checked:number,total:number,preferences?:boolean}}
+  data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,connection?:{checked:number,total:number,preferences?:boolean,zone?:string}}
 
 function Settings(props:ProfileProps) {
   const {t,i18n}=useTranslation()
@@ -110,7 +110,7 @@ function Settings(props:ProfileProps) {
         <span>{t("guidance")}<em>{t('guideNote')}</em></span></label>
 
       {data.days>=4&&<button className="link" onClick={replay}>{t('again')} ↻</button>}
-      <p>{t('calendarPolicy',{zone:Intl.DateTimeFormat().resolvedOptions().timeZone})}</p>
+      <p>{t('calendarPolicy',{zone:connection?.zone??Intl.DateTimeFormat().resolvedOptions().timeZone})}</p>
     </section>
     <section>
       <h2>{t('privacyPrefs')}</h2>

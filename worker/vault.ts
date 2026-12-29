@@ -1,7 +1,7 @@
 import {Hono} from 'hono'
 import {getCookie} from 'hono/cookie'
 import {hash,lifetime,random,type Bindings} from './connection'
-import {score} from '../src/lab/progression'
+import {localCalendar} from '../src/trainingCalendar'
 import {journal,type Award} from '../src/journal'
 import {discoveries} from './discoveries'
 import {evidenceGuard as guard,settled,startsFor} from './evidence'
@@ -9,20 +9,6 @@ import {evidenceGuard as guard,settled,startsFor} from './evidence'
 type Stage=Award&{version?:number,family?:string,atUnlock?:number}
 type RecordRow={award:string,tier:number,version:number,earned:number,issued:number,evidence:string,status:string}
 const zonePattern=/^[A-Za-z0-9_+./-]{1,64}$/
-
-export function localCalendar(times:number[],zone:string,now:number){
-  const calendar=new Intl.DateTimeFormat('sv-SE',{
-    timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'
-  })
-  const local=(time:number)=>{
-    const value=calendar.format(time)
-    return {day:value.slice(0,10),hour:Number(value.slice(-2))}
-  }
-  const eligible=times.filter(ms=>Number.isSafeInteger(ms)&&ms>0&&ms<=now)
-  const starts=eligible.map(local)
-  const data=score(starts,local(now).day)
-  return {data,eligible,starts}
-}
 
 export function evaluatePrivate(times:number[],zone:string,now:number,pt:boolean,connectedAt=now){
   const {data,eligible,starts}=localCalendar(times,zone,now)
