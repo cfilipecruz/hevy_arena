@@ -41,9 +41,7 @@ export async function reconcile(env: Bindings, row: Cursor, token: string,
     redirect: 'manual', signal: AbortSignal.timeout(12000),
   })
   if (response.status === 401 || response.status === 403) {
-    if(!await DB.prepare('SELECT 1 FROM connections WHERE '+active).bind(...held).first())return 'retry'
-    await removeConnection(env, session)
-    return 'ended'
+    return await removeConnection(env,session,row.busy_until) ? 'ended' : 'retry'
   }
   if (response.status === 429) {
     await DB.prepare('UPDATE connections SET checked_at=unixepoch()+600 WHERE '+active).bind(...held).run()

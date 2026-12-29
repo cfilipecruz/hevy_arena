@@ -56,18 +56,31 @@ export async function hasReceipts(env: Bindings) {
   return !!found
 }
 
-export async function removeConnection(env: Bindings, session: string) {
+export async function removeConnection(env: Bindings, session: string, lease?:number) {
   const { DB } = env
-  const remove = DB.prepare('DELETE FROM connections WHERE session=?').bind(session)
+  // Owner disconnect is unconditional. A provider response may erase only the
+  // connection it still owns when D1 begins the transaction.
+  const live='session=? AND busy_until=? AND busy_until>unixepoch()'
   if (!await hasProfiles(env)) {
-    await remove.run()
-    return
+    const result=lease===undefined
+      ? await DB.prepare('DELETE FROM connections WHERE session=?').bind(session).run()
+      : await DB.prepare('DELETE FROM connections WHERE '+live).bind(session,lease).run()
+    return !!result.meta.changes
   }
-  await DB.batch([
+  // Freeze the authorization decision once. Expiration and all dependent deletes
+  // roll back together if the transaction fails.
+  const guard=lease===undefined?'session=?':'session=? AND busy_until=? AND expires=0'
+  const args=lease===undefined?[session]:[session,lease]
+  const owner='SELECT account FROM connections WHERE '+guard
+  const results=await DB.batch([
+    ...(lease===undefined?[]:[
+      DB.prepare('UPDATE connections SET expires=0 WHERE '+live).bind(session,lease),
+    ]),
     ...(await hasReceipts(env) ? [
-      DB.prepare('DELETE FROM retained_receipts WHERE account IN (SELECT account FROM connections WHERE session=?)').bind(session),
+      DB.prepare('DELETE FROM retained_receipts WHERE account IN ('+owner+')').bind(...args),
     ] : []),
-    DB.prepare('DELETE FROM private_profiles WHERE account IN (SELECT account FROM connections WHERE session=?)').bind(session),
-    remove,
+    DB.prepare('DELETE FROM private_profiles WHERE account IN ('+owner+')').bind(...args),
+    DB.prepare('DELETE FROM connections WHERE '+guard).bind(...args),
   ])
+  return !!results.at(-1)?.meta.changes
 }

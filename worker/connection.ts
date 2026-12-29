@@ -103,7 +103,7 @@ async function rotate(env: Bindings, row: Connection, refresh: string) {
     if (!result.meta.changes) return null
     return next.access_token
   } catch {
-    await erase(env, row.session)
+    await removeConnection(env,row.session,row.busy_until)
     return null
   }
 }
@@ -117,9 +117,7 @@ async function historyRequest(env: Bindings, row: Connection, token: string, pat
     redirect: 'manual', signal: AbortSignal.timeout(12000),
   })
   if (response.status === 401 || response.status === 403) {
-    if (!await env.DB.prepare('SELECT 1 FROM connections WHERE '+pageOwner).bind(...pageClaim(row)).first()) return 'retry'
-    await erase(env, row.session)
-    return 'ended'
+    return await removeConnection(env,row.session,row.busy_until) ? 'ended' : 'retry'
   }
   if (response.status === 429) {
     await env.DB.prepare('UPDATE connections SET checked_at=unixepoch()+600 WHERE '+pageOwner).bind(...pageClaim(row)).run()
@@ -240,11 +238,11 @@ async function readEvent(env: Bindings, row: Connection, token: string, event: P
     return 'retry'
   }
   if (response.status === 401 || response.status === 403) {
-    await erase(env, row.session)
-    return 'ended'
+    return await removeConnection(env,row.session,row.busy_until) ? 'ended' : 'retry'
   }
   if (response.status === 429) {
-    await env.DB.prepare('UPDATE connections SET checked_at=unixepoch()+600 WHERE session=?').bind(row.session).run()
+    await env.DB.prepare('UPDATE connections SET checked_at=unixepoch()+600 WHERE session=? AND busy_until=? AND busy_until>unixepoch()')
+      .bind(row.session,row.busy_until).run()
     return 'retry'
   }
   if (response.status === 404 && event.attempts >= 3) {
@@ -281,7 +279,7 @@ export async function sync(env: Bindings, session: string, scheduled = false) {
   try {
     if (!row.credentials) {
       // Only a new claimant can reach this path. The original, spent grant is lost.
-      await erase(env,session)
+      await removeConnection(env,session,row.busy_until)
       return 'ended'
     }
     const saved = await open(env, row)

@@ -66,7 +66,7 @@ test('a failed account erase rolls back every private dependency and a retry is 
   const env={DB:{
     prepare(sql:string){
       const stmt=db.prepare(sql)
-      return {bind:(...args:string[])=>({first:()=>stmt.get(...args),run:()=>stmt.run(...args)})}
+      return {bind:(...args:(string|number)[])=>({first:()=>stmt.get(...args),run:()=>({meta:stmt.run(...args)})})}
     },
     batch(statements:{run():unknown}[]){
       db.exec('BEGIN')
@@ -83,10 +83,13 @@ test('a failed account erase rolls back every private dependency and a retry is 
     const field=table==='receipt_publications'?'digest':table==='private_profiles'||table==='retained_receipts'?'account':'session'
     return db.prepare('SELECT '+field+' AS owner FROM '+table+' ORDER BY owner').all().map(row=>row.owner)
   })
-  await expect(removeConnection(env,'first')).rejects.toThrow('interruption')
+  const lease=Number(db.prepare('UPDATE connections SET busy_until=unixepoch()+90 WHERE session=? RETURNING busy_until').get('first')?.busy_until)
+  expect(await removeConnection(env,'first',lease+10)).toBe(false)
+  await expect(removeConnection(env,'first',lease)).rejects.toThrow('interruption')
+  expect(db.prepare('SELECT expires>unixepoch() AS live FROM connections WHERE session=?').get('first')?.live).toBe(1)
   for(const rows of owners())expect(rows).toEqual(['first','second'])
   db.exec('DROP TRIGGER interrupt_delete')
-  await removeConnection(env,'first')
+  expect(await removeConnection(env,'first',lease)).toBe(true)
   await removeConnection(env,'first')
   for(const rows of owners())expect(rows).toEqual(['second'])
   expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([])

@@ -807,6 +807,33 @@ test('scheduled renewal leaves the change cursor due for a separate invocation',
   expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
 })
 
+test.each(['history','feed','webhook','renewal'])('a replacement claim during %s denial preserves its owner and preferences',async source=>{
+  const {mock,call}=source==='feed'?await history():await connect()
+  db.exec(`UPDATE connections SET checked_at=0;
+    INSERT INTO private_profiles(account,language,guidance) SELECT account,'en',1 FROM connections;
+    INSERT INTO retained_receipts(account,digest,award,tier,version,earned,issued,evidence,zone,connected)
+      SELECT account,'fixture','award',0,1,1,1,'[]','UTC',1 FROM connections`)
+  if(source==='renewal')db.exec('UPDATE connections SET refresh_at=0')
+  mock.mockResolvedValueOnce(new Response(null,{status:401}))
+  const batch=env.DB.batch.bind(env.DB)
+  let replaced=false
+  const spy=vi.spyOn(env.DB,'batch').mockImplementation(list=>{
+    if(!replaced){
+      replaced=true
+      db.exec("UPDATE connections SET busy_until=unixepoch()+170,credentials='replacement'")
+    }
+    return batch(list)
+  })
+  try{
+    if(source==='webhook')await deliver()
+    else await call('sync')
+    expect(replaced).toBe(true)
+    expect(db.prepare('SELECT count(*) AS n FROM connections WHERE busy_until>unixepoch()').get()?.n).toBe(1)
+    expect(db.prepare('SELECT count(*) AS n FROM private_profiles').get()?.n).toBe(1)
+    expect(db.prepare('SELECT count(*) AS n FROM retained_receipts').get()?.n).toBe(1)
+  }finally{spy.mockRestore()}
+})
+
 test.each([401,403])('event denial %i erases history, staged changes and retained settings even after opt-in closes', async status => {
   const { mock, call } = await history()
   db.exec("INSERT INTO private_profiles(account,language,guidance) SELECT account,'en',1 FROM connections")
