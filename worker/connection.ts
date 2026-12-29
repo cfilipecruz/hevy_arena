@@ -1,5 +1,5 @@
 import { eligibility } from './eligibility'
-import {pauseReads,providerDelay,readWorkout} from './providerDelay'
+import {pauseInvalid,pauseReads,providerDelay,readWorkout,workoutBody} from './providerDelay'
 import { hasProfiles, hasReceipts, removeConnection } from './profile'
 import { reviewReceipts } from './vault'
 import { reconcile, type Cursor } from './reconcile'
@@ -128,9 +128,10 @@ async function historyRequest(env: Bindings, row: Connection, token: string, pat
 async function providerCount(env: Bindings, row: Connection, token: string) {
   const response = await historyRequest(env, row, token, '/count')
   if (typeof response === 'string') return response
-  const body = await response.json() as { workout_count?: unknown }
+  const body = await workoutBody<{ workout_count?: unknown }>(response)
   const count = body?.workout_count
-  return typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : 'retry'
+  if(typeof count==='number'&&Number.isSafeInteger(count)&&count>=0)return count
+  return pauseInvalid(env.DB,pageOwner,...pageClaim(row))
 }
 
 async function readPage(env: Bindings, row: Connection, token: string) {
@@ -156,12 +157,13 @@ async function readPage(env: Bindings, row: Connection, token: string) {
   }
   const response = await historyRequest(env, row, token, '?page=' + row.page + '&pageSize=5')
   if (typeof response === 'string') return response
-  const body = await response.json() as { workouts: unknown; page_count?: number; page?: number }
+  const invalid=()=>pauseInvalid(DB,pageOwner,...claim)
+  const body = await workoutBody<{ workouts: unknown; page_count?: number; page?: number }>(response)
   const list = body?.workouts
-  if (!Array.isArray(list) || list.length > 5 || (body.page !== undefined && body.page !== row.page)) return 'retry'
+  if (!body||!Array.isArray(list) || list.length > 5 || (body.page !== undefined && body.page !== row.page)) return invalid()
   const pages = body.page_count
   if (pages !== undefined) {
-    if (!Number.isSafeInteger(pages) || pages < 0) return 'retry'
+    if (!Number.isSafeInteger(pages) || pages < 0) return invalid()
     if (audit && row.page > 1 && (pages < row.page || list.length === 0)) {
       // An edit may have removed the requested tail. A retry of that cursor alone
       // could never progress. Keep the published history until a stable replacement.
@@ -169,15 +171,15 @@ async function readPage(env: Bindings, row: Connection, token: string) {
       return 'retry'
     }
     if (pages === 0) {
-      if (row.page !== 1 || list.length !== 0) return 'retry'
+      if (row.page !== 1 || list.length !== 0) return invalid()
     } else if (pages < row.page || (!list.length && (pages > row.page || row.page > 1))) {
-      return 'retry'
+      return invalid()
     }
   }
   const table = audit ? 'import_starts' : 'activity'
   for (const item of list) {
-    const time = Date.parse(item?.start_time)
-    if (typeof item?.id !== 'string' || !item.id || !Number.isFinite(time)) return 'retry'
+    const time = typeof item?.start_time==='string'?Date.parse(item.start_time):NaN
+    if (typeof item?.id !== 'string' || !item.id || !Number.isFinite(time)) return invalid()
     batch.push(env.DB.prepare(
       `INSERT INTO ${table}(session,workout,started,eligible) SELECT session,?,?,? FROM connections WHERE ${pageOwner} ` +
       'ON CONFLICT(session,workout) DO UPDATE SET started=excluded.started,eligible=excluded.eligible'
@@ -247,9 +249,11 @@ async function readEvent(env: Bindings, row: Connection, token: string, event: P
     return row.page ? 'more' : 'complete'
   }
   if (!response?.ok) return 'retry'
-  const item = await response.json() as { id?: string; start_time?: string }
-  const time = Date.parse(item?.start_time ?? '')
-  if (item?.id !== id || !Number.isFinite(time)) return 'retry'
+  const item = await workoutBody<{id?:string;start_time?:unknown}>(response)
+  const time = typeof item?.start_time==='string'?Date.parse(item.start_time):NaN
+  if (item?.id !== id || !Number.isFinite(time)) {
+    return pauseInvalid(env.DB,'session=? AND EXISTS (SELECT 1 FROM workout_events WHERE '+owner+')',row.session,...claim)
+  }
   // Reconciliation can consume this exact delivery while the provider read is in flight.
   await env.DB.batch([
     env.DB.prepare(

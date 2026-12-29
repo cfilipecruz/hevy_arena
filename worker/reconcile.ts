@@ -1,6 +1,6 @@
 import { eligibility } from './eligibility'
 import { removeConnection } from './profile'
-import {pauseReads,providerDelay,readWorkout} from './providerDelay'
+import {pauseInvalid,pauseReads,providerDelay,readWorkout,workoutBody} from './providerDelay'
 import type { Bindings } from './connection'
 import { hash, lifetime, now } from './identity'
 
@@ -46,7 +46,9 @@ export async function reconcile(env: Bindings, row: Cursor, token: string,
     await DB.prepare(pauseReads+active).bind(pause,...held).run()
   }
   if (!response?.ok) return 'retry'
-  const body = await response.json() as { page: number; page_count: number; events: unknown }
+  const invalid=()=>pauseInvalid(DB,active,...held)
+  const body = await workoutBody<{ page:number; page_count:number; events:unknown }>(response)
+  if(!body)return invalid()
   const events = body?.events
   if(page>1&&body?.page===page&&Array.isArray(events)&&!events.length&&
       Number.isSafeInteger(body.page_count)&&body.page_count>=0&&body.page_count<=page){
@@ -62,16 +64,16 @@ export async function reconcile(env: Bindings, row: Cursor, token: string,
   if (!Array.isArray(events) || events.length > 5 || body.page !== page ||
       !Number.isSafeInteger(body.page_count) || body.page_count < 0 ||
       (body.page_count < page && !(page === 1 && body.page_count === 0 && !events.length)) ||
-      (!events.length && body.page_count > page)) return 'retry'
+      (!events.length && body.page_count > page)) return invalid()
 
   const batch = []
   const last = page >= body.page_count
   for (const change of events) {
     const deleted = change?.type === 'deleted'
-    if (!deleted && change?.type !== 'updated') return 'retry'
+    if (!deleted && change?.type !== 'updated') return invalid()
     const id = deleted ? change.id : change.workout?.id
-    const time = deleted ? null : Date.parse(change.workout?.start_time)
-    if (typeof id !== 'string' || !id || (time !== null && !Number.isFinite(time))) return 'retry'
+    const time = deleted ? null : typeof change.workout?.start_time==='string'?Date.parse(change.workout.start_time):NaN
+    if (typeof id !== 'string' || !id || (time !== null && !Number.isFinite(time))) return invalid()
     // Newest-first feed. Preserve the first occurrence across page boundaries.
     batch.push(DB.prepare(
       'INSERT INTO activity_changes(session,workout,started,eligible) SELECT session,?,?,? FROM connections ' +

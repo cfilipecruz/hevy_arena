@@ -603,6 +603,66 @@ test.each(['timeout','gateway','unavailable','server','request-timeout','count t
   expect(mock.mock.calls.length).toBe(2)
 })
 
+test.each(['truncated page','empty count','bad total','invalid start','broken feed','invalid event','truncated parity','invalid delivery'])('invalid payload: %s waits before retrying with unchanged evidence',async source=>{
+  const {mock,call}=await connect({...env,ARENA_IMPORT_AUDIT:/count|total|parity/.test(source)?'1':'0'})
+  const feed=/feed|event|parity/.test(source)
+  if(feed)db.exec('UPDATE connections SET page=0,events_due=0,events_page=2,events_started=100,events_since=40')
+  if(source==='truncated parity')mock.mockResolvedValueOnce(changes([updated],2,2))
+  const partial={...workout,start_time:[workout.start_time]}
+  const bad:Record<string,Response>={
+    'empty count':new Response(null,{status:204}),
+    'bad total':Response.json({workout_count:1.5}),
+    'invalid start':Response.json({workouts:[workout,{...partial,id:'second'}]}),
+    'invalid event':changes([removed,{type:'unexpected'}],2,2),
+    'invalid delivery':Response.json(partial)
+  }
+  mock.mockResolvedValueOnce(bad[source]??new Response('{"events":['))
+  if(source==='invalid delivery')await deliver()
+  else expect((await (await call('sync')).json()).status).toBe('retry')
+  expect(db.prepare('SELECT checked_at-unixepoch() AS delay FROM connections').get()?.delay).toBeGreaterThan(50)
+  expect(db.prepare('SELECT page,events_page,events_since FROM connections').get()).toMatchObject({
+    page:feed?0:1,events_page:feed?2:1,events_since:feed?40:0
+  })
+  expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
+  expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
+  expect(await (await call('session')).json()).toMatchObject({portrait:null})
+  const requests=mock.mock.calls.length
+  await maintain(env)
+  expect(await (await call('sync')).json()).toEqual({status:'retry'})
+  expect(mock.mock.calls.length).toBe(requests)
+})
+
+test('a malformed last page preserves staged history and a successful retry publishes it once',async()=>{
+  const {mock,call}=await connect({...env,ARENA_IMPORT_AUDIT:'1'})
+  mock.mockResolvedValueOnce(Response.json({workout_count:2}))
+    .mockResolvedValueOnce(Response.json({page:1,page_count:2,workouts:[workout]}))
+  expect(await (await call('sync')).json()).toMatchObject({status:'more'})
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(new Response('{"workouts":['))
+  expect(await (await call('sync')).json()).toMatchObject({status:'retry'})
+  expect(db.prepare('SELECT count(*) AS n FROM import_starts').get()?.n).toBe(1)
+  expect(await (await call('session')).json()).toMatchObject({page:2,total:0,portrait:null})
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(Response.json({page:2,page_count:2,workouts:[{...workout,id:'second'}]}))
+    .mockResolvedValueOnce(Response.json({workout_count:2}))
+  expect(await (await call('sync')).json()).toMatchObject({status:'complete'})
+  expect(await (await call('session')).json()).toMatchObject({page:0,total:2,portrait:null})
+  expect(db.prepare('SELECT count(*) AS n FROM import_starts').get()?.n).toBe(0)
+})
+
+test('obsolete malformed JSON cannot delay a new session claim while the response body is being read',async()=>{
+  const {mock,call}=await connect()
+  const bad=Response.json({})
+  vi.spyOn(bad,'json').mockImplementationOnce(async()=>{
+    db.exec('UPDATE connections SET busy_until=unixepoch()+170,checked_at=0')
+    throw new SyntaxError('synthetic')
+  })
+  mock.mockResolvedValueOnce(bad)
+  expect(await (await call('sync')).json()).toMatchObject({status:'retry'})
+  expect(db.prepare('SELECT checked_at,busy_until>unixepoch() AS active FROM connections').get())
+    .toMatchObject({checked_at:0,active:1})
+})
+
 test('a late history rate limit cannot pause the next import owner',async()=>{
   const {mock,call}=await connect()
   mock.mockImplementationOnce(async()=>{

@@ -1,4 +1,16 @@
 import {lifetime, now} from './identity'
+import type { Bindings } from './connection'
+
+// A 2xx may still have an interrupted body. Leave validation to the owning
+// route and discard parse errors, which may contain excerpts of private data.
+export async function workoutBody<T>(response:Response):Promise<T|undefined>{
+  try{return await response.json() as T}catch{return undefined}
+}
+
+export async function pauseInvalid(db:Bindings['DB'],guard:string,...claim:(string|number)[]):Promise<'retry'>{
+  await db.prepare(pauseReads+guard).bind(60,...claim).run()
+  return 'retry'
+}
 
 // Only idempotent workout reads use this retry policy. A spent refresh grant
 // must never be resubmitted after an interrupted exchange.

@@ -154,6 +154,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 2.16 Connected views use the pinned receipt calendar after the first private audit. DST, repeated hours, Monday rollover and cross-device timezone checks pass locally. Travel and production CPU checks remain open.
 
+2.11–12 Interrupted or invalid workout payloads now pause reads for a minute without advancing cursors or exposing partial activity. A synthetic final-page retry retained staged rows, published once and waited for reconciliation. A superseded response could not postpone a newer pass.
+
 2.12, 16.09 Import pages, counts, change-feed reads and webhook lookups now respect Retry-After seconds or HTTP dates on 429, 408 and 5xx responses. Unhinted network failures, timeouts and temporary server failures pause reads for one minute. A missing or invalid 429 hint keeps the ten-minute fallback. The policy excludes single-use OAuth exchanges. The session, scheduler and sync claim share one D1 deadline. Synthetic coverage includes stale requests and page resumption. Provider quotas and live behavior remain open.
 
 2.12, 2.20 D1 checks the current sync lease in the provider-denial erasure transaction. Late responses from superseded history, feed, webhook and renewal requests preserve the active owner and retained data. Explicit disconnect still works independently of the sync lease.

@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Branch fix/transient-read-pause on 333b55c. Use git log -1 for the checkpoint. worker/{providerDelay,connection,reconcile}.ts and tests/auth.test.ts. Eight transient failures reproduced. All 42 affected checks and TypeScript passed. Next 2.11 and 2.12, prevent rapid resubmission when the history or change-feed response body is truncated or malformed. Continue from unchecked ROADMAP.md IDs without broad re-audit. Live and gameplay gates above apply. Preview 4173 serves previews/current.
+Branch fix/malformed-read-backoff on 927a5ab. See git log -1 for the checkpoint. worker/{providerDelay,connection,reconcile}.ts and tests/auth.test.ts. Eight invalid-body regressions reproduced. Eighteen targeted checks, two recovery and stale-claim cases and TypeScript passed. Next 2.11 and 2.13, handle import audit activation changes during an interrupted backfill without mixing candidate and committed rows. Follow unchecked IDs in ROADMAP.md. Live and gameplay gates above apply. Preview 4173 serves previews/current.
