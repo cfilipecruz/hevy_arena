@@ -209,7 +209,8 @@ export async function sync(env: Bindings, session: string, scheduled = false) {
     ).bind(session).first<Pending>()
     if (pending) return await readEvent(env, row, token, pending)
     if (row.page) return await readPage(env, row, token)
-    return row.events_due <= now() ? await reconcile(env, row, token) : 'complete'
+    if (row.events_due <= now()) return await reconcile(env, row, token)
+    return row.events_started ? 'retry' : 'complete'
   } catch {
     return 'retry'
   } finally {

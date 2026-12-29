@@ -327,6 +327,21 @@ test('incomplete pages stay private until retry and older events cannot resurrec
   expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
 })
 
+test('a failed first event read cannot present a settled portrait during backoff', async () => {
+  const { call, mock } = await history()
+  db.exec('UPDATE activity SET eligible=1')
+  mock.mockRejectedValueOnce(new Error('timeout'))
+  await maintain(env)
+  expect(await (await call('session')).json()).toMatchObject({ reconcile_due: 1, portrait: null })
+  db.exec('UPDATE connections SET checked_at=0')
+  expect(await (await call('sync')).json()).toEqual({ status: 'retry' })
+  expect(mock).toHaveBeenCalledTimes(3)
+  db.exec('UPDATE connections SET checked_at=0, events_due=0')
+  mock.mockResolvedValueOnce(changes([removed]))
+  await maintain(env)
+  expect(await (await call('session')).json()).toMatchObject({ reconcile_due: 0, portrait: [], total: 0 })
+})
+
 test('updates correct start times and recover missed workouts', async () => {
   const { mock, call } = await history()
   const changed = '2026-10-14T11:00:00Z'

@@ -114,6 +114,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 ### 2 Connector
 
+2.11–12 Failed first reads now keep the event pass pending during backoff. Live disruption testing remains open.
+
 - [ ] 2.01 P OAuth
 - [ ] 2.02 P renewal
 - [ ] 2.03 P secure session

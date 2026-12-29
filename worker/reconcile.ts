@@ -20,8 +20,9 @@ export async function reconcile(env: Bindings, row: Cursor, token: string) {
   const query = new URLSearchParams({
     page: String(page), pageSize: '5', since: new Date((since - 300) * 1000).toISOString(),
   })
-  // Throttle a failed read without advancing the cursor, even on a network timeout.
-  await DB.prepare('UPDATE connections SET events_due=unixepoch()+600 WHERE session=?').bind(session).run()
+  // Persist the unfinished pass before I/O. A retry delay is never evidence of freshness.
+  await DB.prepare('UPDATE connections SET events_started=?,events_due=unixepoch()+600 WHERE session=?')
+    .bind(started, session).run()
   const response = await fetch('https://api.hevyapp.com/v1/workouts/events?' + query, {
     headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
     redirect: 'manual', signal: AbortSignal.timeout(12000),
