@@ -135,6 +135,22 @@ async function providerCount(env: Bindings, row: Connection, token: string) {
   return pauseInvalid(env.DB,pageOwner,...pageClaim(row))
 }
 
+type HistoryPage = { workouts: unknown; page_count?: number; page?: number }
+
+// Commit only the observations used by Arena. Notes, titles and weight edits
+// cannot change the fingerprint or cause a needless full import restart.
+async function boundaryDigest(account:string,page:number,body:HistoryPage) {
+  if(!Array.isArray(body.workouts)||body.workouts.length>5||
+    (body.page!==undefined&&body.page!==page))return
+  const rows=[]
+  for(const item of body.workouts){
+    const time=typeof item?.start_time==='string'?Date.parse(item.start_time):NaN
+    if(typeof item?.id!=='string'||!item.id||!Number.isFinite(time))return
+    rows.push([item.id,time,eligibility(item)])
+  }
+  return hash(JSON.stringify([account,page,body.page_count,rows]))
+}
+
 async function readPage(env: Bindings, row: Connection, token: string) {
   const { DB } = env
   const claim = pageClaim(row)
@@ -154,9 +170,16 @@ async function readPage(env: Bindings, row: Connection, token: string) {
   }
   const staged=audit||row.import_mode==='replay'
   const batch = []
-  if (audit && row.page > 1 && row.import_mode!=='counted') {
-    await DB.prepare('UPDATE connections SET page=1 WHERE '+pageOwner).bind(...claim).run()
-    return 'more'
+  let boundary:string|undefined
+  if (audit && row.page > 1) {
+    const prior = row.import_mode==='counted' ? await DB.prepare('SELECT boundary FROM import_audits WHERE session=?')
+      .bind(row.session).first<{boundary:string|null}>() : null
+    // Older staged pages have no comparison point. Never infer one from a new read.
+    if(!prior?.boundary){
+      await DB.prepare('UPDATE connections SET page=1 WHERE '+pageOwner).bind(...claim).run()
+      return 'more'
+    }
+    boundary=prior.boundary
   }
   if (audit && row.page === 1) {
     const expected = await providerCount(env, row, token)
@@ -168,7 +191,7 @@ async function readPage(env: Bindings, row: Connection, token: string) {
   const response = await historyRequest(env, row, token, '?page=' + row.page + '&pageSize=5')
   if (typeof response === 'string') return response
   const invalid=()=>pauseInvalid(DB,pageOwner,...claim)
-  const body = await workoutBody<{ workouts: unknown; page_count?: number; page?: number }>(response)
+  const body = await workoutBody<HistoryPage>(response)
   const list = body?.workouts
   if (!body||!Array.isArray(list) || list.length > 5 || (body.page !== undefined && body.page !== row.page)) return invalid()
   const pages = body.page_count
@@ -199,6 +222,25 @@ async function readPage(env: Bindings, row: Connection, token: string) {
     ).bind(await hash(row.account + ':' + item.id), time, eligibility(item), ...claim))
   }
   const more = pages === undefined ? list.length === 5 : row.page < pages
+  if(boundary){
+    // Read the previous cursor *after* reading the new one. Equal totals alone
+    // allow a replacement at the head to shift the boundary without a duplicate.
+    const check=await historyRequest(env,row,token,'?page='+(row.page-1)+'&pageSize=5')
+    if(typeof check==='string')return check
+    const previous=await workoutBody<HistoryPage>(check)
+    const observed=previous&&await boundaryDigest(row.account,row.page-1,previous)
+    if(!observed)return invalid()
+    if(observed!==boundary){
+      await restart.run()
+      return 'retry'
+    }
+  }
+  if(audit&&more){
+    const digest=await boundaryDigest(row.account,row.page,body)
+    if(!digest)return invalid()
+    batch.push(DB.prepare('UPDATE import_audits SET boundary=? WHERE session=? AND '+guard)
+      .bind(digest,row.session,...claim))
+  }
   if (staged && !more) {
     const finalCount = audit ? await providerCount(env, row, token) : undefined
     if (typeof finalCount === 'string') return finalCount

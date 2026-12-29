@@ -21,6 +21,7 @@ db.exec(readFileSync('migrations/0010_private_profiles.sql', 'utf8'))
 db.exec(readFileSync('migrations/0011_retained_receipts.sql', 'utf8'))
 db.exec(readFileSync('migrations/0013_creation_replay.sql', 'utf8'))
 db.exec(readFileSync('migrations/0014_import_mode.sql', 'utf8'))
+db.exec(readFileSync('migrations/0015_import_boundary.sql', 'utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -147,14 +148,72 @@ test('audited imports retry unstable counts and duplicates before publishing a d
   expect(await step(count('2'))).toBe('retry')
   expect(await step(count(2), page(1, 'a'))).toBe('more')
   expect(mock.mock.calls[2]?.[0]).toBe('https://api.hevyapp.com/v1/workouts/count')
-  expect(await step(page(2, 'b'), count(3))).toBe('retry')
+  expect(await step(page(2, 'b'), page(1,'a'),count(3))).toBe('retry')
   expect(await step(count(2), page(1, 'a'))).toBe('more')
-  expect(await step(page(2, 'a'), count(2))).toBe('retry')
+  expect(await step(page(2, 'a'), page(1,'a'),count(2))).toBe('retry')
   expect(await (await call('session')).json()).toMatchObject({ page: 1, total: 0, portrait: null })
   expect(await step(count(2), page(1, 'a'))).toBe('more')
-  expect(await step(page(2, 'b'), count(2))).toBe('complete')
+  expect(await step(page(2, 'b'), page(1,'a'),count(2))).toBe('complete')
   expect(await (await call('session')).json()).toMatchObject({ page: 0, total: 2, reconcile_due: 1 })
   expect(db.prepare('SELECT * FROM import_starts').all()).toHaveLength(0)
+})
+
+test.each(['replace','time','eligibility','order','pages'])('stable totals cannot hide %s at the previous history boundary',async kind=>{
+  const {mock,call}=await connect({...env,ARENA_IMPORT_AUDIT:'1'})
+  const count=()=>Response.json({workout_count:3})
+  const first={...workout,id:'first',exercises:[]}
+  const second={...workout,id:'second'}
+  const head=(items:unknown[],pages=2)=>Response.json({page:1,page_count:pages,workouts:items})
+  db.exec("INSERT INTO activity SELECT session,'previous',250,1 FROM connections")
+  mock.mockResolvedValueOnce(count()).mockResolvedValueOnce(head([first,second]))
+  expect(await (await call('sync')).json()).toMatchObject({status:'more'})
+  db.exec('UPDATE connections SET checked_at=0')
+  const changed=kind==='replace'?{...first,id:'new-first'}:
+    kind==='time'?{...first,start_time:'2022-01-21T11:00:00Z'}:
+    kind==='eligibility'?{...first,exercises:[{sets:[{type:'normal',reps:1}]}]}:first
+  mock.mockResolvedValueOnce(Response.json({page:2,page_count:2,workouts:[{...workout,id:'tail'}]}))
+    .mockImplementationOnce(async url=>String(url).endsWith('/count')?count():
+      head(kind==='order'?[second,first]:[changed,second],kind==='pages'?3:2))
+  expect(await (await call('sync')).json()).toMatchObject({status:'retry'})
+  expect(db.prepare('SELECT page,checked_at>unixepoch() AS paused FROM connections').get()).toMatchObject({page:1,paused:1})
+  expect(db.prepare('SELECT started FROM activity').all()).toEqual([{started:250}])
+  expect(await (await call('session')).json()).toMatchObject({portrait:null,total:1})
+})
+
+test('three-page history checks the immediately preceding page and survives a throttled overlap read',async()=>{
+  const {call,mock}=await connect({...env,ARENA_IMPORT_AUDIT:'1'})
+  const count=()=>Response.json({workout_count:3})
+  const page=(i:number,title='fixture')=>Response.json({page:i,page_count:3,workouts:[{...workout,id:'day'+i,title}]})
+  async function step(...replies:Response[]){
+    db.exec('UPDATE connections SET checked_at=0')
+    for(const reply of replies)mock.mockResolvedValueOnce(reply)
+    return (await (await call('sync')).json()).status
+  }
+  expect(await step(count(),page(1))).toBe('more')
+  const first=db.prepare('SELECT boundary FROM import_audits').get()?.boundary
+  expect(typeof first==='string'&&/^[a-f0-9]{64}$/.test(first)).toBe(true)
+  expect(await step(page(2),page(1,'renamed'))).toBe('more')
+  const second=db.prepare('SELECT boundary FROM import_audits').get()?.boundary
+  expect(first===second).toBe(false)
+  expect(await step(page(3),new Response(null,{status:429,headers:{'Retry-After':'1200'}}))).toBe('retry')
+  expect(db.prepare('SELECT count(*) AS n FROM import_starts').get()?.n).toBe(2)
+  expect(db.prepare('SELECT boundary FROM import_audits').get()?.boundary===second).toBe(true)
+  expect(db.prepare('SELECT page,checked_at>unixepoch()+1150 AS waiting FROM connections').get())
+    .toMatchObject({page:3,waiting:1})
+  expect(await step(page(3),page(2),count())).toBe('complete')
+  const reads=mock.mock.calls.slice(1).map(([url])=>new URL(url).searchParams.get('page')??'count')
+  expect(reads).toEqual(['count','1','2','1','3','2','3','2','count'])
+  expect(await (await call('session')).json()).toMatchObject({total:3,page:0,portrait:null})
+  expect(db.prepare('SELECT * FROM import_audits').all()).toHaveLength(0)
+})
+
+test('a resumed pre-digest import restarts locally before making another list request',async()=>{
+  const {call,mock}=await connect({...env,ARENA_IMPORT_AUDIT:'1'})
+  db.exec(`UPDATE connections SET checked_at=0,page=2;
+    INSERT INTO import_audits(session,expected) SELECT session,2 FROM connections`)
+  expect(await (await call('sync')).json()).toMatchObject({status:'more'})
+  expect(mock.mock.calls.length).toBe(1)
+  expect(db.prepare('SELECT page FROM connections').get()?.page).toBe(1)
 })
 
 test('a shrinking final page restarts the audited import without publishing an incomplete replacement',async()=>{
@@ -204,11 +263,11 @@ test.each(['off','back on'])('switching count checks %s mid-import never publish
     expect(await step()).toBe('more')
     expect(await step(count(),page(1,'stable'))).toBe('more')
   }
-  expect(await step(page(2,'tail'),...(mode==='back on'?[count()]:[]))).toBe('complete')
+  expect(await step(page(2,'tail'),...(mode==='back on'?[page(1,'stable'),count()]:[]))).toBe('complete')
   expect(await (await call('session')).json()).toMatchObject({page:0,total:2,portrait:null,reconcile_due:1})
   expect(db.prepare('SELECT * FROM import_audits').all()).toHaveLength(0)
   expect(db.prepare('SELECT * FROM import_starts').all()).toHaveLength(0)
-  expect(mock.mock.calls.length-before).toBe(mode==='back on'?5:2)
+  expect(mock.mock.calls.length-before).toBe(mode==='back on'?6:2)
 })
 
 test('disconnect erases an interrupted count audit', async () => {
@@ -676,6 +735,7 @@ test('a malformed last page preserves staged history and a successful retry publ
   expect(await (await call('session')).json()).toMatchObject({page:2,total:0,portrait:null})
   db.exec('UPDATE connections SET checked_at=0')
   mock.mockResolvedValueOnce(Response.json({page:2,page_count:2,workouts:[{...workout,id:'second'}]}))
+    .mockResolvedValueOnce(Response.json({page:1,page_count:2,workouts:[workout]}))
     .mockResolvedValueOnce(Response.json({workout_count:2}))
   expect(await (await call('sync')).json()).toMatchObject({status:'complete'})
   expect(await (await call('session')).json()).toMatchObject({page:0,total:2,portrait:null})

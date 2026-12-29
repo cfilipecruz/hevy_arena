@@ -140,6 +140,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 2.07, 2.11 Event replay checks the session lease, event page and pass start before applying corrections, clearing notifications or advancing the watermark. Local tests cover changes of ownership during reads, parity checks and batch submission.
 
+2.04, 2.13 Local migration 0015 stores one session-specific digest for the preceding audited page. A changed ID, ordering, start, eligibility or declared page total resets the pass without replacing published history. A missing upgrade digest resets locally. Each later audited page adds one list call. Adjacent reads cannot establish full set equality. Live quota and ID comparison remain required.
+
 2.11, 2.13 Local migration 0014 identifies interrupted count passes. Disabling checks restarts a staged list-only pass from page one without count requests. Re-enabling checks restarts audited staging. Neither transition exposes partial eligibility. Apply locally before toggling the gate.
 
 2.11, 2.13 Both import paths check page ownership and the live lease. Audited replacement commits the cursor, history and staging cleanup together. Synthetic tests cover a handoff after counting and rollback after a failed insert. Import audit checks the provider count again after the final change page and updates the watermark only on parity. Unavailable totals keep staged edits pending. A truncated page restarts the pending pass. Live tests must confirm the count endpoint, rolling windows, quota and ID parity.
