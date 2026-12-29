@@ -14,7 +14,7 @@ const labels={
   account:['Choose an Arena username','Escolhe um nome Arena'],
   explain:['Only your chosen name and badge are shared. Search starts off. This local test account lasts 30 days in this browser. Losing the cookie loses access. No Hevy data or automatic workout scores.','Só partilhas o nome e o emblema que escolheres. A pesquisa começa desativada. A conta de teste local dura 30 dias neste navegador. Se perderes o cookie, perdes o acesso. Sem dados do Hevy ou pontuação de treinos.'],
   name:['Username','Nome de utilizador'],format:['3–20 letters, digits or underscores. Start with a letter.','3–20 letras, algarismos ou sublinhados. Começa com uma letra.'],
-  register:['Create local account','Criar conta local'],refresh:['Refresh inbox','Atualizar caixa'],find:['Find by username','Procurar por nome'],send:['Send request','Enviar pedido'],
+  register:['Set up test inbox','Configurar caixa de teste'],refresh:['Refresh inbox','Atualizar caixa'],find:['Find by username','Procurar por nome'],send:['Send request','Enviar pedido'],
   missing:['No available match. Try an invitation.','Sem resultados disponíveis. Experimenta um convite.'],
   search:['Search','Pesquisar'],requests:['Requests','Pedidos'],pending:['Sent','Enviado'],incoming:['Incoming','Recebido'],
   byCode:['Use invitation code','Usar código de convite'],newCode:['Create invitation','Criar convite'],revoke:['Revoke invite','Revogar convite'],
@@ -220,6 +220,7 @@ export function FriendModes({initial,children,privacy}:{initial:string,children:
   if(!enabled)return children
   return <>
     <div className="pills pageTabs friendModes" role="group" aria-label={t('connectChoice')}>{(['manual','network'] as const).map((k,i)=><button key={k} aria-pressed={online===!!i} onClick={()=>change(i?'net-':'')}>{labels[k][i18n.language==='pt-PT'?1:0]}</button>)}</div>
+    {online&&<p className="modeNote">{t('testInboxNote')}</p>}
     {online?<Network entry={privacy&&invite==='net-'?'privacy':undefined} initial={invite.replace(/^net-/,'')}/>:children}
   </>
 }

@@ -10,15 +10,17 @@ Use the cumulative branch with all prerequisite commits. Production remains the 
 
 ## Phase 1 · MVP completion
 
-Finish existing flows, resolve inconsistent navigation and wording, and remove unfinished interactions. Check the reveal, progression, medals, quests, profile and Friends with synthetic data. Keep manual exchanges separate from the local inbox test. Freeze visual experiments and new features.
+Finish onboarding and existing flows, resolve inconsistent navigation and wording, and remove unfinished interactions. Check the reveal, progression, medals, quests, profile and Friends with synthetic data. Keep manual exchanges separate from the local inbox test. Freeze visual experiments and new features.
 
-## Phase 2 · Production readiness
+The local candidate supports manual invitations and cooperative replies, season reward inspection, weekly tracking, historical races, profile customization and rank selection. Browser preferences persist locally. Account customization lasts for the session. Shared inbox testing stays on the local Worker. Competitive divisions and comparisons between accounts await authorization and scoring infrastructure.
 
-Confirm Hevy scopes, publish the privacy notice and submit the [review request](HEVY_REVIEW.md). With permission, verify real workout counts, synchronization, edits, deletion, revocation and erasure. Check security, isolation, CPU and quotas. Review migrations, rollback and deployment before release. Validate both languages, narrow screens, keyboard and reduced motion. Rehearse judge access with separate accounts and prepare an accurate synthetic walkthrough. Target 15 January 2027. [Rules](https://www.hevyapp.com/labs/rules/) close entries 17 January 2027 at 07:59 UTC. Confirm working access before claiming eligibility.
+## Phase 2 · Production and submission
 
-## Phase 3 · Post-MVP development
+Validate historical import, live updates, reconciliation, exercise eligibility, progression calculations and production persistence. Confirm Hevy scopes, publish the privacy notice and submit the [review request](HEVY_REVIEW.md). With permission, verify real workout counts, synchronization, edits, deletion, revocation and erasure. Check security, isolation, CPU and quotas. Review migrations, rollback and deployment before release. Validate both languages, narrow screens, keyboard and reduced motion. Rehearse judge access with separate accounts and prepare an accurate synthetic walkthrough. Target 15 January 2027. [Rules](https://www.hevyapp.com/labs/rules/) close entries 17 January 2027 at 07:59 UTC. Confirm working access before claiming eligibility.
 
-Retain interactive discoveries, advanced challenges, deeper gamification and competitive seasons in the inventory below. Prioritize richer private evidence and credentials, then authorized friends, private challenges, teams and community. Require written Hevy approval and participant consent for each shared audience. Keep the submission individual.
+## Phase 3 · Future development
+
+Preserve interactive discoveries, intelligent training observations, advanced personalized quests, richer historical challenges, competitive seasons, social competition, interactive weekly stories and expanded rewards. Prioritize richer private evidence and credentials, then authorized friends, private challenges, teams and community. Require written Hevy approval and participant consent for each shared audience. Keep the submission individual.
 
 ## Collector edition
 

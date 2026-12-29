@@ -227,3 +227,21 @@ html:not(.noMotion) .playbook .pin { transition:transform .18s }
  .questBanner .pin { width:16% }
  .explore .questBanner { gap:var(--s2) }
 }
+
+.quests .goalState { display:block; font-size:.83rem; color:var(--muted) }
+.quests .cleared .goalState { color:var(--lime) }
+.quests .questDeadline { font-weight:700; margin-block:var(--s2) }
+.quests .featureQuest { background:var(--surface); color:var(--paper); border:1px solid var(--edge) }
+.quests .featureQuest .questHeading :is(span,small),.quests .featureQuest .link { color:var(--lime); border-color:var(--edge) }
+.quests .featureQuest .questMeter strong { background:var(--plate); color:var(--paper); transform:none }
+.quests .featureQuest .questButtons button:not(.link) { background:var(--lime); color:var(--ink) }
+
+.quests .featureQuest :focus-visible { outline-color:var(--paper) }
+.quests .featureQuest .questCopy h2 { overflow-wrap:anywhere; font-style:normal; text-transform:none; letter-spacing:-.04em }
+.quests .trail summary>span:nth-child(2) { min-width:0; overflow-wrap:anywhere }
+
+.quests .featureQuest::before { content:none }
+.quests .featureQuest .questMeter progress { background:var(--plate); border-color:var(--edge) }
+.quests .featureQuest .questMeter progress::-webkit-progress-bar { background:var(--plate) }
+.quests .featureQuest .questMeter progress::-webkit-progress-value { background:var(--lime) }
+.quests .featureQuest .questMeter progress::-moz-progress-bar { background:var(--lime) }

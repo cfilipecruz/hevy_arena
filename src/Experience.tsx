@@ -241,9 +241,9 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       {step==='pin'&&<button onClick={()=>{guide('mission');go('missions')}}>{t('firstMission')} →</button>}
       <button className="link" onClick={()=>guide('off')}>{t('dismiss')}</button>
     </aside>}
-    {page==='seasons'?<section className="tourPage"><h1 {...heading}>{t('seasons')}</h1>
-      <SeasonTour book={book} expanded/>
-    </section>:page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
+    {page==='seasons'?<div className="tourPage"><h1 {...heading}>{t('seasons')}</h1>
+      <SeasonTour book={book} expanded weekly={()=>go('missions',undefined,'events')}/>
+    </div>:page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
       <Profile key={entry} entry={entry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection awardId={awardId} vault={!!expiry&&vault} historyThrough={historyThrough} first={step==='pin'} book={book} display={display}/>
@@ -267,7 +267,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       </section>
       <div className="dashboard arenaFeed">
         <section className="objective">
-          <Medal motif={target?'rocket':'festival'}/>
+          <Medal motif={target?goal===1?'bag':goal===2?'toast':'planet':'festival'} tier={target?goal-1:0}/>
           <div>
             <div className="objectiveHead"><small>{t('weekly')}</small>
               <XP gain={!!target} value={target?scores[target.target-1]!:weeklyXP}/>

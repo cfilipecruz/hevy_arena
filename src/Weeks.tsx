@@ -35,7 +35,7 @@ export function comparison(book:Journal,span:2|4|8,back:number,end=book.current)
   return {former,recent,earlier,latest,before,after,ready,matched:ready&&after>=before}
 }
 
-export type QuestEntry='goal'|'weeklyCard'
+export type QuestEntry='goal'|'events'|'weeklyCard'
 
 export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{initialQuest?:QuestEntry,trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
   const {t,i18n}=useTranslation()
@@ -62,7 +62,7 @@ export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp
     set(key);link(false);open(undefined);reveal()
     if(extras.includes(key))note(key)
   }
-  const [mode,set]=useState(initialQuest==='weeklyCard'?'weeklyCard':'nowWeek')
+  const [mode,set]=useState(initialQuest==='events'?'events':initialQuest==='weeklyCard'?'weeklyCard':'nowWeek')
   const [span,resize]=useState<2|4|8>(4)
   const [linked,link]=useState(false)
   const [back,look]=useState(4)
@@ -177,6 +177,7 @@ export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp
       {mode==='nowWeek'&&<WeekStrip week={week} selectedDay={selectedDay} markDay={markDay}/>}
       {mode!=='nowWeek'&&<details><summary>{t('missionNote')}</summary><p>{mode==='ahead'?t('futureNote'):t('dates')}</p>
       <p>{basis.weeks?t('basis',basis):t('begin')}</p></details>}
+      {mode==='nowWeek'&&<p className="questDeadline">{range(start)}</p>}
       <div className="panels trail" key={start}>{goals.map(goal=>{
         const complete=basis.count>=goal
         const unavailable=mode==='nowWeek'&&goal>week.ceiling
@@ -186,10 +187,10 @@ export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp
           <details>
             <summary>
               <span className="dayIndex" aria-hidden="true">{complete?'✓':goal}</span>
-              <span className="sr">{t(complete?'done':mode==='past'?'ended':mode==='ahead'?'ahead':'ongoing')}</span>
               <span>{t('creditDay',{day:goal})}
-                {chosen&&<span className="chosenFlag">{t('questPlanned')}</span>}
-                {unavailable&&<span className="chosenFlag">{t('nextChance')}</span>}
+                <span className={chosen&&!complete?'chosenFlag':'goalState'}>
+                  {t(complete?'done':mode==='past'?'ended':mode==='ahead'?'ahead':unavailable?'nextChance':chosen?'questPlanned':'canPick')}
+                </span>
               </span>
               <XP value={scores[goal-1]!} gain/>
             </summary>

@@ -15,7 +15,7 @@ test('independent inbox respects opt-in, invite codes, team consent, corrections
       await p.goto('/?circle')
       await click(p,'Shared inbox')
       await p.getByLabel('Username',{exact:true}).fill(names[index]!)
-      await click(p,'Create local account')
+      await click(p,'Set up test inbox')
       await expect(p.getByText('@'+names[index],{exact:true})).toBeVisible()
     }
     const hostID=(await post(host,'state')).me.id

@@ -50,11 +50,15 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
   }
   function change(edit:(s:Circle)=>Message|void){
     void run(async()=>{
-      const next=structuredClone(state!)
+      if(!state)return
+      const next=structuredClone(state)
       const msg=edit(next)
       await circleStore(next)
       set(next);review(undefined);write('');display('');pick([])
       if(msg)await show(next,msg)
+      else if(next.invitations.length<state.invitations.length&&!pending)report('inviteCancelled')
+      else if(next.blocked.length>state.blocked.length)report('contactBlocked')
+      else if(next.friends.length<state.friends.length)report('contactRemoved')
       else if(pending?.action==='yes'||pending?.action==='no')report('savedReply')
     })
   }
@@ -71,6 +75,7 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
     try{message=await unpack(current,input.trim())}catch{warn('badCode');return}
     if(!state)set(await circleStore(current))
     review(message)
+    requestAnimationFrame(()=>document.querySelector<HTMLElement>('.sendCode h2')?.focus())
   }
   return <section className="circle">
     <div className="circleHead"><div><small>{t('circleStep')}</small><h1>{t('friends')}</h1>
@@ -78,7 +83,20 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
     {!state&&busy?<p>{t('readLocal')}</p>:<fieldset disabled={busy}>
       {!state&&privacy?<div className="firstContact"><div><p>{t('activationNote')}</p>
         <button onClick={()=>run(async()=>set(await circleStore(await createCircle())))}>{t('createCircle')}</button></div></div>:<>
-      {!state?.friends.length&&!pending&&!code&&<div className="contactHint"><Medal motif="postcard"/><b>{t(activeCodes.some(m=>m.action==='friend')?'waitingInvite':'friendEmpty')}</b></div>}
+      <h2>{t('myContacts')}</h2>
+      {!state?.friends.length&&!pending&&<div className="contactHint"><Medal motif="postcard"/><b>{t(activeCodes.some(m=>m.action==='friend')?'waitingInvite':'friendEmpty')}</b></div>}
+      {!!state?.friends.length&&<>
+        <p>{t('pickTeamHint')}</p>
+        {state.friends.map(id=><div className="member" key={id}>
+          <label><input type="checkbox" checked={team.includes(id)} disabled={team.length>=6&&!team.includes(id)} onChange={()=>pick(team.includes(id)?team.filter(k=>k!==id):[...team,id])}/><Medal motif={badges[id.charCodeAt(0)%badges.length]!}/>{alias(id)}</label>
+          <details><summary>{t('settings')}</summary>
+            <p>{t('forgetHelp')}</p>
+            <button onClick={()=>change(s=>forget(s,id,false))}>{t('dropFriend')}</button>
+            <button onClick={()=>change(s=>forget(s,id,true))}>{t('ban')}</button>
+          </details></div>)}
+      </>}
+      <h2>{t('invitationDesk')}</h2>
+      <p>{t('exchangeSteps')}</p>
       <div className="exchange">
         <button onClick={()=>run(async()=>{
           const next=state?structuredClone(state):await createCircle()
@@ -88,16 +106,20 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
           await show(next,message)
         })}>{t('makeInvite')} <span aria-hidden="true">＋</span></button>
         <form onSubmit={e=>{e.preventDefault();void run(checkCode)}}>
-          <label htmlFor="friend-code">{t('enterInvite')}</label>
+          <label htmlFor="friend-code"><strong>{t('acceptInvitation')}</strong><br/>{t('enterInvite')}</label>
           <input id="friend-code" required maxLength={650} autoComplete="off" spellCheck={false} aria-label={t('pasteFriend')} placeholder={t('pasteFriend')} value={input} onChange={e=>{write(e.target.value);review(undefined);warn('');display('');report('')}}/>
           <button>{t('readCode')}</button>
         </form>
       </div>
       </>}
+
+      {busy&&<progress aria-label={t('workingLocal')}/>}
+      {!code&&<span role="status">{notice&&t(notice)}</span>}
       {error&&<p role="alert">{t(error)}</p>}
+      {!state&&!privacy&&<><h2>{t('cooperative')}</h2><p>{t('needContact')}</p></>}
       {!state?<><p>{t('manualSummary')}</p><details><summary>{t('codeSafety')}</summary><p>{t('circlePrivacy')}</p></details></>:<>
       {pending&&<article className="sendCode">
-        <h2>{t(({friend:'friendAsk',cheer:'cheerAsk',yes:'replyYes',no:'replyNo'})[pending.action])}</h2>
+        <h2 tabIndex={-1}>{t(({friend:'friendAsk',cheer:'cheerAsk',yes:'replyYes',no:'replyNo'})[pending.action])}</h2>
         <div className="mini"><Medal motif="postcard"/><b>{alias(pending.from)} · {t('circleExpiry')} {date(pending.expires)}</b></div>
         <div className="pills">
           <button onClick={()=>change(s=>decide(s,pending,true))}>{t(['yes','no'].includes(pending.action)?'recordReply':'acceptAsk')}</button>
@@ -105,20 +127,23 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
           <button onClick={()=>change(s=>forget(s,pending.from,true))}>{t('ban')}</button>
         </div></article>}
       {code&&<article className="sendCode"><h2>{recipient?t('sendTo')+' '+recipient:t('outgoing')}</h2><p>{t(kind)}</p>
+        <span role="status">{notice&&t(notice)}</span>
         <textarea readOnly value={code} aria-label={t('outgoing')} onFocus={e=>e.target.select()}/>
         <div className="pills"><button onClick={()=>copy(code)}>{t('copyCode')}</button>
         {location.protocol!=='file:'&&<button onClick={()=>copy(link)}>{t('copyURL')}</button>}
+        {typeof navigator.share==='function'&&<button onClick={async()=>{
+          try{await navigator.share({text:link})}
+          catch(error){if(!(error instanceof DOMException&&error.name==='AbortError'))report('manualCopy')}
+        }}>{t('shareInvite')}</button>}
         <button onClick={()=>{display('');report('')}}>{t('closeCode')}</button></div></article>}
-      <span role="status">{notice&&t(notice)}</span>
-      {!!state.friends.length&&<>
-        <h2>{t('cheerTitle')}</h2><details><summary>{t('proof')}</summary><p>{t('cheerHelp')}</p></details>
-        {state.friends.map(id=><div className="member" key={id}>
-          <label><input type="checkbox" checked={team.includes(id)} disabled={team.length>=6&&!team.includes(id)} onChange={()=>pick(team.includes(id)?team.filter(k=>k!==id):[...team,id])}/><Medal motif={badges[id.charCodeAt(0)%badges.length]!}/>{alias(id)}</label>
-          <details><summary>{t('settings')}</summary>
-            <p>{t('forgetHelp')}</p>
-            <button onClick={()=>change(s=>forget(s,id,false))}>{t('dropFriend')}</button>
-            <button onClick={()=>change(s=>forget(s,id,true))}>{t('ban')}</button>
-          </details></div>)}
+      {!!activeCodes.length&&<details className="openInvites"><summary>{t('codesList')} · {activeCodes.length}</summary>
+        {activeCodes.map(m=><div key={m.id}>
+          <button className="link" onClick={()=>run(()=>show(state,m))}>{m.action==='friend'?t('waitingStatus')+' '+m.id.slice(0,6):t('replySent')+' '+alias(m.to)} · {date(m.expires)}</button>
+          {m.action==='friend'&&<button onClick={()=>change(s=>{s.invitations=s.invitations.filter(i=>i.id!==m.id)})}>{t('cancelInvite')}</button>}</div>)}
+      </details>}
+      <h2>{t('cooperative')}</h2>
+      {!state.friends.length?<p>{t('needContact')}</p>:<>
+        <h3>{t('cheerTitle')}</h3><p>{t('cheerHelp')}</p>
         <button disabled={!team.length} onClick={()=>change(s=>{const r=challenge(s,team);return cheer(s,r,team[0]!)})}>{t('startRound')} · {team.length}</button>
         <details><summary>{t("badgeLabel")}</summary><div className="mini"><Medal motif="link" tier={0}/>{t('socialPin')}</div>
         {won&&<div className="mini"><Medal motif="crown"/>{t('chainPin')}</div>}</details>
@@ -135,11 +160,6 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
             <button className="link" key={id} onClick={()=>run(()=>show(state,cheer(state,r,id)))}>{t('sendTo')} {alias(id)}</button>)}
           {(complete||ended)&&<button onClick={()=>change(s=>{const next=challenge(s,r.team);return cheer(s,next,r.team[0]!)})}>{t('rematch')}</button>}
         </article>})}
-      {!!activeCodes.length&&<details><summary>{t('codesList')} · {activeCodes.length}</summary>
-        {activeCodes.map(m=><div key={m.id}>
-          <button className="link" onClick={()=>run(()=>show(state,m))}>{m.action==='friend'?t('requestSent')+' '+m.id.slice(0,6):t('replySent')+' '+alias(m.to)} · {date(m.expires)}</button>
-          {m.action==='friend'&&<button onClick={()=>change(s=>{s.invitations=s.invitations.filter(i=>i.id!==m.id)})}>{t('cancelInvite')}</button>}</div>)}
-      </details>}
       <details ref={settings} open={privacy}><summary>{t('friendHelp')}</summary><p>{t('circlePrivacy')}</p>
         <label><input type="checkbox" checked={state.paused} onChange={()=>change(s=>{s.paused=!s.paused})}/>{t('pauseFriends')}</label>
         <p>{t('forgetHelp')}</p>

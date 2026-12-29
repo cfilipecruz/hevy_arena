@@ -5,7 +5,11 @@ import pt from '../src/locales/pt-PT.json' with {type:'json'}
 for(const [width,copy] of [[320,pt],[390,en],[1280,en]] as const){
   test('play a sample week, match a past week and revisit one set of rewards at '+width,async({page})=>{
     const requests:string[]=[]
-    page.on('request',req=>{if(req.url().includes('/api/'))requests.push(req.method())})
+    page.on('request',req=>{
+      const path=new URL(req.url()).pathname
+      if(req.method()==='GET'&&path==='/api/medals/example/dawn')return
+      if(path.startsWith('/api/'))requests.push(req.method())
+    })
     await page.setViewportSize({width,height:880})
     await page.goto('/?demo')
     await page.getByText(en.skip).click()

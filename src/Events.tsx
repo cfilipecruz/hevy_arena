@@ -79,24 +79,33 @@ export function Seasons({book,previous=false}:{book:Journal,previous?:boolean}){
       return <div className="seasonEntry" key={id}>
       <Medal motif="festival" tier={types.size>=3?2:0} locked={types.size<3}/>
       <div><small>{id} · {types.size}/4</small><h2>{t(types.size>=3?'tourTitle':'seasonGoal')}</h2>
-        <div className="seasonDots">{[...types].map(key=><span className="earned" key={key}>✓ {t(key+'Title')}</span>)}</div></div>
+        <details><summary>{t('seasonDetail')}</summary>
+          <div className="seasonDots">{[...types].map(key=><span className="earned" key={key}>&#10003; {t(key+'Title')}</span>)}</div>
+          <p>{t('seasonRule')}</p>
+          {types.size===4&&<b>{t('constellation')}</b>}
+        </details></div>
       {types.size>=3 && <span className="sticker wild">★ {id}</span>}
     </div>})}
   </section>
 }
 
-export function SeasonTour({book,open,expanded}:{book:Journal,open?:()=>void,expanded?:boolean}){
+export function SeasonTour({book,open,expanded,weekly}:{weekly?:()=>void,book:Journal,open?:()=>void,expanded?:boolean}){
   const date=stamp(book.current)
   const boundary=Date.UTC(date.getUTCFullYear(),3*(1+Math.floor(date.getUTCMonth()/3)),1)/86400000
   // The next season starts on its first Monday.
   const remaining=boundary+(8-stamp(boundary).getUTCDay())%7-book.today
-  const {t}=useTranslation()
-  const designs=seasonHistory(book).get(quarter(book.current))??new Set<string>()
+  const {t,i18n}=useTranslation()
+  const history=seasonHistory(book)
+  const designs=history.get(quarter(book.current))??new Set<string>()
   const name=t('seasonName',{season:quarter(book.current)%4+1,year:date.getUTCFullYear(),tour:t('seasonNow')})
   const complete=designs.size===4
   const goal=complete?4:3
   const label=complete?'constellation':designs.size===3?'tourTitle':'seasonGoal'
   if(expanded){
+    const receipts=[...book.history.keys()].filter(start=>quarter(start)===quarter(book.current))
+      .map(start=>eventFor(book,start)).filter(event=>event.hits!==undefined)
+    const earnedOn=(key:string)=>receipts.filter(event=>event.key===key).map(event=>
+      <li key={event.start}>{formatted(event.hits!,i18n.language)}</li>)
     const current=eventFor(book,book.current)
     return <>
       <div className="tourBanner">
@@ -104,22 +113,29 @@ export function SeasonTour({book,open,expanded}:{book:Journal,open?:()=>void,exp
         <div><small>{t('seasonLeft',{count:remaining})}</small>
           <h2>{name}</h2>
           <b>{t('divisionFree')}</b>
-          <p>{t('soloTour')}</p>
-          <p>{t('seasonRule')}</p>
-          <progress aria-label={t('seasonDetail')} max={3} value={Math.min(3,designs.size)}/>
+          <details><summary>{t('stampProof')}</summary>
+            <p>{t('seasonRule')}</p>
+            {!!designs.size&&<ul>{[...designs].map(key=><li key={key}>{t(key+'Title')}</li>)}</ul>}
+          </details>
+          <progress aria-label={t('seasonDetail')} max={3} value={Math.min(designs.size,3)}/>
           <strong>{t(designs.size>=3?'tourTitle':'seasonGoal')} &middot; {Math.min(3,designs.size)}/3</strong>
         </div>
       </div>
+      <p>{t(complete?'allDesigns':designs.size===3?'bonusDesign':!designs.size?'firstDesign':'seasonNext')}</p>
+      {current.hits===undefined&&!calendar(book).canJoin&&<p>{t('seasonUnavailable')}</p>}
+      {weekly&&<button onClick={weekly}>{t(current.key+'Event')} &rarr;</button>}
+      <details><summary>{t('seasonReset')}</summary><p>{t('rollover')}</p></details>
       <h2>{t('seasonDetail')}</h2>
       <div className="designs">{(['ticket','mirrorWeek','pause','wild'] as const).map(key=>
         <div key={key} className={designs.has(key)?'collectedDesign':''}>
           <Medal motif={eventArt[key]} locked={!designs.has(key)}/>
-          <b>{t(key+'Title')}</b>
-          <small>{key===current.key?t('weekly')+' / ':''}{t(designs.has(key)?'unlocked':'locked')}</small>
+          <small>{key===current.key?t('thisEvent')+' / ':''}{t(designs.has(key)?'unlocked':'locked')}</small>
+          <details><summary>{t(key+'Title')}</summary>
           <p>{t(key+'Rule')}</p>
+          {designs.has(key)&&<ul>{earnedOn(key)}</ul>}</details>
         </div>)}</div>
       <div className="tourPrize"><Medal motif="constellation" locked={designs.size<4}/>
-        <div><small>{t('seasonBook')} &middot; {designs.size}/4</small><h2>{t('constellation')}</h2><p>{t('constellationInfo')}</p></div>
+        <div><small>{t('optional')} &middot; {t('seasonBook')} &middot; {designs.size}/4</small><h2>{t('constellation')}</h2><details><summary>{t(designs.size===4?'unlocked':'locked')}</summary><p>{t('constellationInfo')}</p></details></div>
       </div>
       <h2>{t('pastTours')}</h2><Seasons book={book} previous/>
     </>

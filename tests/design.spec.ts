@@ -89,7 +89,7 @@ test('social settings are reached explicitly and never load before the inbox is 
   expect(social).toEqual([])
   await page.getByRole('button',{name:en.inboxPrefs}).click()
   await page.getByLabel('Username',{exact:true}).fill('test'+Math.random().toString(36).slice(2,9))
-  await page.getByRole('button',{name:'Create local account'}).click()
+  await page.getByRole('button',{name:'Set up test inbox'}).click()
   await expect(page.getByLabel('Allow exact username search')).not.toBeChecked()
   await page.getByLabel(en.boardUpdates).uncheck()
   await settings()

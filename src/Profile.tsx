@@ -82,10 +82,13 @@ function Settings(props:ProfileProps) {
   const inbox=useInbox()
   return <div className="settings">
     <section>
-      <h2>{t('displayPrefs')}</h2>
-      <label>{t('language')}<select value={i18n.language} onChange={e=>props.language(e.target.value)}>
+      <h2 id="language-title">{t('language')}</h2>
+      <label><select aria-labelledby="language-title" value={i18n.language} onChange={e=>props.language(e.target.value)}>
         <option value="en" lang="en">English</option><option value="pt-PT" lang="pt-PT">Português (Portugal)</option>
       </select></label>
+    </section>
+    <section>
+      <h2>{t('displayPrefs')}</h2>
       <label>{t('animations')}<select defaultValue={document.documentElement.dataset.motion??'system'} onChange={event=>{
         const mode=event.target.value
         document.documentElement.dataset.motion=mode
@@ -119,9 +122,14 @@ function Settings(props:ProfileProps) {
       {connection&&<><b>✓ {t('connected')}</b>
         <p>{t('complete')} · {connection.total.toLocaleString(i18n.language)}</p>
         <p>{t('checked')} · {new Date(connection.checked).toLocaleString(i18n.language,{dateStyle:'medium',timeStyle:'short'})}</p></>}
+      {live&&<p>{t('syncScope')}</p>}
+      {!live&&<p>{t(personal?'localNote':'offlineAccount')}</p>}
+    </section>
+    <section>
+      <h2>{t('dataControls')}</h2>
       {live?<><details><summary>{t('privacyLabel')}</summary><p>{t('privacy')}</p></details>
         <button onClick={()=>{const account=document.getElementById('account');account?.querySelector('details')?.setAttribute('open','');account?.focus()}}>{t('liveControls')}</button>
-      </>:<p>{t(personal?'localNote':'offlineAccount')}</p>}
+      </>:<p>{t(personal?'profileScope':'demoScope')}</p>}
     </section>
   </div>
 }
@@ -145,6 +153,13 @@ export function Profile(props:ProfileProps){
   const personality=ready?data.personality:'forming'
   const nextLevel=t('until',{level:data.level+1,xp:(data.next-data.xp).toLocaleString(i18n.language)})
   const editor=useRef<HTMLDetailsElement>(null)
+  function inspectRewards(id:string){
+    const list=document.querySelector<HTMLDetailsElement>('#'+id)
+    if(!list)return
+    list.open=true
+    list.querySelector('summary')?.focus()
+    list.scrollIntoView({block:'start'})
+  }
   function editSlot(index:number){
     const panel=editor.current!
     panel.open=true
@@ -166,7 +181,7 @@ export function Profile(props:ProfileProps){
           <h2 dir="auto">{display.alias.trim()||t('playerFallback')}</h2>
           <p className="portraitName">{t('identity')} &middot; {t(personality)}</p>
           <p className="careerLine">
-            <span className="sr">{t(equipped===data.rank?'permanentRank':'titleChoice')}</span>
+            <span>{t(equipped===data.rank?'permanentRank':'titleChoice')}</span>
             <strong>{t(equipped)}</strong>
             {equipped!==data.rank&&<span>{t('permanentRank')} &middot; {t(data.rank)}</span>}
             <span>{t('current',{level:data.level})}</span>
@@ -177,6 +192,7 @@ export function Profile(props:ProfileProps){
             <XP value={data.xp}/>
           </div>
           <p className="nextStep">{nextLevel}</p>
+          {mode==='yourStory'&&<RankHint data={data}/>}
           <details ref={editor} className="wardrobe"><summary>{t('playerEdit')}</summary>
             <label>{t('playerAlias')}<input maxLength={28} autoComplete="off" value={display.alias} onChange={event=>display.setAlias(event.target.value)}/></label>
             <label className="avatarPicker">{t('avatarChoice')}
@@ -217,10 +233,12 @@ export function Profile(props:ProfileProps){
             <div><small>{t('themes')}</small><ThemeChoice/></div>
             <div><small>{t('titleChoice')}</small>
             <button className="link" onClick={()=>editSlot(-1)}>{t(equipped)} &rarr;</button></div>
-            <div><small>{t('specialPins')}</small><b>{inventory.filter(item=>item.prize.date!==undefined).length} / {inventory.length}</b></div>
-            <div><small>{t('seasonBook')}</small><b>{[...stamps.values()].filter(types=>types.size>=3).length}</b></div>
+            <div><small id="pin-name">{t('specialPins')}</small>
+              <button className="link" aria-describedby="pin-name" onClick={()=>inspectRewards('pin-list')}>{inventory.filter(item=>item.prize.date!==undefined).length} / {inventory.length} &rarr;</button></div>
+            <div><small id="stamp-name">{t('seasonBook')}</small>
+              <button className="link" aria-describedby="stamp-name" onClick={()=>inspectRewards('stamp-list')}>{[...stamps.values()].filter(types=>types.size>=3).length} &rarr;</button></div>
             </div>
-        <details><summary>{t('specialPins')}</summary>
+        <details id="pin-list"><summary>{t('specialPins')}</summary>
             <div className="pinInventory">{inventory.map(({prize,root})=>{
             const equipped=display.slots.findIndex(slot=>slot?.key===stageKey(prize))
             return <div className="audit" key={stageKey(prize)}>
@@ -238,7 +256,7 @@ export function Profile(props:ProfileProps){
             </div>
           })}</div>
         </details>
-        <details><summary>{t('seasonBook')}</summary><Seasons book={book}/></details>
+        <details id="stamp-list"><summary>{t('seasonBook')}</summary><Seasons book={book}/></details>
           </div>
           {!!data.days&&<Activity book={book} data={data}/>}
           <details className="habits"><summary>{t('evolve')}</summary>
