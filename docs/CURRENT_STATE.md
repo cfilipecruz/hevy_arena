@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Base 2197643 on fix/refresh-lease. 1.01 reconciled. worker/{connection,auth}.ts, tests/auth.test.ts. TypeScript and ten related OAuth and lease cases passed. Next 2.06, verify that a delayed signed webhook cannot resurrect an already deleted workout. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.
+Branch fix/deleted-workout-replay, base 20eccf4. Use git log -1 for the checkpoint commit. Migration 0013 and worker/reconcile.ts keep deleted workout digests scoped to the current session. tests/auth.test.ts covers delayed delivery, later restoration and erasure. Five affected synthetic tests and TypeScript passed. Next 2.11 and 16.07, handle delayed event reads racing with a newer change-feed commit. Preserve the existing live dependencies and gameplay gate. Preview 4173 serves previews/current.

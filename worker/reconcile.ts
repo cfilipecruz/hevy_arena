@@ -79,6 +79,10 @@ export async function reconcile(env: Bindings, row: Cursor, token: string,
     if(typeof expected==='string')return expected
     // The D1 batch commits the snapshot, queue cleanup and watermark together.
     batch.push(
+      DB.prepare('INSERT OR IGNORE INTO deleted_starts(session,workout) SELECT session,workout FROM activity_changes ' +
+        'WHERE session=? AND started IS NULL').bind(session),
+      DB.prepare('DELETE FROM deleted_starts WHERE session=? AND workout IN ' +
+        '(SELECT workout FROM activity_changes WHERE session=? AND started IS NOT NULL)').bind(session,session),
       DB.prepare('DELETE FROM activity WHERE session=? AND workout IN ' +
         '(SELECT workout FROM activity_changes WHERE session=? AND started IS NULL)').bind(session, session),
       DB.prepare('DELETE FROM workout_events WHERE session=? AND workout IN ' +

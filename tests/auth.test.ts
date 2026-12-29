@@ -19,6 +19,7 @@ db.exec(readFileSync('migrations/0008_import_audit.sql', 'utf8'))
 db.exec(readFileSync('migrations/0009_evidence_revision.sql', 'utf8'))
 db.exec(readFileSync('migrations/0010_private_profiles.sql', 'utf8'))
 db.exec(readFileSync('migrations/0011_retained_receipts.sql', 'utf8'))
+db.exec(readFileSync('migrations/0013_creation_replay.sql', 'utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -488,6 +489,29 @@ test('scheduled reconciliation removes a deleted workout and its queued retry ex
   mock.mockResolvedValueOnce(changes([removed]))
   await maintain(env)
   expect(await (await call('session')).json()).toMatchObject({ total: 0 })
+})
+
+test('a late signed creation cannot restore a reconciled deletion or spend another provider request',async()=>{
+  const {call,mock}=await history()
+  mock.mockResolvedValueOnce(changes([removed]))
+  await maintain(env)
+  db.exec('UPDATE connections SET checked_at=0')
+  const reads=mock.mock.calls.length
+  expect((await deliver()).status).toBe(200)
+  expect(pending()).toHaveLength(0)
+  expect(mock.mock.calls.length).toBe(reads)
+  expect(await (await call('session')).json()).toMatchObject({total:0})
+  expect(db.prepare('SELECT count(*) AS n FROM deleted_starts').get()?.n).toBe(1)
+  db.exec('UPDATE connections SET checked_at=0,events_due=0')
+  mock.mockResolvedValueOnce(changes([updated]))
+  await maintain(env)
+  expect(await (await call('session')).json()).toMatchObject({total:1})
+  expect(db.prepare('SELECT count(*) AS n FROM deleted_starts').get()?.n).toBe(0)
+  db.exec('UPDATE connections SET checked_at=0,events_due=0')
+  mock.mockResolvedValueOnce(changes([removed]))
+  await maintain(env)
+  await call('disconnect')
+  expect(db.prepare('SELECT count(*) AS n FROM deleted_starts').get()?.n).toBe(0)
 })
 
 test('incomplete pages stay private until retry and older events cannot resurrect a deletion', async () => {
