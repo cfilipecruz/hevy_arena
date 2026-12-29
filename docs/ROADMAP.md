@@ -8,9 +8,9 @@ Personality creates curiosity. Progression creates commitment. Rewards encourage
 
 Use the cumulative branch with all prerequisite commits. Production remains the read-only pilot. Run local D1 migrations through 0007 for the [shared inbox](SOCIAL_LOCAL.md) and [private credentials](VAULT.md). The [five destinations](NAVIGATION.md) keep demo controls off live views. Retain the roadmap below for remaining releases. No public activation, commercial integration, cross-account workout scoring, competitions or public verification is authorized.
 
-## Phase 1 · MVP completion
+## Implementation sequence · 29 December
 
-Finish onboarding and existing flows, resolve inconsistent navigation and wording, and remove unfinished interactions. Check the reveal, progression, medals, quests, profile and Friends with synthetic data. Keep manual exchanges separate from the local inbox test. Freeze visual experiments and new features.
+The full inventory is in scope. Start with sync and durable account state, then progression and credentials, discoveries and quests, weekly stories, customization, social play, seasons, community and economy. Review security, privacy and production evidence before deployment and submission preparation. Keep manual exchanges separate from local inbox testing. Preserve existing visual direction.
 
 The local candidate supports manual invitations and cooperative replies, season reward inspection, weekly tracking, historical races, profile customization and rank selection. Browser preferences persist locally. Account customization lasts for the session. Shared inbox testing stays on the local Worker. Competitive divisions and comparisons between accounts await authorization and scoring infrastructure.
 
@@ -18,9 +18,17 @@ The local candidate supports manual invitations and cooperative replies, season 
 
 Validate historical import, live updates, reconciliation, exercise eligibility, progression calculations and production persistence. Confirm Hevy scopes, publish the privacy notice and submit the [review request](HEVY_REVIEW.md). With permission, verify real workout counts, synchronization, edits, deletion, revocation and erasure. Check security, isolation, CPU and quotas. Review migrations, rollback and deployment before release. Validate both languages, narrow screens, keyboard and reduced motion. Rehearse judge access with separate accounts and prepare an accurate synthetic walkthrough. Target 15 January 2027. [Rules](https://www.hevyapp.com/labs/rules/) close entries 17 January 2027 at 07:59 UTC. Confirm working access before claiming eligibility.
 
-## Phase 3 · Future development
+## Conditional implementation
 
 Preserve interactive discoveries, intelligent training observations, advanced personalized quests, richer historical challenges, competitive seasons, social competition, interactive weekly stories and expanded rewards. Prioritize richer private evidence and credentials, then authorized friends, private challenges, teams and community. Require written Hevy approval and participant consent for each shared audience. Keep the submission individual.
+
+See [current state](CURRENT_STATE.md) for validation status. Preserve the inventory criteria below and extend them with these requirements.
+
+- Persist timezone, accessibility, onboarding, notification and privacy choices across sessions. Connected views require actual account data. Keep fiction explicitly labeled.
+- Record discovery evidence, feedback and repeat suppression. Persist selected missions, difficulty, deadlines, day details, saved objectives and rematches. Include stories and reward history.
+- Issue one active unpredictable credential per account, family and stage with rarity, rule version, earned and issued dates. Revoke on loss, issue a fresh code on restoration and erase on deletion. Require publication consent and approval for anonymous lookup, downloads for sharing and QR links.
+- Validate equipped inventory, ordered showcases and seasonal cosmetics on the server. Track private divisions, capped scores, ties, disputes, inactivity, rollover and trophies independently of XP.
+- Require audience controls, reporting, moderation, blocking and deletion for feeds. Keep the idempotent cosmetic ledger and shop disabled pending review. Preserve Pro, sponsored, gym and supplement opportunities pending agreements.
 
 ## Collector edition
 
