@@ -142,6 +142,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 2.07, 2.11 Event replay checks the session lease, event page and pass start before applying corrections, clearing notifications or advancing the watermark. Local tests cover changes of ownership during reads, parity checks and batch submission.
 
+2.04, 2.13 Audited non-final pages reject duplicate IDs within the page or across previously staged pages before an overlap or count request. A duplicate holds the previous published snapshot and schedules a page-one retry after ten minutes. One indexed query checks up to five session-scoped digests. Live quota and parity checks are pending.
+
 2.04, 2.13 Local migration 0015 stores one session-specific digest for the preceding audited page. A changed ID, ordering, start, eligibility or declared page total resets the pass without replacing published history. A missing upgrade digest resets locally. Each later audited page adds one list call. Adjacent reads cannot establish full set equality. Live quota and ID comparison remain required.
 
 2.11, 2.13 Local migration 0014 identifies interrupted count passes. Disabling checks restarts a staged list-only pass from page one without count requests. Re-enabling checks restarts audited staging. Neither transition exposes partial eligibility. Apply locally before toggling the gate.

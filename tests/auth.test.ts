@@ -217,6 +217,59 @@ test('a resumed pre-digest import restarts locally before making another list re
   expect(db.prepare('SELECT page FROM connections').get()?.page).toBe(1)
 })
 
+test.each(['repeat','inside','overlap','earlier'])('restart on a non-final %s duplicate before an extra provider read',async kind=>{
+  const {mock,call}=await connect({...env,ARENA_IMPORT_AUDIT:'1'})
+  const count=()=>Response.json({workout_count:8})
+  const page=(i:number,...ids:string[])=>Response.json({page:i,page_count:4,workouts:ids.map(id=>({...workout,id}))})
+  async function step(...replies:Response[]){
+    db.exec('UPDATE connections SET checked_at=0')
+    for(const reply of replies)mock.mockResolvedValueOnce(reply)
+    return (await (await call('sync')).json()).status
+  }
+  db.exec("INSERT INTO activity SELECT session,'previous',250,1 FROM connections")
+  expect(await step(count(),page(1,'first','second'))).toBe('more')
+  if(kind==='earlier')expect(await step(page(2,'third'),page(1,'first','second'))).toBe('more')
+  const before=mock.mock.calls.length
+  const repeated=kind==='repeat'?page(2,'first','second'):kind==='inside'?page(2,'third','third'):
+    kind==='earlier'?page(3,'fourth','first'):page(2,'second','third')
+  expect(await step(repeated)).toBe('retry')
+  expect(mock.mock.calls.length-before).toBe(1)
+  expect(db.prepare('SELECT page,checked_at>unixepoch()+590 AS paused FROM connections').get())
+    .toMatchObject({page:1,paused:1})
+  expect(db.prepare('SELECT started FROM activity').all()).toEqual([{started:250}])
+  expect(await (await call('session')).json()).toMatchObject({total:1,portrait:null})
+  const requests=mock.mock.calls.length
+  await maintain(env)
+  expect(mock.mock.calls.length).toBe(requests)
+  expect(await step(Response.json({workout_count:1}),Response.json({page:1,page_count:1,workouts:[workout]}),
+    Response.json({workout_count:1}))).toBe('complete')
+  expect(db.prepare('SELECT * FROM import_starts').all()).toHaveLength(0)
+  expect(await (await call('session')).json()).toMatchObject({page:0,total:1,portrait:null})
+})
+
+test('a provider repeating full pages without page totals stops at the second request',async()=>{
+  const {mock,call}=await connect({...env,ARENA_IMPORT_AUDIT:'1'})
+  const full=()=>Response.json({workouts:Array.from({length:5},(_,i)=>({...workout,id:'day'+i}))})
+  mock.mockResolvedValueOnce(Response.json({workout_count:12})).mockResolvedValueOnce(full())
+  expect(await (await call('sync')).json()).toMatchObject({status:'more'})
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(full())
+  expect(await (await call('sync')).json()).toMatchObject({status:'retry'})
+  expect(mock.mock.calls.length).toBe(4)
+  expect(await (await call('session')).json()).toMatchObject({page:1,total:0,portrait:null})
+  expect(db.prepare('SELECT count(*) AS stored FROM import_starts').get()?.stored).toBe(5)
+})
+
+test('a duplicate on the opening audited page never creates a staging checkpoint',async()=>{
+  const {mock,call}=await connect({...env,ARENA_IMPORT_AUDIT:'1'})
+  mock.mockResolvedValueOnce(Response.json({workout_count:7}))
+    .mockResolvedValueOnce(Response.json({page:1,page_count:2,workouts:[workout,workout]}))
+  expect(await (await call('sync')).json()).toMatchObject({status:'retry'})
+  expect(db.prepare('SELECT * FROM import_audits').all()).toHaveLength(0)
+  expect(db.prepare('SELECT * FROM import_starts').all()).toHaveLength(0)
+  expect(await (await call('session')).json()).toMatchObject({page:1,total:0,portrait:null})
+})
+
 test('a shrinking final page restarts the audited import without publishing an incomplete replacement',async()=>{
   const {call,mock}=await connect({...env,ARENA_IMPORT_AUDIT:'1'})
   mock.mockResolvedValueOnce(Response.json({workout_count:6}))

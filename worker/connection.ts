@@ -210,18 +210,34 @@ async function readPage(env: Bindings, row: Connection, token: string) {
     }
   }
   const table = staged ? 'import_starts' : 'activity'
+  const more = pages === undefined ? list.length === 5 : row.page < pages
+  const ids = new Set<string>()
   if(!audit&&staged&&row.page===1){
     batch.push(DB.prepare('DELETE FROM import_starts WHERE session=? AND '+guard).bind(row.session,...claim))
   }
   for (const item of list) {
     const time = typeof item?.start_time==='string'?Date.parse(item.start_time):NaN
     if (typeof item?.id !== 'string' || !item.id || !Number.isFinite(time)) return invalid()
+    const key=await hash(row.account + ':' + item.id)
+    ids.add(key)
     batch.push(env.DB.prepare(
       `INSERT INTO ${table}(session,workout,started,eligible) SELECT session,?,?,? FROM connections WHERE ${pageOwner} ` +
       'ON CONFLICT(session,workout) DO UPDATE SET started=excluded.started,eligible=excluded.eligible'
-    ).bind(await hash(row.account + ':' + item.id), time, eligibility(item), ...claim))
+    ).bind(key, time, eligibility(item), ...claim))
   }
-  const more = pages === undefined ? list.length === 5 : row.page < pages
+  if(audit&&more&&ids.size){
+    // Non-final pages stage and advance together. An existing key therefore
+    // belongs to an earlier page, even if the provider omits the page total.
+    // Page one replaces an abandoned candidate. A final page can be retried
+    // after its rows were staged but before the publication transaction ran.
+    const repeated=ids.size!==list.length||row.page>1&&await DB.prepare(
+      'SELECT 1 FROM import_starts WHERE session=? AND workout IN ('+Array(ids.size).fill('?').join(',')+') LIMIT 1'
+    ).bind(row.session,...ids).first()
+    if(repeated){
+      await restart.run()
+      return 'retry'
+    }
+  }
   if(boundary){
     // Read the previous cursor *after* reading the new one. Equal totals alone
     // allow a replacement at the head to shift the boundary without a duplicate.
