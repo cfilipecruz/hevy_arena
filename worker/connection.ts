@@ -1,5 +1,6 @@
 import { eligibility } from './eligibility'
 import { hasProfiles, hasReceipts, removeConnection } from './profile'
+import { reviewReceipts } from './vault'
 import { reconcile, type Cursor } from './reconcile'
 import { hash, now, lifetime } from './identity'
 export { hash, now, lifetime } from './identity'
@@ -16,11 +17,11 @@ export type Bindings = {
 }
 type Tokens = { access_token: string; refresh_token: string; expires_in: number }
 type Connection = Cursor & {
+  busy_until: number
   credentials: string; refresh_at: number; page: number
 }
 const bytes = new TextEncoder()
-const hex = (b: Uint8Array) => Array.from(b, n => n.toString(16).padStart(2, '0')).join('')
-export const random = () => hex(crypto.getRandomValues(new Uint8Array(32)))
+export { random } from './identity'
 
 async function key(env: Bindings) {
   const raw = Uint8Array.from(atob(env.ARENA_TOKEN_KEY), c => c.charCodeAt(0))
@@ -248,6 +249,7 @@ export async function sync(env: Bindings, session: string, scheduled = false) {
       .bind(session).first<{ checked_at: number }>()
     return !status ? 'ended' : status.checked_at > now() ? 'retry' : 'busy'
   }
+  let review=false
   try {
     const saved = await open(env, row)
     let token: string | null = saved.access_token
@@ -266,12 +268,18 @@ export async function sync(env: Bindings, session: string, scheduled = false) {
     ).bind(session).first<Pending>()
     if (pending) return await readEvent(env, row, token, pending)
     if (row.page) return await readPage(env, row, token)
-    if (row.events_due <= now()) return await reconcile(env, row, token)
+    if (row.events_due <= now()) {
+      const state=await reconcile(env,row,token)
+      review=state==='complete'&&env.ARENA_LOCAL_RETENTION==='1'
+      return state
+    }
     return row.events_started ? 'retry' : 'complete'
   } catch {
     return 'retry'
   } finally {
-    await env.DB.prepare('UPDATE connections SET busy_until=0 WHERE session=?').bind(session).run()
+    await env.DB.prepare('UPDATE connections SET busy_until=0 WHERE session=? AND busy_until=?')
+      .bind(session,row.busy_until).run()
+    if(review)await reviewReceipts(env,session)
   }
 }
 

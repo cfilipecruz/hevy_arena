@@ -524,6 +524,23 @@ test('malformed events and an empty stream never imply deletion', async () => {
   expect(await (await call('session')).json()).toMatchObject({ total: 1 })
 })
 
+test('only the final settled page of the change feed rechecks local receipt eligibility',async()=>{
+  const {mock}=await history()
+  db.exec(`UPDATE activity SET eligible=1;
+    INSERT INTO vault_limits(session,zone,minute,requests) SELECT session,'UTC',0,0 FROM connections;
+    INSERT INTO credentials(session,digest,award,tier,version,earned,evidence)
+      SELECT session,'fixture','debut',0,1,1,'[1,1,1,true]' FROM connections`)
+  const enabled={...env,ARENA_LOCAL_RETENTION:'1'}
+  mock.mockResolvedValueOnce(changes([removed],1,2))
+  await maintain(enabled)
+  expect(db.prepare('SELECT status FROM credentials').get()).toMatchObject({status:'valid'})
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(changes([updated],2,2))
+  await maintain(enabled)
+  expect(db.prepare('SELECT status FROM credentials').get()).toMatchObject({status:'corrected'})
+  expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
+})
+
 test('disconnect during reconciliation cannot restore history', async () => {
   const { call, mock } = await history()
   mock.mockImplementationOnce(async () => {

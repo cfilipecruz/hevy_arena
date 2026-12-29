@@ -114,6 +114,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 ### 2 Connector
 
+5.09, 5.27 The local candidate reconciles active credentials after a complete provider pass. Staged pages cannot retract eligibility. Later restoration requires a fresh opt-in code. Live capacity and edit validation remain open.
+
 5.02, 5.11, 5.13 Local-only receipt retention requires explicit per-code approval. Migration 0011 reattaches eligible stages to the same owner after reconnect. Revalidate each use. Keep the existing pilot disclosure and erasure model in force until new terms are approved.
 
 5.12, 5.15, 5.18 Private code copy and file download use the original receipt. Each download revalidates the code without issuing another one. Owner-only text files are snapshots with the current connection deadline. Public sharing remains closed.

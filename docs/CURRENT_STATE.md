@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Base 3faf353 on feat/owner-receipt-continuity. 1.01 reconciled. worker/{vault,profile,connection}.ts, src/Vault.tsx and 0011. TypeScript, local build, targeted vault, deletion and bilingual mobile download cases passed after adding the missing credential schema to the auth fixture. Next 5.09, handle revalidation after provider corrections. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.
+Base 980f9d6 on fix/receipt-eligibility-replay. 1.01 reconciled. worker/{connection,vault,identity}.ts and tests/{auth,vault}.test.ts. TypeScript, six affected cases and a two-page change replay passed locally. Next 5.24 and 5.26, implement local publication withdrawal and explicit gating. Existing preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.

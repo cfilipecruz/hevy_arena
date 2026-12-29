@@ -1,6 +1,7 @@
 import {Hono} from 'hono'
 import {getCookie} from 'hono/cookie'
-import {hash,lifetime,random,type Bindings} from './connection'
+import type { Bindings } from './connection'
+import {hash,lifetime,random} from './identity'
 import {localCalendar} from '../src/trainingCalendar'
 import {journal,type Award} from '../src/journal'
 import {discoveries} from './discoveries'
@@ -21,6 +22,54 @@ export function evaluatePrivate(times:number[],zone:string,now:number,pt:boolean
   return [...regular,...discoveries(data,pt)].map(a=>({
     ...a,days:counts.get(a.date)??0,historical:imported.has(a.date)
   }))
+}
+
+async function evaluateOwner(env:Bindings,session:string,zone:string,pt:boolean,durable:boolean){
+  const {DB}=env
+  const row=await DB.prepare(`SELECT expires,evidence_revision AS revision FROM connections c
+    WHERE session=? AND ${settled}`).bind(session).first<{expires:number,revision:number}>()
+  if(!row)return
+  const starts=await startsFor(DB,session,row.revision)
+  if(!starts)return
+  const retained=durable?await DB.prepare(`SELECT connected FROM retained_receipts
+    WHERE account=(SELECT account FROM connections WHERE session=? AND expires>unixepoch())
+      AND retain_until>unixepoch() ORDER BY consented LIMIT 1`).bind(session)
+    .first<{connected:number}>():null
+  const connectedAt=retained?.connected??row.expires-lifetime
+  const evaluated=evaluatePrivate(starts,zone,Date.now(),pt,connectedAt*1000)
+  const evidence=(a:typeof evaluated[number])=>JSON.stringify([a.days,a.goal,a.value,a.historical])
+  const stages=new Map(evaluated.map(a=>[String(a.id),a]))
+  function match(cert:RecordRow){
+    const a=stages.get(cert.award)
+    if(a&&a.tier===cert.tier&&a.version===cert.version&&a.date===cert.earned&&evidence(a)===cert.evidence)return a
+  }
+  return {row,connectedAt,evaluated,evidence,match}
+}
+
+async function correct(env:Bindings,session:string,review:NonNullable<Awaited<ReturnType<typeof evaluateOwner>>>){
+  const {DB}=env
+  const list=await DB.prepare(`SELECT digest,award,tier,version,earned,evidence,issued,status FROM credentials
+    WHERE session=? AND status='valid'`).bind(session).all<RecordRow>()
+  const affected=list.results.filter(cert=>!review.match(cert)).map(cert=>cert.digest)
+  if(affected.length){
+    await DB.prepare(`UPDATE credentials SET status='corrected' WHERE session=? AND status='valid'
+      AND digest IN (SELECT value FROM json_each(?)) AND EXISTS (${guard})`)
+      .bind(session,JSON.stringify(affected),session,review.row.revision).run()
+  }
+  if(!await DB.prepare(guard).bind(session,review.row.revision).first())return
+  return list.results.filter(cert=>!affected.includes(cert.digest))
+}
+
+// Keep scheduled evaluation confined to the local, explicitly enabled candidate.
+// The interactive paths also check live evidence if the scheduled review was interrupted.
+export async function reviewReceipts(env:Bindings,session:string){
+  if(env.ARENA_LOCAL_RETENTION!=='1')return
+  const limit=await env.DB.prepare(`SELECT zone FROM vault_limits v WHERE session=?
+    AND EXISTS (SELECT 1 FROM credentials WHERE session=v.session AND status='valid')`)
+    .bind(session).first<{zone:string}>()
+  if(!limit)return
+  const review=await evaluateOwner(env,session,limit.zone,false,true)
+  if(review)await correct(env,session,review)
 }
 
 export const vault=new Hono<{Bindings:Bindings&{ARENA_PRIVATE_VAULT?:string}}>()
@@ -55,22 +104,11 @@ vault.post('/',async c=>{
     return c.json({revoked:true})
   }
   zone=limit.zone
-  const row=await DB.prepare(`SELECT expires,evidence_revision AS revision FROM connections c
-    WHERE session=? AND ${settled}`).bind(session).first<{expires:number,revision:number}>()
-  if(!row)return c.body(null,409)
-  const starts=await startsFor(DB,session,row.revision)
-  if(!starts)return c.body(null,409)
   const durable=local&&await hasReceipts(c.env)
   if(body.action==='retain'&&!durable)return c.body(null,409)
-  const retained=durable?await DB.prepare(`SELECT connected FROM retained_receipts
-    WHERE account=(SELECT account FROM connections WHERE session=? AND expires>unixepoch())
-      AND retain_until>unixepoch() ORDER BY consented LIMIT 1`).bind(session)
-    .first<{connected:number}>():null
-  const connectedAt=retained?.connected??row.expires-lifetime
-  const evaluated=evaluatePrivate(starts,zone,Date.now(),body.lang==='pt-PT',connectedAt*1000)
-  const evidence=(a:typeof evaluated[number])=>JSON.stringify([a.days,a.goal,a.value,a.historical])
-  const match=(cert:RecordRow)=>evaluated.find(a=>a.id===cert.award&&a.tier===cert.tier&&
-    a.version===cert.version&&a.date===cert.earned&&evidence(a)===cert.evidence)
+  const review=await evaluateOwner(c.env,session,zone,body.lang==='pt-PT',durable)
+  if(!review)return c.body(null,409)
+  const {row,connectedAt,evaluated,evidence,match}=review
   // Owner lookup never accepts a recipient from the client. Never disclose a foreign receipt.
   if(body.action==='verify'||body.action==='retain'){
     if(typeof body.code!=='string'||!/^[a-f0-9]{64}$/.test(body.code))return c.body(null,400)
@@ -111,14 +149,8 @@ vault.post('/',async c=>{
     if(result.meta.changes!==1)return c.body(null,409)
     return c.json({code})
   }
-  const list=await DB.prepare(`SELECT digest,award,tier,version,earned,evidence,issued,status FROM credentials
-    WHERE session=? AND status='valid'`).bind(session).all<RecordRow>()
-  const changed=list.results.filter(cert=>!match(cert)).map(cert=>cert.digest)
-  if(changed.length){
-    await DB.prepare(`UPDATE credentials SET status='corrected' WHERE session=? AND status='valid'
-      AND digest IN (SELECT value FROM json_each(?)) AND EXISTS (${guard})`)
-      .bind(session,JSON.stringify(changed),session,row.revision).run()
-  }
-  const awards=evaluated.map(a=>({...a,issued:list.results.find(r=>r.award===a.id&&match(r))?.issued}))
+  const list=await correct(c.env,session,review)
+  if(!list)return c.body(null,409)
+  const awards=evaluated.map(a=>({...a,issued:list.find(r=>r.award===a.id&&r.tier===a.tier)?.issued}))
   return c.json({awards,zone,expires:row.expires,connectedAt})
 })

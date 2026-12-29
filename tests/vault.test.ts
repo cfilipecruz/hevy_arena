@@ -3,7 +3,8 @@ import {readFileSync,readdirSync} from 'node:fs'
 import {test,expect} from 'vitest'
 import app from '../worker'
 import {hash} from '../worker/identity'
-import {evaluatePrivate} from '../worker/vault'
+import {evaluatePrivate,reviewReceipts} from '../worker/vault'
+import type { Bindings } from '../worker/connection'
 import {localCalendar} from '../src/trainingCalendar'
 
 const origin='http://localhost:3000'
@@ -36,7 +37,7 @@ async function setup(retain=false){
   const session=(zone:string)=>app.request(origin+'/api/auth/hevy/session',{headers:{
     Cookie:'local-session='+cookie,'X-Arena-Portrait':'1','X-Arena-Zone':zone
   }},env)
-  return {db,post,session,env}
+  return {db,post,session,env:env as unknown as Bindings}
 }
 test('remembering a private code needs specific consent and a local gate',async()=>{
   const {post}=await setup()
@@ -72,14 +73,19 @@ test('only the original account can restore a retained stage after an entirely n
 })
 
 test('retained codes are withdrawn on correction and removed at expiry before reconnect',async()=>{
-  const {db,post}=await setup(true)
+  const {db,post,env}=await setup(true)
   const issue={action:'issue',id:'debut',consent:true}
   const {code}=await (await post(issue)).json()
   await post({action:'retain',code,consent:true})
-  db.exec('UPDATE activity SET eligible=0')
-  await post()
+  db.exec('UPDATE connections SET events_started=unixepoch();UPDATE activity SET eligible=0')
+  const owner=await hash(cookie)
+  await reviewReceipts(env,owner)
+  expect(db.prepare('SELECT * FROM retained_receipts').all()).toHaveLength(1)
+  db.exec('UPDATE connections SET events_started=0')
+  await reviewReceipts(env,owner)
   expect(db.prepare('SELECT * FROM retained_receipts').all()).toHaveLength(0)
   db.exec('UPDATE activity SET eligible=1')
+  expect(await (await post({action:'verify',code})).json()).toEqual({status:'corrected'})
   const fresh=await (await post(issue)).json()
   expect(fresh.code===code).toBe(false)
   await post({action:'retain',code:fresh.code,consent:true})
