@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Base 6563922 on fix/account-calendar. 1.01 reconciled. src/trainingCalendar.ts, worker/{vault,auth}.ts, connected profile components and tests/{vault.test,preferences.spec}.ts. Eight vault checks, TypeScript, build and bilingual mobile settings passed. Next 5.01–15, review durable owner evidence and pilot gates. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.
+Base 75f828c on feat/private-certificate-download. 1.01 reconciled. src/Vault.tsx, worker/vault.ts, tests/album.spec.ts, localized strings. Build, TypeScript, two vault tests and the PT download and revocation browser case passed. Next 5.11, design opt-in local reauthorization continuity without retaining raw history. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.

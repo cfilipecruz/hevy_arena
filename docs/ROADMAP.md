@@ -114,6 +114,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 ### 2 Connector
 
+5.12, 5.15, 5.18 Private code copy and file download use the original receipt. Each download revalidates the code without issuing another one. Owner-only text files are snapshots with the current connection deadline. Public sharing remains closed.
+
 2.16 Connected views use the pinned receipt calendar after the first private audit. DST, repeated hours, Monday rollover and cross-device timezone checks pass locally. Travel and production CPU checks remain open.
 
 2.20–22 Provider event denial (401 or 403) removes the session, staged corrections and linked opt-in settings. Erasure and cleanup check for the profile table even when new consents are disabled. Validate with the authorized D1 pilot.
@@ -234,10 +236,10 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 5.12 P download deduplication
 - [ ] 5.13 P durable registry
 - [ ] 5.14 P private generation
-- [ ] 5.15 M download
+- [ ] 5.15 G private en and pt-PT text download after a fresh owner verification
 - [ ] 5.16 M verification URL
 - [ ] 5.17 M optional QR
-- [ ] 5.18 M copy
+- [ ] 5.18 G private clipboard action with manual fallback
 - [ ] 5.19 E share
 - [ ] 5.20 M anonymous page
 - [ ] 5.21 M manual lookup

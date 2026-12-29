@@ -75,7 +75,7 @@ vault.post('/',async c=>{
         .bind(session,digest,session,row.revision).run()
       return c.json({status:'corrected'})
     }
-    return c.json({status:'valid',award,issued:cert.issued,zone})
+    return c.json({status:'valid',award,issued:cert.issued,zone,expires:row.expires})
   }
   if(body.action==='issue'){
     const a=evaluated.find(a=>a.id===body.id)

@@ -1,5 +1,46 @@
 import {test,expect} from '@playwright/test'
 import en from '../src/locales/en.json' with {type:'json'}
+import pt from '../src/locales/pt-PT.json' with {type:'json'}
+import {readFile} from 'node:fs/promises'
+
+test('download verifies again, localizes the private file and never issues a second credential',async({page})=>{
+  const now=Math.floor(Date.now()/1000)
+  const synthetic='a'.repeat(64)
+  const actions:string[]=[]
+  await page.route('**/api/auth/hevy/session',r=>r.fulfill({json:{
+    connected:true,total:1,page:0,reconcile_due:0,expires:now+3600,portrait:[(now-7200)*1000],vault:true
+  }}))
+  await page.route('**/api/auth/hevy/vault',r=>{
+    const body=r.request().postDataJSON()
+    actions.push(body.action)
+    if(actions.length===3)return r.fulfill({json:{status:'revoked'}})
+    return r.fulfill({json:{
+      status:'valid',issued:now,expires:now+3600,zone:'Europe/Lisbon',
+      award:{id:'fixture',title:'Teste',tier:0,version:2,date:19000,days:1,
+        rule:'Synthetic',value:1,goal:1,historical:true}
+    }})
+  })
+  await page.goto('/#connected')
+  await page.locator('header select').selectOption('pt-PT')
+  await page.locator('.avatarJump').click()
+  const panel=page.locator('.vault')
+  await panel.locator('summary').first().click()
+  await panel.getByRole('button',{name:'Verificar código'}).click()
+  await panel.locator('textarea').fill(synthetic)
+  await panel.locator('form button').last().click()
+  const save=panel.getByRole('button',{name:pt.downloadReceipt})
+  const [file]=await Promise.all([page.waitForEvent('download'),save.click()])
+  expect(file.suggestedFilename()).toBe('arena-certificado.txt')
+  const content=await readFile(await file.path(),'utf8')
+  for(const field of [pt.privateReceipt,pt.bronze,'Teste','v2',synthetic,'Europe/Lisbon',pt.receiptScope]){
+    expect(content.includes(field)).toBe(true)
+  }
+  expect(content.includes('Synthetic')).toBe(false)
+  await save.click()
+  await expect(panel.getByRole('status')).toContainText('Revogado')
+  await expect(save).toHaveCount(0)
+  expect(actions).toEqual(['verify','verify','verify'])
+})
 
 test('one evolving card turns continuously in place with independent stages',async({page})=>{
   await page.setViewportSize({width:390,height:844})
