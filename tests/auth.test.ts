@@ -538,6 +538,63 @@ const removed = { type: 'deleted', id: workout.id, deleted_at: '2026-10-13T10:00
 const updated = { type: 'updated', workout }
 const changes = (events: unknown[], page = 1, page_count = 1) => Response.json({ events, page, page_count })
 
+test.each(['page','count','feed','parity','webhook'])('provider pause on %s is shared by scheduled and interactive reads',async source=>{
+  const {call,mock}=await connect({...env,ARENA_IMPORT_AUDIT:['count','parity'].includes(source)?'1':'0'})
+  if(source==='feed'||source==='parity')db.exec('UPDATE connections SET page=0,events_due=0')
+  if(source==='parity')mock.mockResolvedValueOnce(changes([]))
+  mock.mockResolvedValueOnce(new Response(null,{status:429,headers:{'Retry-After':'1800'}}))
+  if(source==='webhook')await deliver()
+  else await call('sync')
+  const count=mock.mock.calls.length
+  expect(count).toBe(source==='parity'?3:2)
+  const owner=await (await call('session')).json()
+  expect(owner.wait_seconds).toBeGreaterThan(1780)
+  expect(owner.wait_seconds).toBeLessThanOrEqual(1801)
+  expect(owner.portrait).toBeNull()
+  await maintain(env)
+  expect(await (await call('sync')).json()).toEqual({status:'retry'})
+  expect(mock.mock.calls.length).toBe(count)
+  expect(db.prepare('SELECT page,events_since FROM connections').get())
+    .toMatchObject({page:source==='feed'||source==='parity'?0:1,events_since:0})
+})
+
+test.each([
+  [429,'0',1],[429,'-200',600],[429,'1.2',600],[429,'invalid',600],
+  [429,'9'.repeat(60),86400],[503,'33',33],
+  [429,'Thu, 01 Jan 2026 00:01:30 GMT',90],[429,'Wed, 31 Dec 2025 23:59:59 GMT',600],
+] as const)('bounded provider delay for %i and %s',async(status,hint,delay)=>{
+  const {providerDelay}=await import('../worker/providerDelay')
+  expect(providerDelay(new Response(null,{status,headers:{'Retry-After':hint,Date:'Thu, 01 Jan 2026 00:00:00 GMT'}}))).toBe(delay)
+})
+
+test('a short feed pause resumes on the same event page without spending extra calls',async()=>{
+  const {mock,call}=await history()
+  mock.mockResolvedValueOnce(changes([removed],1,2))
+  await maintain(env)
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(new Response(null,{status:503,headers:{'Retry-After':'45'}}))
+  await maintain(env)
+  const state=db.prepare('SELECT checked_at,events_due,events_page,events_since,events_started FROM connections').get()!
+  expect(state).toMatchObject({events_page:2,events_since:0})
+  expect(state.events_started).toBeGreaterThan(0)
+  expect(state.checked_at).toBe(state.events_due)
+  expect(await (await call('session')).json()).toMatchObject({portrait:null,reconcile_due:1})
+  db.exec('UPDATE connections SET checked_at=0,events_due=0')
+  mock.mockResolvedValueOnce(changes([updated],2,2))
+  await maintain(env)
+  expect(await (await call('session')).json()).toMatchObject({total:0,reconcile_due:0})
+})
+
+test('a late history rate limit cannot pause the next import owner',async()=>{
+  const {mock,call}=await connect()
+  mock.mockImplementationOnce(async()=>{
+    db.exec('UPDATE connections SET busy_until=unixepoch()+170,checked_at=0')
+    return new Response(null,{status:429,headers:{'Retry-After':'3600'}})
+  })
+  expect(await (await call('sync')).json()).toMatchObject({status:'retry'})
+  expect(db.prepare('SELECT checked_at,page FROM connections').get()).toMatchObject({checked_at:0,page:1})
+})
+
 test('scheduled reconciliation removes a deleted workout and its queued retry exactly once', async () => {
   const { call, mock } = await history()
   db.exec("INSERT INTO workout_events(session,workout,encrypted_id,due) SELECT session,workout,'fixture',unixepoch()+600 FROM activity")

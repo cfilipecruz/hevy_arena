@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Branch fix/grant-erasure-ownership on 1093a36. See git log -1 for the checkpoint. worker/{profile,connection,reconcile}.ts and tests/{auth,recovery}.test.ts protect replacement claims during erasure. Four failure reproductions, 32 affected cases, a rollback and retry rehearsal, and TypeScript passed. Next 2.12 and 16.09, apply consistent provider backoff to import and event reads. Continue independent work within approval gates. Local preview 4173 serves previews/current.
+Branch fix/provider-backoff on 4139315. Use git log -1 for the checkpoint. worker/{providerDelay,connection,reconcile}.ts and tests/auth.test.ts. Five synthetic rate-limit failures reproduced, then nine route cases and ten timing, resumption and stale-owner cases passed. TypeScript passed. Next 2.12 and 16.09, handle transient provider failures without a Retry-After header across history and event reads. Preserve current OAuth rotation and live review gates. Preview 4173 serves previews/current.

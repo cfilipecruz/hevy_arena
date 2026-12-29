@@ -1,5 +1,6 @@
 import { eligibility } from './eligibility'
 import { removeConnection } from './profile'
+import {pauseReads,providerDelay} from './providerDelay'
 import type { Bindings } from './connection'
 import { hash, lifetime, now } from './identity'
 
@@ -43,8 +44,9 @@ export async function reconcile(env: Bindings, row: Cursor, token: string,
   if (response.status === 401 || response.status === 403) {
     return await removeConnection(env,session,row.busy_until) ? 'ended' : 'retry'
   }
-  if (response.status === 429) {
-    await DB.prepare('UPDATE connections SET checked_at=unixepoch()+600 WHERE '+active).bind(...held).run()
+  const pause=providerDelay(response)
+  if (pause!==undefined) {
+    await DB.prepare(pauseReads+active).bind(pause,...held).run()
   }
   if (!response.ok) return 'retry'
   const body = await response.json() as { page: number; page_count: number; events: unknown }

@@ -1,4 +1,5 @@
 import { eligibility } from './eligibility'
+import {pauseReads,providerDelay} from './providerDelay'
 import { hasProfiles, hasReceipts, removeConnection } from './profile'
 import { reviewReceipts } from './vault'
 import { reconcile, type Cursor } from './reconcile'
@@ -119,8 +120,9 @@ async function historyRequest(env: Bindings, row: Connection, token: string, pat
   if (response.status === 401 || response.status === 403) {
     return await removeConnection(env,row.session,row.busy_until) ? 'ended' : 'retry'
   }
-  if (response.status === 429) {
-    await env.DB.prepare('UPDATE connections SET checked_at=unixepoch()+600 WHERE '+pageOwner).bind(...pageClaim(row)).run()
+  const pause=providerDelay(response)
+  if (pause!==undefined) {
+    await env.DB.prepare(pauseReads+pageOwner).bind(pause,...pageClaim(row)).run()
     return 'retry'
   }
   return response.ok ? response : 'retry'
@@ -240,9 +242,10 @@ async function readEvent(env: Bindings, row: Connection, token: string, event: P
   if (response.status === 401 || response.status === 403) {
     return await removeConnection(env,row.session,row.busy_until) ? 'ended' : 'retry'
   }
-  if (response.status === 429) {
-    await env.DB.prepare('UPDATE connections SET checked_at=unixepoch()+600 WHERE session=? AND busy_until=? AND busy_until>unixepoch()')
-      .bind(row.session,row.busy_until).run()
+  const pause=providerDelay(response)
+  if (pause!==undefined) {
+    await env.DB.prepare(pauseReads+'session=? AND busy_until=? AND busy_until>unixepoch() AND expires>unixepoch()')
+      .bind(pause,row.session,row.busy_until).run()
     return 'retry'
   }
   if (response.status === 404 && event.attempts >= 3) {

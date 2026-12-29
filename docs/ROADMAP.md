@@ -154,6 +154,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 2.16 Connected views use the pinned receipt calendar after the first private audit. DST, repeated hours, Monday rollover and cross-device timezone checks pass locally. Travel and production CPU checks remain open.
 
+2.12, 16.09 Import pages, counts, change-feed reads and webhook lookups now respect Retry-After seconds or HTTP dates on 429 and hinted 503 responses. The session, scheduler and sync claim share one D1 deadline. Synthetic coverage includes stale requests and page resumption. Provider quotas and live behavior remain open.
+
 2.12, 2.20 D1 checks the current sync lease in the provider-denial erasure transaction. Late responses from superseded history, feed, webhook and renewal requests preserve the active owner and retained data. Explicit disconnect still works independently of the sync lease.
 
 2.20–22 Provider event denial (401 or 403) removes the session, staged corrections and linked opt-in settings. Erasure and cleanup check for the profile table even when new consents are disabled. Validate with the authorized D1 pilot.
