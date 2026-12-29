@@ -19,6 +19,7 @@ export type Bindings = {
 }
 type Tokens = { access_token: string; refresh_token: string; expires_in: number }
 type Connection = Cursor & {
+  import_mode?: 'direct'|'counted'|'replay'
   busy_until: number
   credentials: string; refresh_at: number; page: number
 }
@@ -140,13 +141,22 @@ async function readPage(env: Bindings, row: Connection, token: string) {
   const guard = 'EXISTS (SELECT 1 FROM connections WHERE '+pageOwner+')'
   const restart = DB.prepare('UPDATE connections SET page=1,checked_at=unixepoch()+600 WHERE '+pageOwner).bind(...claim)
   const audit = env.ARENA_IMPORT_AUDIT === '1'
+  // When count access closes, restart the whole candidate with list reads only.
+  // Keep the published history intact until the replacement's final page.
+  if(!audit&&row.import_mode==='counted'){
+    const reset=await DB.batch([
+      DB.prepare("UPDATE connections SET page=1,import_mode='replay' WHERE "+pageOwner+" AND import_mode='counted' RETURNING page")
+        .bind(...claim),
+      DB.prepare("DELETE FROM import_starts WHERE session=? AND EXISTS (SELECT 1 FROM connections WHERE session=? "+
+        "AND page=1 AND busy_until=? AND import_mode='replay')").bind(row.session,row.session,row.busy_until),
+    ])
+    return reset[0]?.results?.length?'more':'retry'
+  }
+  const staged=audit||row.import_mode==='replay'
   const batch = []
-  if (audit && row.page > 1) {
-    const pending = await DB.prepare('SELECT expected FROM import_audits WHERE session=?').bind(row.session).first()
-    if (!pending) {
-      await DB.prepare('UPDATE connections SET page=1 WHERE '+pageOwner).bind(...claim).run()
-      return 'more'
-    }
+  if (audit && row.page > 1 && row.import_mode!=='counted') {
+    await DB.prepare('UPDATE connections SET page=1 WHERE '+pageOwner).bind(...claim).run()
+    return 'more'
   }
   if (audit && row.page === 1) {
     const expected = await providerCount(env, row, token)
@@ -164,7 +174,7 @@ async function readPage(env: Bindings, row: Connection, token: string) {
   const pages = body.page_count
   if (pages !== undefined) {
     if (!Number.isSafeInteger(pages) || pages < 0) return invalid()
-    if (audit && row.page > 1 && (pages < row.page || list.length === 0)) {
+    if (staged && row.page > 1 && (pages < row.page || list.length === 0)) {
       // An edit may have removed the requested tail. A retry of that cursor alone
       // could never progress. Keep the published history until a stable replacement.
       await restart.run()
@@ -176,7 +186,10 @@ async function readPage(env: Bindings, row: Connection, token: string) {
       return invalid()
     }
   }
-  const table = audit ? 'import_starts' : 'activity'
+  const table = staged ? 'import_starts' : 'activity'
+  if(!audit&&staged&&row.page===1){
+    batch.push(DB.prepare('DELETE FROM import_starts WHERE session=? AND '+guard).bind(row.session,...claim))
+  }
   for (const item of list) {
     const time = typeof item?.start_time==='string'?Date.parse(item.start_time):NaN
     if (typeof item?.id !== 'string' || !item.id || !Number.isFinite(time)) return invalid()
@@ -186,17 +199,20 @@ async function readPage(env: Bindings, row: Connection, token: string) {
     ).bind(await hash(row.account + ':' + item.id), time, eligibility(item), ...claim))
   }
   const more = pages === undefined ? list.length === 5 : row.page < pages
-  if (audit && !more) {
-    const finalCount = await providerCount(env, row, token)
-    if (typeof finalCount !== 'number') return finalCount
+  if (staged && !more) {
+    const finalCount = audit ? await providerCount(env, row, token) : undefined
+    if (typeof finalCount === 'string') return finalCount
     if(batch.length)await DB.batch(batch)
-    const counts = await DB.prepare('SELECT expected, (SELECT count(*) FROM import_starts WHERE session=?) AS stored ' +
-      'FROM import_audits WHERE session=?').bind(row.session, row.session).first<{ expected: number; stored: number }>()
-    if (!counts || counts.expected !== finalCount || counts.stored !== finalCount) {
-      await restart.run()
-      return 'retry'
+    if(finalCount!==undefined){
+      const counts = await DB.prepare('SELECT expected, (SELECT count(*) FROM import_starts WHERE session=?) AS stored ' +
+        'FROM import_audits WHERE session=?').bind(row.session, row.session).first<{ expected: number; stored: number }>()
+      if (!counts || counts.expected !== finalCount || counts.stored !== finalCount) {
+        await restart.run()
+        return 'retry'
+      }
     }
-    // Publish only the matched snapshot. Replay overlapping changes before exposing evidence.
+    // Count-free replays use the same atomic publication but never assert parity.
+    // Replay overlapping changes before exposing evidence.
     // Sample the clock once at the transaction boundary. After the cursor transition
     // D1 holds the write lock until all three snapshot statements commit or roll back.
     const snapshot = 'session=? AND EXISTS (SELECT 1 FROM connections WHERE session=? AND busy_until=? AND page=0)'

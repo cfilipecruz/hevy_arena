@@ -14,6 +14,25 @@ function connection(db:DatabaseSync,owner:string,session=owner){
   db.prepare("INSERT INTO connections(account,session,credentials,refresh_at,expires) VALUES (?,?, 'fixture',0,unixepoch()+600)").run(owner,session)
 }
 
+test('upgrading interrupted audits marks only the owner with a staged snapshot',()=>{
+  using db=new DatabaseSync(':memory:')
+  db.exec('PRAGMA foreign_keys=ON')
+  for(let n=1;n<=13;n++)apply(db,n)
+  connection(db,'importing')
+  connection(db,'ordinary')
+  db.exec(`UPDATE connections SET page=3;
+    INSERT INTO import_audits VALUES('importing',11);
+    INSERT INTO import_starts VALUES('importing','fixture',1122,1)`)
+  apply(db,14)
+  expect(db.prepare('SELECT page,import_mode FROM connections ORDER BY account').all())
+    .toEqual([{page:3,import_mode:'counted'},{page:3,import_mode:'direct'}])
+  expect(db.prepare('SELECT count(*) AS n FROM import_starts').get()?.n).toBe(1)
+  db.exec("DELETE FROM import_audits WHERE session='importing'")
+  expect(db.prepare("SELECT import_mode FROM connections WHERE session='importing'").get()?.import_mode).toBe('direct')
+  expect(db.prepare('SELECT * FROM import_starts').all()).toHaveLength(0)
+  expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([])
+})
+
 test('upgrading an interrupted pilot preserves unknown evidence, ownership and the checkpoint',()=>{
   using db=new DatabaseSync(':memory:')
   db.exec('PRAGMA foreign_keys=ON')

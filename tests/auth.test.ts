@@ -20,6 +20,7 @@ db.exec(readFileSync('migrations/0009_evidence_revision.sql', 'utf8'))
 db.exec(readFileSync('migrations/0010_private_profiles.sql', 'utf8'))
 db.exec(readFileSync('migrations/0011_retained_receipts.sql', 'utf8'))
 db.exec(readFileSync('migrations/0013_creation_replay.sql', 'utf8'))
+db.exec(readFileSync('migrations/0014_import_mode.sql', 'utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -177,6 +178,37 @@ test('enabling audits mid-import restarts before counting and supports an empty 
     .mockResolvedValueOnce(Response.json({ workout_count: 0 }))
   expect(await (await call('sync')).json()).toEqual({ status: 'complete' })
   expect(await (await call('session')).json()).toMatchObject({ page: 0, total: 0, portrait: null })
+})
+
+test.each(['off','back on'])('switching count checks %s mid-import never publishes a mixed snapshot',async mode=>{
+  const bindings={...env,ARENA_IMPORT_AUDIT:'1'}
+  const {mock,call}=await connect(bindings)
+  const count=()=>Response.json({workout_count:2})
+  const page=(n:number,id:string)=>Response.json({page:n,page_count:2,workouts:[{...workout,id}]})
+  async function step(...replies:Response[]){
+    db.exec('UPDATE connections SET checked_at=0')
+    for(const reply of replies)mock.mockResolvedValueOnce(reply)
+    return (await (await call('sync')).json()).status
+  }
+  db.exec("INSERT INTO activity SELECT session,'prior',555,1 FROM connections")
+  expect(await step(count(),page(1,'discarded'))).toBe('more')
+  bindings.ARENA_IMPORT_AUDIT='0'
+  const before=mock.mock.calls.length
+  expect(await step()).toBe('more')
+  expect(mock.mock.calls.length).toBe(before)
+  expect(await (await call('session')).json()).toMatchObject({page:1,total:1,portrait:null})
+  expect(await step(page(1,'replacement'))).toBe('more')
+  expect(db.prepare('SELECT started FROM activity').all()).toEqual([{started:555}])
+  if(mode==='back on'){
+    bindings.ARENA_IMPORT_AUDIT='1'
+    expect(await step()).toBe('more')
+    expect(await step(count(),page(1,'stable'))).toBe('more')
+  }
+  expect(await step(page(2,'tail'),...(mode==='back on'?[count()]:[]))).toBe('complete')
+  expect(await (await call('session')).json()).toMatchObject({page:0,total:2,portrait:null,reconcile_due:1})
+  expect(db.prepare('SELECT * FROM import_audits').all()).toHaveLength(0)
+  expect(db.prepare('SELECT * FROM import_starts').all()).toHaveLength(0)
+  expect(mock.mock.calls.length-before).toBe(mode==='back on'?5:2)
 })
 
 test('disconnect erases an interrupted count audit', async () => {

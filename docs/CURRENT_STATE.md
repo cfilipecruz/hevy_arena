@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Branch fix/malformed-read-backoff on 927a5ab. See git log -1 for the checkpoint. worker/{providerDelay,connection,reconcile}.ts and tests/auth.test.ts. Eight invalid-body regressions reproduced. Eighteen targeted checks, two recovery and stale-claim cases and TypeScript passed. Next 2.11 and 2.13, handle import audit activation changes during an interrupted backfill without mixing candidate and committed rows. Follow unchecked IDs in ROADMAP.md. Live and gameplay gates above apply. Preview 4173 serves previews/current.
+Branch fix/import-mode-recovery on fe50310. Use git log -1 for this checkpoint. Migration 0014 plus worker/connection.ts keep count-gate changes from mixing snapshots. tests/{auth,recovery}.test.ts reproduced both switching failures. Fourteen affected cases and TypeScript passed on synthetic inputs. Next 2.04 and 2.13, detect unstable history boundaries when totals match but provider IDs shift between pages. No remote migrations or live reads without clearance. Follow remaining ROADMAP.md IDs and existing gates. Preview 4173 serves previews/current.
