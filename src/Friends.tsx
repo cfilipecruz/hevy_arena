@@ -45,7 +45,7 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
   async function show(s:Circle,m:Message){
     display(await pack(s,m))
     address(m.to==='any'?'':alias(m.to))
-    describe(m.action==='friend'?'codeHelp':m.action==='cheer'?'cheerHelp':'returnCode')
+    describe(m.action==='friend'?'firstContactStep':m.action==='cheer'?'cheerHelp':'returnCode')
     requestAnimationFrame(()=>document.querySelector<HTMLTextAreaElement>('.sendCode textarea')?.focus())
   }
   function change(edit:(s:Circle)=>Message|void){
@@ -55,7 +55,7 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
       await circleStore(next)
       set(next);review(undefined);write('');display('');pick([])
       if(msg)await show(next,msg)
-      else if(pending)report('savedReply')
+      else if(pending?.action==='yes'||pending?.action==='no')report('savedReply')
     })
   }
   async function copy(value:string){
@@ -63,24 +63,39 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
   }
   const link=location.origin+location.pathname+'?circle#friend='+code
   const won=state?.rounds.some(r=>r.team.length>1&&r.yes.length===r.team.length)
+  const activeCodes=state?[...state.invitations,...state.replies].filter(m=>m.expires>Date.now()):[]
+  async function checkCode(){
+    const current=state??await createCircle()
+    display('');review(undefined)
+    let message:Message
+    try{message=await unpack(current,input.trim())}catch{warn('badCode');return}
+    if(!state)set(await circleStore(current))
+    review(message)
+  }
   return <section className="circle">
     <div className="circleHead"><div><small>{t('circleStep')}</small><h1>{t('friends')}</h1>
       {state?<b>{alias(state.me)}</b>:<p>{t('circleIntro')}</p>}</div><div className="friendsArt"><Medal motif="toast" tier={1}/><Medal motif="link"/></div></div>
-    {error&&<p role="alert">{t(error)}</p>}
-    {!state?busy?<p>{t('readLocal')}</p>:<div className="firstContact">
-      <div><h2>{t('invitePeople')}</h2><p>{t(privacy?'activationNote':'firstContactStep')}</p>
-        <button onClick={()=>run(async()=>set(await circleStore(await createCircle())))}>{t('createCircle')} <span aria-hidden="true">→</span></button></div>
-      <div><p>{t('manualSummary')}</p>
-        <details><summary>{t('codeSafety')}</summary><p>{t('sendTip')}</p><p>{t('circlePrivacy')}</p></details></div>
-    </div>:<fieldset disabled={busy}>
-      {!state.friends.length&&<div className="contactHint"><Medal motif="postcard"/><b>{t('friendEmpty')}</b></div>}
+    {!state&&busy?<p>{t('readLocal')}</p>:<fieldset disabled={busy}>
+      {!state&&privacy?<div className="firstContact"><div><p>{t('activationNote')}</p>
+        <button onClick={()=>run(async()=>set(await circleStore(await createCircle())))}>{t('createCircle')}</button></div></div>:<>
+      {!state?.friends.length&&!pending&&!code&&<div className="contactHint"><Medal motif="postcard"/><b>{t(activeCodes.some(m=>m.action==='friend')?'waitingInvite':'friendEmpty')}</b></div>}
       <div className="exchange">
-        <button onClick={()=>change(invite)}>{t('makeInvite')} <span aria-hidden="true">＋</span></button>
-        <form onSubmit={e=>{e.preventDefault();void run(async()=>{display('');review(await unpack(state,input))},'badCode')}}>
-          <input required maxLength={650} autoComplete="off" spellCheck={false} aria-label={t('pasteFriend')} placeholder={t('pasteFriend')} value={input} onChange={e=>{write(e.target.value);review(undefined)}}/>
+        <button onClick={()=>run(async()=>{
+          const next=state?structuredClone(state):await createCircle()
+          const message=invite(next)
+          await circleStore(next)
+          set(next);review(undefined);write('')
+          await show(next,message)
+        })}>{t('makeInvite')} <span aria-hidden="true">＋</span></button>
+        <form onSubmit={e=>{e.preventDefault();void run(checkCode)}}>
+          <label htmlFor="friend-code">{t('enterInvite')}</label>
+          <input id="friend-code" required maxLength={650} autoComplete="off" spellCheck={false} aria-label={t('pasteFriend')} placeholder={t('pasteFriend')} value={input} onChange={e=>{write(e.target.value);review(undefined);warn('');display('');report('')}}/>
           <button>{t('readCode')}</button>
         </form>
       </div>
+      </>}
+      {error&&<p role="alert">{t(error)}</p>}
+      {!state?<><p>{t('manualSummary')}</p><details><summary>{t('codeSafety')}</summary><p>{t('circlePrivacy')}</p></details></>:<>
       {pending&&<article className="sendCode">
         <h2>{t(({friend:'friendAsk',cheer:'cheerAsk',yes:'replyYes',no:'replyNo'})[pending.action])}</h2>
         <div className="mini"><Medal motif="postcard"/><b>{alias(pending.from)} · {t('circleExpiry')} {date(pending.expires)}</b></div>
@@ -89,7 +104,7 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
           {pending.action!=='no'&&<button onClick={()=>change(s=>decide(s,pending,false))}>{t('declineAsk')}</button>}
           <button onClick={()=>change(s=>forget(s,pending.from,true))}>{t('ban')}</button>
         </div></article>}
-      {code&&<article className="sendCode"><h2>{recipient?t('sendTo')+' '+recipient:t('outgoing')}</h2>{kind!=='cheerHelp'&&<p>{t(kind)}</p>}
+      {code&&<article className="sendCode"><h2>{recipient?t('sendTo')+' '+recipient:t('outgoing')}</h2><p>{t(kind)}</p>
         <textarea readOnly value={code} aria-label={t('outgoing')} onFocus={e=>e.target.select()}/>
         <div className="pills"><button onClick={()=>copy(code)}>{t('copyCode')}</button>
         {location.protocol!=='file:'&&<button onClick={()=>copy(link)}>{t('copyURL')}</button>}
@@ -120,11 +135,11 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
             <button className="link" key={id} onClick={()=>run(()=>show(state,cheer(state,r,id)))}>{t('sendTo')} {alias(id)}</button>)}
           {(complete||ended)&&<button onClick={()=>change(s=>{const next=challenge(s,r.team);return cheer(s,next,r.team[0]!)})}>{t('rematch')}</button>}
         </article>})}
-      <details><summary>{t('codesList')} · {[...state.invitations,...state.replies].filter(m=>m.expires>Date.now()).length}</summary>
-        {[...state.invitations,...state.replies].filter(m=>m.expires>Date.now()).map(m=><div key={m.id}>
+      {!!activeCodes.length&&<details><summary>{t('codesList')} · {activeCodes.length}</summary>
+        {activeCodes.map(m=><div key={m.id}>
           <button className="link" onClick={()=>run(()=>show(state,m))}>{m.action==='friend'?t('requestSent')+' '+m.id.slice(0,6):t('replySent')+' '+alias(m.to)} · {date(m.expires)}</button>
           {m.action==='friend'&&<button onClick={()=>change(s=>{s.invitations=s.invitations.filter(i=>i.id!==m.id)})}>{t('cancelInvite')}</button>}</div>)}
-      </details>
+      </details>}
       <details ref={settings} open={privacy}><summary>{t('friendHelp')}</summary><p>{t('circlePrivacy')}</p>
         <label><input type="checkbox" checked={state.paused} onChange={()=>change(s=>{s.paused=!s.paused})}/>{t('pauseFriends')}</label>
         <p>{t('forgetHelp')}</p>
@@ -134,6 +149,7 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
           await circleStore(state,true);set(undefined);display('');review(undefined);pick([]);write('')
         })}}>{t('eraseFriends')}</button>
       </details>
+    </>}
     </fieldset>}
   </section>
 }

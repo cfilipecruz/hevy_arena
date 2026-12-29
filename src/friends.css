@@ -105,3 +105,8 @@ main > section.circle:not(.hero),.socialScreen .circle { max-width:860px; paddin
  .network fieldset>.pills:first-child button { padding:6px 3px; font-size:.8rem }
  .network label:has(input) { flex-wrap:nowrap }
 }
+
+.circle .exchange form label { flex-basis:100%; color:var(--muted) }
+.circle .exchange form { padding:var(--s3); background:var(--surface); border-radius:var(--radius) }
+.circle .sendCode,.circle .chain { background:var(--surface) }
+.circle .exchange input,.circle .sendCode textarea { background:var(--plate) }

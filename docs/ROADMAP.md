@@ -8,13 +8,17 @@ Personality creates curiosity. Progression creates commitment. Rewards encourage
 
 Use the cumulative branch with all prerequisite commits. Production remains the read-only pilot. Run local D1 migrations through 0007 for the [shared inbox](SOCIAL_LOCAL.md) and [private credentials](VAULT.md). The [five destinations](NAVIGATION.md) keep demo controls off live views. Retain the roadmap below for remaining releases. No public activation, commercial integration, cross-account workout scoring, competitions or public verification is authorized.
 
-## Delivery sequence
+## Phase 1 · MVP completion
 
-1. **Now through 31 December 2026** — Consolidate the evaluation from PR #8, private weekly themes, a dated XP ledger and collectible rewards. Prepare the [review request](HEVY_REVIEW.md). Do not merge the overlapping PRs #3–8 independently. Review the cumulative diff against main and verify that the final head contains all prerequisites.
-2. **1–7 January** — Confirm portal scopes, publication of the privacy notice and judge access. Validate count parity, edits, revocation, erasure and resource cost in a controlled pilot after permission. Test the individual experience end to end. No paid upgrade or live migration without clearance.
-3. **8–11 January** — Stabilize and freeze. Prioritize a memorable reveal, transparent progression and useful recurring rewards. Exercise comparisons, durable credentials and shared services are at risk because of permission, evidence and persistence dependencies. If approved early, prioritize one private challenge over leagues. Otherwise retain all in backlog and keep the competition build individual.
-4. **12–15 January** — Test both languages, narrow screens, keyboard, reduced motion, denial and disconnect. Rehearse judge access with separate accounts. Prepare a short synthetic walkthrough and accurate submission description. Target 15 January. [Rules](https://www.hevyapp.com/labs/rules/) close entries 17 January 2027 at 07:59 UTC. Do not claim eligibility without the required working connection and access.
-5. **Following clearance** — Credentials and richer private evidence, then friends and private challenges, teams, seasons and community. Recheck approval per audience. New architecture, paid resources and sensitive collection need owner review. No external feature depends on a promised approval date.
+Finish existing flows, resolve inconsistent navigation and wording, and remove unfinished interactions. Check the reveal, progression, medals, quests, profile and Friends with synthetic data. Keep manual exchanges separate from the local inbox test. Freeze visual experiments and new features.
+
+## Phase 2 · Production readiness
+
+Confirm Hevy scopes, publish the privacy notice and submit the [review request](HEVY_REVIEW.md). With permission, verify real workout counts, synchronization, edits, deletion, revocation and erasure. Check security, isolation, CPU and quotas. Review migrations, rollback and deployment before release. Validate both languages, narrow screens, keyboard and reduced motion. Rehearse judge access with separate accounts and prepare an accurate synthetic walkthrough. Target 15 January 2027. [Rules](https://www.hevyapp.com/labs/rules/) close entries 17 January 2027 at 07:59 UTC. Confirm working access before claiming eligibility.
+
+## Phase 3 · Post-MVP development
+
+Retain interactive discoveries, advanced challenges, deeper gamification and competitive seasons in the inventory below. Prioritize richer private evidence and credentials, then authorized friends, private challenges, teams and community. Require written Hevy approval and participant consent for each shared audience. Keep the submission individual.
 
 ## Collector edition
 

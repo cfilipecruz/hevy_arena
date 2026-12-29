@@ -15,7 +15,6 @@ test('independent contacts, group replies, replay rejection, rematches and block
     for(const p of pages){
       p.on('request',req=>{if(req.url().includes('/api/'))api.push(req.method())})
       await p.goto('/?circle')
-      await click(p,en.createCircle)
       await expect(p.getByText(en.friendEmpty)).toBeVisible()
     }
     for(const guest of [a,b]){
@@ -53,7 +52,6 @@ test('independent contacts, group replies, replay rejection, rematches and block
     await click(host,en.rematch)
     await expect(host.locator('.chain')).toHaveCount(2)
     await host.locator('header select').selectOption('pt-PT')
-    await host.screenshot({path:'test-results/friends.png',fullPage:true})
     expect(await host.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
     await a.locator('.member summary').click()
     await click(a,en.ban)
