@@ -114,6 +114,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 ### 2 Connector
 
+2.23–24 Connected and owner-review views require evidence as an explicit input. Only the demo component selects sample workouts. Browser checks cover incomplete, failed, empty, expired and populated connections plus deliberate demo entry.
+
 2.02 Refresh checks the provider owner when supplied and closes conflicting grants before any history access. Live renewal remains gated.
 
 2.18–19 Queued webhook reads hold completion. The bilingual client honors provider backoff and distinguishes deletion failure from transient sync failure. Live recovery and accessibility review pending.

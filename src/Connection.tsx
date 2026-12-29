@@ -45,7 +45,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
             previous.portrait.every((time,i)=>time===info.portrait?.[i])
           return same ? {...info,portrait:previous.portrait} : info
         })
-        if (!info.connected) return
+        if (!info.connected || info.expires*1000<=Date.now()) return
         if (!info.page && !info.reconcile_due) {
           timer = window.setTimeout(update, 60000)
           return
@@ -82,13 +82,13 @@ export function Connection({ returning, landing }: { returning: boolean, landing
 
   useEffect(() => {
     if (!session?.connected) return
-    const expiration = window.setTimeout(()=>setSession({ ...session, portrait:null, connected:false }), Math.min(2147483647, Math.max(0, session.expires*1000-Date.now())))
+    const expiration = window.setTimeout(()=>setSession(previous=>previous===session?{...session,portrait:null,medals:undefined,connected:false}:previous), Math.min(2147483647, Math.max(0, session.expires*1000-Date.now())))
     return ()=>clearTimeout(expiration)
   }, [session])
   if (erased) return <p role="status">{t('deleted')} {t('revoke')}</p>
   if (!returning && !session && !problem) return <p role="status">{t('sessionLoading')}</p>
   if (!returning && !session?.connected && !problem) return <>{landing}</>
-  const active=session?.connected&&!session.page&&!session.reconcile_due&&!problem&&!deleting&&!deleteProblem
+  const active=session?.connected&&session.expires*1000>Date.now()&&!session.page&&!session.reconcile_due&&!problem&&!deleting&&!deleteProblem
   return <>
     {active &&
       (snapshot ? <Experience connection={{checked,total:session.total,preferences:session.preferences}} historyThrough={historyThrough} vault={session.vault} key={session.expires} expiry={session.expires} result={snapshot}/> :

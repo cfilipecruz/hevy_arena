@@ -42,6 +42,42 @@ for (const width of [320,375,390,430,768,820,1024,1280,1440]){
     }
   })
 }
+test('callback wins over demo during pending sync, failure, empty history and expiry',async({page})=>{
+  let state:'pending'|'failed'|'empty'|'expired'='pending'
+  let samples=0
+  await page.route('**/api/medals/example/**',route=>{
+    samples++
+    return route.abort()
+  })
+  await page.route('**/api/auth/hevy/session',route=>{
+    if(state==='failed')return route.fulfill({status:503})
+    return route.fulfill({json:{
+      connected:true,total:0,page:0,reconcile_due:0,
+      expires:Math.floor(Date.now()/1000)+(state==='expired'?-1:600),
+      portrait:state==='pending'?null:[]
+    }})
+  })
+  const demo=page.locator('.samples,.demoTools')
+  await page.goto('/?demo#connected')
+  await expect(page.getByText(en.pending)).toBeVisible()
+  await expect(demo).toHaveCount(0)
+  state='failed'
+  await page.reload()
+  await expect(page.getByRole('alert')).toHaveText(en.syncProblem)
+  await expect(demo).toHaveCount(0)
+  state='empty'
+  await page.getByText(en.retry,{exact:true}).click()
+  await expect(page.getByRole('heading',{name:en.empty,exact:true})).toBeVisible()
+  await expect(demo).toHaveCount(0)
+  state='expired'
+  await page.goto('/?demo#connected')
+  await expect(page.getByText(en.revoke)).toBeVisible()
+  await expect(demo).toHaveCount(0)
+  expect(samples).toBe(0)
+  await page.goto('/?demo')
+  await expect(page.locator('.samples')).toContainText(en.showSample)
+})
+
 test('a live portrait has no sample path or test controls',async({page})=>{
   const portrait=[1,2,3,4].map(d=>new Date(2025,0,d,8).getTime())
   await page.route('**/api/auth/hevy/session',r=>r.fulfill({json:{

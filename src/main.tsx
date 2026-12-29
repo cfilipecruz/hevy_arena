@@ -10,7 +10,7 @@ import en from './locales/en.json'
 import pt from './locales/pt-PT.json'
 import { Mark, Medal } from './Medal'
 import { portrait } from './portrait'
-import { Experience } from './Experience'
+import { Demo, Experience } from './Experience'
 
 import './system.css'
 import './home.css'
@@ -105,7 +105,7 @@ function Status() {
       </label>
     </header>
     <main>
-      {import.meta.env.MODE === 'private-review' ? <PrivateReview/> : circle ? <><a href="?">← {t('backArena')}</a><Friends initial={fragment.startsWith('friend=')?fragment.slice(7,657):''}/></> : demo ? <Experience/> : <>
+      {import.meta.env.MODE === 'private-review' ? <PrivateReview/> : circle ? <><a href="?">← {t('backArena')}</a><Friends initial={fragment.startsWith('friend=')?fragment.slice(7,657):''}/></> : demo ? <Demo/> : <>
       {ticket || location.protocol === 'file:' ? landing :
         <Connection returning={fragment === 'connected'} landing={landing}/>}
       {ticket && !failed && <section>

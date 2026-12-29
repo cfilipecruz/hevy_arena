@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Base f942447 on fix/renewal-ownership. 1.01 reconciled. worker/connection.ts and tests/auth.test.ts. Seven targeted renewal tests and TypeScript passed. Next 2.23, explicitly test connected isolation during expiry and failed sync. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.
+Base 15408a0 on fix/session-isolation. 1.01 reconciled. src/{Experience,Connection,main}.tsx and tests/navigation.spec.ts. TypeScript, build, connected and callback cases passed after correcting the empty-history assertion. A stale test in ignored previews failed independently. Next 2.20–22, review erasure after session expiry and revocation. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.

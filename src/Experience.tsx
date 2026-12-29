@@ -46,16 +46,21 @@ function Navigation({page,visit}:{page:Destination,visit:(page:Destination)=>voi
 }
 
 type Access={historyThrough?:number,vault?:boolean,connection?:{checked:number,total:number,preferences?:boolean}}
-export function Experience({result,expiry,connection,historyThrough,vault}:Access&{result?:Result,expiry?:number}) {
+export function Experience({result,expiry,connection,historyThrough,vault}:Access&{result:Result,expiry?:number}) {
+  return <InboxScope><Journey connection={connection} vault={vault} historyThrough={historyThrough}
+    personal data={result} expiry={expiry}/></InboxScope>
+}
+
+export function Demo() {
   const { t } = useTranslation()
   const [index,setIndex] = useState(0)
-  const snapshot=useMemo(()=>result??sample(index),[index,result])
+  const snapshot=useMemo(()=>sample(index),[index])
   return <>
-    {!result&&<div className="strip samples"><small>{t('showSample')}</small>
+    <div className="strip samples"><small>{t('showSample')}</small>
       <button className="link" onClick={()=>setIndex((index+1)%examples.length)}>{t('switchProfile')} ↻</button>
       {index!==examples.indexOf('veteran') && <button className="link" onClick={()=>setIndex(examples.indexOf('veteran'))}>{t('tryHistory',{defaultValue:'5Y'})}</button>}
-    </div>}
-    <InboxScope key={index}><Journey connection={connection} example={result?undefined:examples[index]} vault={vault} historyThrough={historyThrough} key={index} personal={!!result} data={snapshot} expiry={expiry}/></InboxScope>
+    </div>
+    <InboxScope key={index}><Journey example={examples[index]} personal={false} data={snapshot}/></InboxScope>
   </>
 }
 
