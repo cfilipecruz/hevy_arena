@@ -114,6 +114,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 ### 2 Connector
 
+2.02–03 A renewal can spend and install credentials only under the same live lease. The next claimant erases an interrupted spent grant. An abandoned renewal cannot present a connected state. Test the live callback and refresh cycle with the owner after approval.
+
 2.22, 15.23–24, 16.19 All twelve migrations applied to an isolated local Wrangler D1. SQLite upgrade and failed-delete recovery preserve the other account, pending work and unknown eligibility. Follow the [recovery procedure](D1_RECOVERY.md) for a reviewed release. Cloud recovery remains outstanding.
 
 2.11, 2.13 Import audit checks the provider count again after the final change page and updates the watermark only on parity. Unavailable totals keep staged edits pending. A truncated page restarts the pending pass. Live tests must confirm the count endpoint, rolling windows, quota and ID parity.
@@ -158,7 +160,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 2.10 P deletes
 - [ ] 2.11 P interrupted import
 - [ ] 2.12 P provider failures
-- [ ] 2.13 M count parity
+- [ ] 2.13 P import and replay count parity behind the local audit gate, provider validation outstanding
 - [ ] 2.14 E Free coverage
 - [ ] 2.15 E Pro coverage
 - [ ] 2.16 P timezone

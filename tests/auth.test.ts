@@ -261,6 +261,28 @@ test('a rotation without optional identity stays bound to its original owner',as
     .toEqual(createHash('sha256').update('hevy:'+grant.user_id).digest('hex'))
 })
 
+test('a late renewal cannot overwrite a newer claim or use its rotated grant to read history',async()=>{
+  const {mock,call}=await connect()
+  db.exec('UPDATE connections SET refresh_at=0,checked_at=0')
+  mock.mockImplementationOnce(async()=>{
+    db.exec("UPDATE connections SET busy_until=unixepoch()+180,credentials='replacement'")
+    return Response.json({...grant,refresh_token:'new-pair'})
+  })
+  expect(await (await call('sync')).json()).toEqual({status:'ended'})
+  expect(mock).toHaveBeenCalledTimes(2)
+  expect(db.prepare('SELECT credentials FROM connections').get()?.credentials==='replacement').toBe(true)
+  expect(db.prepare('SELECT busy_until>unixepoch() AS held FROM connections').get()?.held).toBe(1)
+})
+
+test('an interrupted spent grant is inaccessible before scheduled cleanup and never replayed',async()=>{
+  const {mock,call}=await connect()
+  db.exec("UPDATE connections SET credentials='',checked_at=0,busy_until=0")
+  expect(await (await call('session')).json()).toEqual({connected:false})
+  expect(await (await call('sync')).json()).toEqual({status:'ended'})
+  expect(mock).toHaveBeenCalledTimes(1)
+  expect(db.prepare('SELECT * FROM connections').all()).toHaveLength(0)
+})
+
 test('expired connections and abandoned refreshes are purged', async () => {
   await connect()
   db.exec('UPDATE connections SET expires=0')

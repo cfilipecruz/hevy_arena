@@ -109,7 +109,7 @@ auth.get('/session', async c => {
       (SELECT count(*) FROM activity WHERE session=c.session) AS total,
       CASE WHEN ?=1 AND ${settled} THEN evidence_revision END AS revision
       FROM (SELECT *, (SELECT min(due) FROM workout_events WHERE session=connections.session) AS next_event
-        FROM connections WHERE session=? AND expires>unixepoch()) c`
+        FROM connections WHERE session=? AND expires>unixepoch() AND (credentials<>'' OR busy_until>unixepoch())) c`
   ).bind(c.req.header('X-Arena-Portrait') === '1' ? 1 : 0, session).first<{ revision: number | null; page: number; total: number; expires: number; reconcile_due: number }>()
   if (!info) return c.json({ connected: false })
   const { revision, ...status } = info

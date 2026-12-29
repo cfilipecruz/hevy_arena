@@ -97,8 +97,9 @@ async function rotate(env: Bindings, row: Connection, refresh: string) {
     if ('user_id' in next && (typeof next.user_id !== 'string' || !next.user_id ||
         await hash('hevy:' + next.user_id) !== row.account)) throw new Error('refresh rejected')
     const result = await env.DB.prepare(
-      'UPDATE connections SET credentials=?,refresh_at=? WHERE session=? AND expires>unixepoch()'
-    ).bind(await seal(env, row.session, next), now() + next.expires_in - 60, row.session).run()
+      "UPDATE connections SET credentials=?,refresh_at=? WHERE session=? AND expires>unixepoch() "+
+      "AND credentials='' AND busy_until=? AND busy_until>unixepoch()"
+    ).bind(await seal(env, row.session, next), now() + next.expires_in - 60, row.session,row.busy_until).run()
     if (!result.meta.changes) return null
     return next.access_token
   } catch {
@@ -259,12 +260,18 @@ export async function sync(env: Bindings, session: string, scheduled = false) {
   }
   let review=false
   try {
+    if (!row.credentials) {
+      // Only a new claimant can reach this path. The original, spent grant is lost.
+      await erase(env,session)
+      return 'ended'
+    }
     const saved = await open(env, row)
     let token: string | null = saved.access_token
     if (row.refresh_at <= now()) {
       // Mark the grant spent before sending, even if the Worker dies mid-request.
-      const claim = await env.DB.prepare("UPDATE connections SET credentials='' WHERE session=? AND credentials=?")
-        .bind(session, row.credentials).run()
+      const claim = await env.DB.prepare("UPDATE connections SET credentials='' WHERE session=? AND credentials=? "+
+        "AND busy_until=? AND busy_until>unixepoch() AND expires>unixepoch()")
+        .bind(session, row.credentials,row.busy_until).run()
       if (!claim.meta.changes) return 'ended'
       token = await rotate(env, row, saved.refresh_token)
       // Let the next browser request or cron tick resume the pending page.

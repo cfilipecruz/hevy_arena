@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Base 5adf4ee on test/d1-recovery. 1.01 reconciled. tests/recovery.test.ts and docs/D1_RECOVERY.md. Two in-memory recovery cases, TypeScript and local D1 ledger, integrity and foreign-key verification passed. Next 2.03, inspect session renewal races and active-connection coverage. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.
+Base 2197643 on fix/refresh-lease. 1.01 reconciled. worker/{connection,auth}.ts, tests/auth.test.ts. TypeScript and ten related OAuth and lease cases passed. Next 2.06, verify that a delayed signed webhook cannot resurrect an already deleted workout. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.
