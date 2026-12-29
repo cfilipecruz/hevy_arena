@@ -69,3 +69,5 @@
  .portrait .copy details:not([open]) { display:inline-block; margin-right:var(--s2) }
  .hero.portrait .forming { font-size:.95rem }
 }
+
+.dashboard .discovery { grid-column:1 / -1 }

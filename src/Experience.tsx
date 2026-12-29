@@ -1,3 +1,4 @@
+import { Discovery } from './Discovery'
 import type {Practice} from './team'
 import {InboxScope} from './Inbox'
 import { Friends } from './Friends'
@@ -127,6 +128,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       window.scrollTo(0,0)
     })
   }
+  const [discovered,setDiscovered]=useState<number>()
   const book=useMemo(()=>journal(data),[data])
   const [reactions,save]=useState<Record<number,string>>({})
   const display=useDisplay(example)
@@ -215,6 +217,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
         </div>
       </section>
       <div className="panels dashboard">
+        <Discovery book={book} lang={i18n.language} seen={discovered===book.current} remember={()=>setDiscovered(book.current)} explore={()=>{guide('off');go('missions')}}/>
         <section className="objective">
           <div className="objectiveHead"><small>{t('weekly')}</small>
             <XP gain value={target?scores[target.target-1]!:book.history.get(book.current)?.xp??0}/></div>

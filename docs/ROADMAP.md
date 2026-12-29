@@ -8,6 +8,17 @@ Personality creates curiosity. Progression creates commitment. Rewards encourage
 
 Use the cumulative branch with all prerequisite commits. Production remains the read-only pilot. Run local D1 migrations through 0007 for the [shared inbox](SOCIAL_LOCAL.md) and [private credentials](VAULT.md). The [five destinations](NAVIGATION.md) keep demo controls off live views. Retain the roadmap below for remaining releases. No public activation, commercial integration, cross-account workout scoring, competitions or public verification is authorized.
 
+## Product priorities within the release gates
+
+Every major feature needs a choice or investigation beyond reading. Avoid empty taps, waiting mechanics, forced visits and incentives to sacrifice rest.
+
+1. Reveal personal findings and inspect evidence. Prioritize exercise progression, plateaus and surprising shifts across comparable periods.
+2. Explore weekly stories with contextual gym humor grounded in recorded events.
+3. Pick quests, tune difficulty and steer future recommendations with preferences.
+4. Challenge a past self, then enter seasonal divisions and social competition subject to provider and participant authorization.
+5. Collect and equip rewards that unlock customization.
+6. Revisit milestones and comebacks to trace how training identity evolves over years.
+
 ## Delivery sequence
 
 1. **Now through 31 December 2026** — Consolidate the evaluation from PR #8, private weekly themes, a dated XP ledger and collectible rewards. Prepare the [review request](HEVY_REVIEW.md). Do not merge the overlapping PRs #3–8 independently. Review the cumulative diff against main and verify that the final head contains all prerequisites.
@@ -21,6 +32,8 @@ Use the cumulative branch with all prerequisite commits. Production remains the 
 The collection has 75 discoverable cards. Ten families each have four stages and 65 are standalone, including 13 visible mysteries. A separate [owner vault](VAULT.md) evaluates undisclosed rules. There are no placeholders for them in the album. See [eligibility and review notes](ALBUM.md) for rule semantics, the test matrix and remaining validation.
 
 ## Discovery
+
+Home compares logged days and weekend habits across two completed fortnights or reveals repeated weekdays across the latest two completed weeks. Reveal opens dated evidence and a route to quests. The current visit remembers the reveal. Exercise progression awaits comparable exercise records because the portrait only receives start times. Durable feedback and cross-visit deduplication await user-scoped storage.
 
 The direct route exposes all tabs. Guided visitors get one optional suggestion at a time after the first pin, XP and weekly goal. Cards require an active week for a suggestion. Past self needs two comparable blocks. All four quest sections remain visible to guided visitors. Profile settings can override the default guidance for this browser. Samples and private use track explored feature names separately. Only fictional samples remember selected titles and showcase IDs on this device. Replaying the reveal is explicit.
 
