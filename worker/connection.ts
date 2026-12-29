@@ -90,6 +90,9 @@ async function rotate(env: Bindings, row: Connection, refresh: string) {
     const response = await exchange(env, { grant_type: 'refresh_token', refresh_token: refresh })
     const next: unknown = response.ok ? await response.json() : null
     if (!tokens(next) || next.refresh_token === refresh) throw new Error('refresh rejected')
+    // Rotation may omit identity. When supplied it must belong to this original grant.
+    if ('user_id' in next && (typeof next.user_id !== 'string' || !next.user_id ||
+        await hash('hevy:' + next.user_id) !== row.account)) throw new Error('refresh rejected')
     const result = await env.DB.prepare(
       'UPDATE connections SET credentials=?,refresh_at=? WHERE session=? AND expires>unixepoch()'
     ).bind(await seal(env, row.session, next), now() + next.expires_in - 60, row.session).run()

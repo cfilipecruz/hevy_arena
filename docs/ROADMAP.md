@@ -114,6 +114,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 ### 2 Connector
 
+2.02 Refresh checks the provider owner when supplied and closes conflicting grants before any history access. Live renewal remains gated.
+
 2.18–19 Queued webhook reads hold completion. The bilingual client honors provider backoff and distinguishes deletion failure from transient sync failure. Live recovery and accessibility review pending.
 
 2.17 Local migration 0010 and ARENA_LOCAL_PROFILES=1 support an explicit 30-day language and tips copy on localhost:3000 only. Pilot retention remains 24 hours. Review notice, consent, cleanup, erasure and reconnect handling before considering a live change.

@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Base c9fa2e9 on fix/connected-sync-state. 1.01 reconciled. worker/auth.ts, src/Connection.tsx, locales and tests/{status.spec,auth.test}.ts. TypeScript, 41 connector tests, build and three targeted Chrome cases passed locally. Next 2.22, check connected sample boundaries. Existing 4173 preview serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.
+Base f942447 on fix/renewal-ownership. 1.01 reconciled. worker/connection.ts and tests/auth.test.ts. Seven targeted renewal tests and TypeScript passed. Next 2.23, explicitly test connected isolation during expiry and failed sync. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.

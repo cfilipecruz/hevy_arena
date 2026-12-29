@@ -227,6 +227,27 @@ test('one refresh under contention and a new pair for the next renewal', async (
   expect(db.prepare('SELECT * FROM connections').all()).toHaveLength(0)
 })
 
+test.each(['different-user', '', null, 0])('a conflicting refresh identity ends access before any workout read (%s)', async id => {
+  const { call, mock } = await connect(localEnv)
+  db.exec(`UPDATE connections SET refresh_at=0,checked_at=0;
+    INSERT INTO private_profiles(account,language,guidance) SELECT account,'en',1 FROM connections`)
+  mock.mockResolvedValueOnce(Response.json({ ...grant, user_id:id, refresh_token:'updated' }))
+  expect(await (await call('sync')).json()).toEqual({ status:'ended' })
+  expect(mock).toHaveBeenCalledTimes(2)
+  expect(await (await call('session')).json()).toEqual({ connected:false })
+  expect(db.prepare('SELECT * FROM private_profiles').all()).toHaveLength(0)
+})
+
+test('a rotation without optional identity stays bound to its original owner',async()=>{
+  const {call,mock}=await connect()
+  db.exec('UPDATE connections SET refresh_at=0,checked_at=0')
+  mock.mockResolvedValueOnce(Response.json({ access_token:'new',refresh_token:'updated',expires_in:3600 }))
+    .mockResolvedValueOnce(Response.json({ workouts:[] }))
+  expect(await (await call('sync')).json()).toEqual({ status:'complete' })
+  expect(db.prepare('SELECT account FROM connections').get()?.account)
+    .toEqual(createHash('sha256').update('hevy:'+grant.user_id).digest('hex'))
+})
+
 test('expired connections and abandoned refreshes are purged', async () => {
   await connect()
   db.exec('UPDATE connections SET expires=0')
