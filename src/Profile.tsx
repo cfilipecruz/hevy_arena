@@ -1,3 +1,4 @@
+import { PrivatePreferences } from './PrivatePreferences'
 import {stageKey,useRequirement} from './Collection'
 import {useInbox,sharedAvailable} from './Inbox'
 import {Vault} from './Vault'
@@ -74,7 +75,7 @@ export function preferences(){
 }
 
 type ProfileProps={entry:string,language:(lng:string)=>void,vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
-  data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,connection?:{checked:number,total:number}}
+  data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,connection?:{checked:number,total:number,preferences?:boolean}}
 
 function Settings(props:ProfileProps) {
   const {t,i18n}=useTranslation()
@@ -101,6 +102,7 @@ function Settings(props:ProfileProps) {
       </select></label>
       <ThemeChoice/>
       <p>{t('devicePrefs')}</p>
+      {live && connection?.preferences && <PrivatePreferences guided={guided} preference={preference}/>}
     </section>
     <section>
       <h2>{t('trainingPrefs')}</h2>

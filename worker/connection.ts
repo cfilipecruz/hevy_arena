@@ -1,10 +1,12 @@
 import { eligibility } from './eligibility'
+import { removeConnection } from './profile'
 import { reconcile, type Cursor } from './reconcile'
 import { hash, now, lifetime } from './identity'
 export { hash, now, lifetime } from './identity'
 import type { D1Database } from '@cloudflare/workers-types'
 
 export type Bindings = {
+  ARENA_LOCAL_PROFILES?: string
   ARENA_IMPORT_AUDIT?: string
   DB: D1Database
   HEVY_CLIENT_ID: string
@@ -79,7 +81,7 @@ export async function establish(env: Bindings, data: unknown, cookie: string) {
 }
 
 export async function erase(env: Bindings, session: string) {
-  await env.DB.prepare('DELETE FROM connections WHERE session=?').bind(session).run()
+  await removeConnection(env, session)
 }
 
 // A lost refresh response is ambiguous. Never attempt the same single-use grant again.
@@ -271,6 +273,9 @@ export async function sync(env: Bindings, session: string, scheduled = false) {
 
 export async function maintain(env: Bindings) {
   await env.DB.batch([
+    ...(env.ARENA_LOCAL_PROFILES === '1' ? [
+      env.DB.prepare("DELETE FROM private_profiles WHERE retain_until<=unixepoch() OR account IN (SELECT account FROM connections WHERE credentials='' AND busy_until<=unixepoch())"),
+    ] : []),
     env.DB.prepare("DELETE FROM connections WHERE expires<=unixepoch() OR (credentials='' AND busy_until<=unixepoch())"),
     env.DB.prepare('DELETE FROM oauth_states WHERE expires_at<=unixepoch()'),
   ])

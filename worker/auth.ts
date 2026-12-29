@@ -1,5 +1,6 @@
 import {confirmed} from './medalEvidence'
 import { settled, startsFor } from './evidence'
+import { profile } from './profile'
 import { now, random, hash, exchange, establish, erase, sync, lifetime, type Bindings } from './connection'
 import { Hono } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
@@ -27,6 +28,7 @@ auth.use('*', async (c, next) => {
 })
 
 auth.route('/vault', vault)
+auth.route('/profile', profile)
 
 auth.post('/start', async c => {
   const origin = new URL(c.req.url).origin
@@ -114,6 +116,7 @@ auth.get('/session', async c => {
     }catch(error){if(!(error instanceof RangeError))throw error}
   }
   return c.json({ connected: true, ...status, connectedAt:info.expires-lifetime,
+    preferences:new URL(c.req.url).origin===local && c.env.ARENA_LOCAL_PROFILES==='1',
     vault:new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1', portrait,medals })
 })
 

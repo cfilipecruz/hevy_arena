@@ -45,7 +45,7 @@ function Navigation({page,visit}:{page:Destination,visit:(page:Destination)=>voi
     </button>)}</nav>
 }
 
-type Access={historyThrough?:number,vault?:boolean,connection?:{checked:number,total:number}}
+type Access={historyThrough?:number,vault?:boolean,connection?:{checked:number,total:number,preferences?:boolean}}
 export function Experience({result,expiry,connection,historyThrough,vault}:Access&{result?:Result,expiry?:number}) {
   const { t } = useTranslation()
   const [index,setIndex] = useState(0)

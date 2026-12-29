@@ -16,6 +16,7 @@ db.exec(readFileSync('migrations/0004_reconciliation.sql', 'utf8'))
 db.exec(readFileSync('migrations/0005_eligibility.sql', 'utf8'))
 db.exec(readFileSync('migrations/0008_import_audit.sql', 'utf8'))
 db.exec(readFileSync('migrations/0009_evidence_revision.sql', 'utf8'))
+db.exec(readFileSync('migrations/0010_private_profiles.sql', 'utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -47,7 +48,7 @@ const env = {
 } as unknown as Bindings
 afterEach(() => {
   vi.unstubAllGlobals()
-  db.exec('DELETE FROM oauth_states; DELETE FROM connections')
+  db.exec('DELETE FROM oauth_states; DELETE FROM connections; DELETE FROM private_profiles')
 })
 function start(from = origin) {
   return app.request(base + '/start', {
@@ -260,6 +261,62 @@ test.each([401, 403, 429, 500, 200])('workout response %i handles revocation and
   const revoked = status === 401 || status === 403
   expect(await (await call('sync')).json()).toEqual({ status: revoked ? 'ended' : 'retry' })
   expect(await (await call('session')).json()).toMatchObject({ connected: !revoked })
+})
+
+const localOrigin = 'http://localhost:3000'
+const localEnv: Bindings = { ...env, ARENA_LOCAL_PROFILES: '1' }
+const settings = { action:'save', consent:true, language:'pt-PT', guidance:false }
+async function localOwner(id: string) {
+  const cookie = id.repeat(64)
+  const session = createHash('sha256').update(cookie).digest('hex')
+  db.prepare("INSERT INTO connections(account,session,credentials,refresh_at,expires) VALUES (?,?, 'sealed',0,unixepoch()+600)")
+    .run(id, session)
+  return (value: object, from = localOrigin, bindings = localEnv) => {
+    const body = JSON.stringify(value)
+    return app.request(localOrigin + '/api/auth/hevy/profile', {
+      method:'POST', headers:{ Cookie:'local-session='+cookie, Origin:from,
+        'Content-Type':'application/json','Content-Length':String(body.length) }, body,
+    }, bindings)
+  }
+}
+
+test('preferences require a live owner, consent, local gate and a closed schema', async () => {
+  const first = await localOwner('a')
+  const second = await localOwner('b')
+  expect((await first(settings, 'https://other.invalid')).status).toBe(403)
+  expect((await first(settings, localOrigin, env)).status).toBe(404)
+  expect((await first({ ...settings, account:'b' })).status).toBe(400)
+  expect((await first({ ...settings, language:'pt-BR' })).status).toBe(400)
+  expect((await first({ ...settings, consent:false })).status).toBe(400)
+  expect((await first(settings)).status).toBe(204)
+  expect(await (await second({ action:'read' })).json()).toBeNull()
+  await second({ action:'forget' })
+  expect(await (await first({ action:'read' })).json()).toEqual({
+    language:'pt-PT', guidance:false, until:expect.any(Number),
+  })
+  db.exec("UPDATE connections SET expires=0 WHERE account='a'")
+  expect((await first(settings)).status).toBe(401)
+  await maintain(localEnv)
+  const next = await localOwner('a')
+  const original = db.prepare('SELECT handle FROM private_profiles').get()
+  expect((await next({ ...settings, language:'en' })).status).toBe(204)
+  expect(db.prepare('SELECT handle FROM private_profiles').get()).toEqual(original)
+  await next({ action:'forget' })
+  expect(db.prepare('SELECT * FROM private_profiles').all()).toHaveLength(0)
+})
+
+test('erasure and profile retention cleanup are scoped to the correct account', async () => {
+  const a = await localOwner('a')
+  const b = await localOwner('b')
+  await a(settings)
+  await b(settings)
+  const { erase } = await import('../worker/connection')
+  await erase(localEnv, createHash('sha256').update('a'.repeat(64)).digest('hex'))
+  expect(db.prepare('SELECT account FROM private_profiles').all()).toEqual([{ account:'b' }])
+  db.exec('UPDATE private_profiles SET retain_until=0')
+  expect(await (await b({ action:'read' })).json()).toBeNull()
+  await maintain(localEnv)
+  expect(db.prepare('SELECT * FROM private_profiles').all()).toHaveLength(0)
 })
 
 test('reconnecting the same account expires the earlier browser', async () => {

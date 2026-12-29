@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Base f252916 on feat/paged-evidence. 1.01 reconciled. worker/{auth,evidence,vault}.ts and migration 0009. TypeScript, 43 auth and vault checks and an additional long-history receipt test passed. Next 2.17, opt-in identity with deletion and revocation. Keep production migrations and account tests gated. Remaining work follows unchecked ROADMAP.md IDs.
+Base a862638 on feat/private-account-consent. 1.01 reconciled. worker/profile.ts, migration 0010, src/PrivatePreferences.tsx and tests/{auth.test,preferences.spec}.ts. TypeScript, 46 Worker tests, build and mobile Chrome with synthetic responses passed. Preview 127.0.0.1:4173 serves previews/current. Next 2.18–19, status and retry feedback. See open ROADMAP.md IDs and pilot dependencies above.

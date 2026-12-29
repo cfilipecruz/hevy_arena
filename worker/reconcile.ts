@@ -1,4 +1,5 @@
 import { eligibility } from './eligibility'
+import { removeConnection } from './profile'
 import type { Bindings } from './connection'
 import { hash, lifetime, now } from './identity'
 
@@ -28,7 +29,7 @@ export async function reconcile(env: Bindings, row: Cursor, token: string) {
     redirect: 'manual', signal: AbortSignal.timeout(12000),
   })
   if (response.status === 401) {
-    await DB.prepare('DELETE FROM connections WHERE session=?').bind(session).run()
+    await removeConnection(env, session)
     return 'ended'
   }
   if (response.status === 429) {

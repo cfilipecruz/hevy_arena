@@ -114,6 +114,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 ### 2 Connector
 
+2.17 Local migration 0010 and ARENA_LOCAL_PROFILES=1 support an explicit 30-day language and tips copy on localhost:3000 only. Pilot retention remains 24 hours. Review notice, consent, cleanup, erasure and reconnect handling before considering a live change.
+
 2.05 Migration 0009 removes the 4,096-start cutoff locally. Profile and receipt reads reject revisions changed during pagination. Measure CPU, memory and D1 usage before clearance.
 
 2.13 Local migration 0008 and ARENA_IMPORT_AUDIT=1 stage distinct workouts, compare opening and closing totals, retry mismatches and require event replay. Keep disabled until scope and resource review. Count equality alone cannot prove identical IDs.
@@ -136,7 +138,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 2.14 E Free coverage
 - [ ] 2.15 E Pro coverage
 - [ ] 2.16 P timezone
-- [ ] 2.17 M durable identity
+- [ ] 2.17 G local opt-in account identity across session expiry. Production retention and reconnection review pending
 - [ ] 2.18 P status
 - [ ] 2.19 P understandable errors
 - [ ] 2.20 P revocation
@@ -410,7 +412,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 11.20 P activity history
 - [ ] 11.21 E public visibility
 - [ ] 11.22 M server equip validation
-- [ ] 11.23 M cross-device persistence
+- [ ] 11.23 P cross-device persistence for language and guidance in local connected settings. Inventory and appearance pending
 - [ ] 11.24 P invalidate revoked items
 
 ### 12 Community and economy
