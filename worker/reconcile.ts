@@ -86,7 +86,7 @@ export async function reconcile(env: Bindings, row: Cursor, token: string,
       DB.prepare('DELETE FROM activity WHERE session=? AND workout IN ' +
         '(SELECT workout FROM activity_changes WHERE session=? AND started IS NULL)').bind(session, session),
       DB.prepare('DELETE FROM workout_events WHERE session=? AND workout IN ' +
-        '(SELECT workout FROM activity_changes WHERE session=? AND started IS NULL)').bind(session, session),
+        '(SELECT workout FROM activity_changes WHERE session=?)').bind(session, session),
       DB.prepare('INSERT INTO activity(session,workout,started,eligible) SELECT session,workout,started,eligible FROM activity_changes ' +
         'WHERE session=? AND started IS NOT NULL ON CONFLICT(session,workout) DO UPDATE SET started=excluded.started,eligible=excluded.eligible ' +
         'WHERE activity.started<>excluded.started OR activity.eligible IS NOT excluded.eligible').bind(session),

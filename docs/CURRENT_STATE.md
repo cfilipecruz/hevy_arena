@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Branch fix/deleted-workout-replay, base 20eccf4. Use git log -1 for the checkpoint commit. Migration 0013 and worker/reconcile.ts keep deleted workout digests scoped to the current session. tests/auth.test.ts covers delayed delivery, later restoration and erasure. Five affected synthetic tests and TypeScript passed. Next 2.11 and 16.07, handle delayed event reads racing with a newer change-feed commit. Preserve the existing live dependencies and gameplay gate. Preview 4173 serves previews/current.
+Branch fix/event-read-fencing on 201b3da. Resolve the checkpoint with git log -1. worker/connection.ts and worker/reconcile.ts bind a pending delivery to its original lease, encrypted event and attempt. The final change batch consumes superseded events. Tests in tests/auth.test.ts reproduced stale deletion and covered edits, replacement claims and provider denials. TypeScript and targeted checks passed. Next 2.11 and 2.13, fence stale import page publication after a lease change. Keep live access, gameplay and release gates. Local preview 4173 serves previews/current.

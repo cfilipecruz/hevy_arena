@@ -211,16 +211,24 @@ type Pending = { workout: string; encrypted_id: string; attempts: number }
 
 async function readEvent(env: Bindings, row: Connection, token: string, event: Pending) {
   const id = await decrypt(env, 'event:' + row.account + ':' + event.workout, event.encrypted_id)
-  const remove = env.DB.prepare('DELETE FROM workout_events WHERE session=? AND workout=?')
-    .bind(row.session, event.workout)
+  const lease = 'SELECT 1 FROM connections WHERE session=? AND busy_until=? AND busy_until>unixepoch() AND expires>unixepoch()'
+  const owner = 'session=? AND workout=? AND encrypted_id=? AND attempts=? AND EXISTS (' + lease + ')'
+  const claim = [row.session,event.workout,event.encrypted_id,event.attempts+1,row.session,row.busy_until]
+  const remove = env.DB.prepare('DELETE FROM workout_events WHERE '+owner).bind(...claim)
   // Back off before I/O, including when a fetch times out or the Worker stops.
-  await env.DB.prepare(
-    'UPDATE workout_events SET attempts=attempts+1,due=unixepoch()+? WHERE session=? AND workout=?'
-  ).bind(Math.min(3600, 60 * 2 ** event.attempts), row.session, event.workout).run()
+  const reserved = await env.DB.prepare(
+    'UPDATE workout_events SET attempts=attempts+1,due=unixepoch()+? WHERE '+owner
+  ).bind(Math.min(3600, 60 * 2 ** event.attempts),row.session,event.workout,event.encrypted_id,
+    event.attempts,row.session,row.busy_until).run()
+  if (!reserved.meta.changes) return 'retry'
   const response = await fetch('https://api.hevyapp.com/v1/workouts/' + encodeURIComponent(id), {
     headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
     redirect: 'manual', signal: AbortSignal.timeout(12000),
   })
+  // An error from an obsolete request must not end or throttle the replacement claim.
+  if (!response.ok && !await env.DB.prepare('SELECT 1 FROM workout_events WHERE '+owner).bind(...claim).first()) {
+    return 'retry'
+  }
   if (response.status === 401 || response.status === 403) {
     await erase(env, row.session)
     return 'ended'
@@ -237,11 +245,12 @@ async function readEvent(env: Bindings, row: Connection, token: string, event: P
   const item = await response.json() as { id?: string; start_time?: string }
   const time = Date.parse(item?.start_time ?? '')
   if (item?.id !== id || !Number.isFinite(time)) return 'retry'
+  // Reconciliation can consume this exact delivery while the provider read is in flight.
   await env.DB.batch([
     env.DB.prepare(
-      'INSERT INTO activity(session,workout,started,eligible) SELECT session,?,?,? FROM connections ' +
-      'WHERE session=? AND expires>unixepoch() ON CONFLICT(session,workout) DO NOTHING'
-    ).bind(event.workout, time, eligibility(item), row.session),
+      'INSERT INTO activity(session,workout,started,eligible) SELECT session,workout,?,? FROM workout_events ' +
+      'WHERE '+owner+' ON CONFLICT(session,workout) DO NOTHING'
+    ).bind(time, eligibility(item), ...claim),
     remove,
   ])
   return row.page ? 'more' : 'complete'

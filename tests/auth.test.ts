@@ -491,6 +491,48 @@ test('scheduled reconciliation removes a deleted workout and its queued retry ex
   expect(await (await call('session')).json()).toMatchObject({ total: 0 })
 })
 
+test.each(['delete','edit'])('a signed creation read that loses its lease cannot override a feed %s',async kind=>{
+  const {mock,call}=await connect()
+  db.exec('UPDATE connections SET page=0,checked_at=0,events_due=0')
+  const corrected={...workout,start_time:'2025-03-20T08:30:00Z'}
+  mock.mockImplementationOnce(async()=>{
+    // Simulate a suspended Worker resuming after another claimant finished replay.
+    db.exec('UPDATE connections SET busy_until=0,checked_at=0')
+    mock.mockResolvedValueOnce(changes([kind==='delete'?removed:{...updated,workout:corrected}]))
+    await maintain(env)
+    return Response.json(workout)
+  })
+  expect((await deliver()).status).toBe(200)
+  expect(mock.mock.calls.length).toBe(3)
+  expect(pending()).toHaveLength(0)
+  expect(db.prepare('SELECT started FROM activity').all()).toEqual(
+    kind==='delete'?[]:[{started:Date.parse(corrected.start_time)}])
+  expect(await (await call('session')).json()).toMatchObject({total:kind==='delete'?0:1})
+})
+
+test.each([401,403,429,404])('a current delivery still handles provider response %i',async status=>{
+  const {mock,call}=await connect()
+  mock.mockResolvedValueOnce(new Response(null,{status}))
+  expect((await deliver()).status).toBe(200)
+  const ended=status===401||status===403
+  expect(await (await call('session')).json()).toMatchObject({connected:!ended})
+  expect(pending()).toHaveLength(ended?0:1)
+  if(status===429)expect(db.prepare('SELECT checked_at>unixepoch() AS paused FROM connections').get()?.paused).toBe(1)
+})
+
+test.each([401,403,429,404])('stale webhook response %i leaves the replacement delivery and connection alone',async status=>{
+  const {mock,call}=await connect()
+  mock.mockImplementationOnce(async()=>{
+    db.exec("UPDATE connections SET busy_until=unixepoch()+180,checked_at=0; UPDATE workout_events SET attempts=4")
+    return new Response(null,{status})
+  })
+  expect((await deliver()).status).toBe(200)
+  expect(pending()).toHaveLength(1)
+  expect(await (await call('session')).json()).toMatchObject({connected:true})
+  expect(db.prepare('SELECT checked_at,busy_until>unixepoch() AS busy FROM connections').get())
+    .toMatchObject({checked_at:0,busy:1})
+})
+
 test('a late signed creation cannot restore a reconciled deletion or spend another provider request',async()=>{
   const {call,mock}=await history()
   mock.mockResolvedValueOnce(changes([removed]))

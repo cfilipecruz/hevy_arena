@@ -566,7 +566,7 @@ Each product entry requires real controls and API integration, durable isolated 
 
 ### 16 Safeguards
 
-16.07 Partial. Migration 0013 suppresses replay of signed creation notices after a settled deletion. The D1 batch records only the session and workout digest. Provider restoration clears the marker and erasure cascades. Five synthetic connector cases passed. Live validation and overlapping reads remain open.
+16.07 Partial. Migration 0013 suppresses replay of signed creation notices after a settled deletion. The D1 batch records only the session and workout digest. Provider restoration clears the marker and erasure cascades. 2.11 and 16.07 now cover overlapping reads. An obsolete creation response cannot insert activity or clear a replacement delivery after a settled edit or deletion. Tests cover resumed reads, replacement claims and current versus stale provider failures. Live delivery validation and replay across connections remain open.
 
 - [ ] 16.01 P authentication **[Complete]**
 - [ ] 16.02 P authorization **[Unverified]**
