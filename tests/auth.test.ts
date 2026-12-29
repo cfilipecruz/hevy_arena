@@ -15,6 +15,7 @@ db.exec(readFileSync('migrations/0003_workout_events.sql', 'utf8'))
 db.exec(readFileSync('migrations/0004_reconciliation.sql', 'utf8'))
 db.exec(readFileSync('migrations/0005_eligibility.sql', 'utf8'))
 db.exec(readFileSync('migrations/0008_import_audit.sql', 'utf8'))
+db.exec(readFileSync('migrations/0009_evidence_revision.sql', 'utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -423,6 +424,32 @@ test('disconnect during reconciliation cannot restore history', async () => {
   await maintain(env)
   expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
   expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
+})
+
+test('portrait spans pages without leaking IDs or combining different history revisions', async () => {
+  const { call } = await connect()
+  db.exec(`UPDATE connections SET page=0, events_since=unixepoch(), events_due=unixepoch()+600;
+    WITH RECURSIVE seq(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM seq WHERE n<4097)
+    INSERT INTO activity(session,workout,started,eligible)
+      SELECT session,'internal-'||n,1600000000000+n,1 FROM connections,seq`)
+  const result = await (await call('session')).json()
+  expect(result.portrait).toHaveLength(4097)
+  expect(result.portrait[0]).toBe(1600000000001)
+  expect(result.portrait.at(-1)).toBe(1600000004097)
+  expect(result).not.toHaveProperty('revision')
+  expect(JSON.stringify(result)).not.toContain('internal-')
+  const original = env.DB.prepare.bind(env.DB)
+  const spy = vi.spyOn(env.DB, 'prepare').mockImplementation(sql => {
+    if (sql.includes('SELECT workout,started FROM activity')) {
+      db.exec("DELETE FROM activity WHERE workout='internal-1'")
+    }
+    return original(sql)
+  })
+  try {
+    expect(await (await call('session')).json()).toMatchObject({ portrait: null })
+  } finally {
+    spy.mockRestore()
+  }
 })
 
 test('only a complete private portrait returns eligible starts and reconciles effort edits', async () => {

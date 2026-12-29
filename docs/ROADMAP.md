@@ -49,7 +49,7 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 | Feature and purpose | Status | Priority / effort | Dependencies | Permission | Acceptance criteria | Tests | Remaining limitation |
 |---|---|---|---|---|---|---|---|
 | OAuth, history, webhooks, edits and erasure | In progress | P0 L | Worker, D1, migration 0005 | Pilot | No duplicates, stable unique count equals provider count, edits and deletes replay, revocation erases | Live import, creation, deletion and expiry, synthetic rollback and invalid page retries | Validate live edits, revocation, CPU and count |
-| Eligibility and safety | In progress | P0 M | Qualifying sets | Pilot | Missing evidence holds awards, warmups excluded, weekly cap, private corrections | Unit and connector | OAuth parity and 4096-start bound |
+| Eligibility and safety | In progress | P0 M | Qualifying sets | Pilot | Missing evidence holds awards, warmups excluded, weekly cap, private corrections | Unit and connector | OAuth parity and live long-history resource use |
 | Onboarding and reveal | Completed | P0 M | Local day evidence | Pilot | Skip, replay, sparse path and translated evidence | Browser | Single-device snapshot |
 | Evolving personality | Completed | P0 M | Latest 12 active days | Pilot | Explain matches, alternatives and sustained prior identities | Unit and browser | Time-based only |
 | Permanent XP, levels and humorous ranks | Completed | P0 M | Distinct days | Pilot | Credits reconcile, no spending, rank titles and next threshold | Unit and replay | Rebuilt from available history |
@@ -113,6 +113,8 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 1.05 P update both records per group
 
 ### 2 Connector
+
+2.05 Migration 0009 removes the 4,096-start cutoff locally. Profile and receipt reads reject revisions changed during pagination. Measure CPU, memory and D1 usage before clearance.
 
 2.13 Local migration 0008 and ARENA_IMPORT_AUDIT=1 stage distinct workouts, compare opening and closing totals, retry mismatches and require event replay. Keep disabled until scope and resource review. Count equality alone cannot prove identical IDs.
 

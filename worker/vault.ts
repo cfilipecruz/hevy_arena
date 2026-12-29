@@ -4,18 +4,11 @@ import {hash,lifetime,random,type Bindings} from './connection'
 import {score} from '../src/lab/progression'
 import {journal,type Award} from '../src/journal'
 import {discoveries} from './discoveries'
+import {evidenceGuard as guard,settled,startsFor} from './evidence'
 
 type Stage=Award&{version?:number,family?:string,atUnlock?:number}
 type RecordRow={award:string,tier:number,version:number,earned:number,issued:number,evidence:string,status:string}
 const zonePattern=/^[A-Za-z0-9_+./-]{1,64}$/
-const ready=`expires>unixepoch() AND page=0 AND credentials<>'' AND busy_until<=unixepoch()
-  AND events_due>unixepoch() AND events_started=0 AND events_since>0
-  AND NOT EXISTS (SELECT 1 FROM workout_events WHERE session=c.session)
-  AND NOT EXISTS (SELECT 1 FROM activity_changes WHERE session=c.session)
-  AND NOT EXISTS (SELECT 1 FROM activity WHERE session=c.session AND eligible IS NULL)
-  AND (SELECT count(*) FROM activity WHERE session=c.session AND eligible=1)<=4096`
-const facts=`(SELECT json_group_array(started) FROM
-  (SELECT started FROM activity WHERE session=c.session AND eligible=1 ORDER BY started))`
 
 export function localCalendar(times:number[],zone:string,now:number){
   const calendar=new Intl.DateTimeFormat('sv-SE',{
@@ -73,26 +66,27 @@ vault.post('/',async c=>{
     return c.json({revoked:true})
   }
   zone=limit.zone
-  const row=await DB.prepare(`SELECT expires,${facts} AS starts FROM connections c
-    WHERE session=? AND ${ready}`).bind(session).first<{expires:number,starts:string}>()
+  const row=await DB.prepare(`SELECT expires,evidence_revision AS revision FROM connections c
+    WHERE session=? AND ${settled}`).bind(session).first<{expires:number,revision:number}>()
   if(!row)return c.body(null,409)
-  const evaluated=evaluatePrivate(JSON.parse(row.starts),zone,Date.now(),body.lang==='pt-PT',(row.expires-lifetime)*1000)
+  const starts=await startsFor(DB,session,row.revision)
+  if(!starts)return c.body(null,409)
+  const evaluated=evaluatePrivate(starts,zone,Date.now(),body.lang==='pt-PT',(row.expires-lifetime)*1000)
   const evidence=(a:typeof evaluated[number])=>JSON.stringify([a.days,a.goal,a.value,a.historical])
   const match=(cert:RecordRow)=>evaluated.find(a=>a.id===cert.award&&a.tier===cert.tier&&
     a.version===cert.version&&a.date===cert.earned&&evidence(a)===cert.evidence)
-  const guard=`SELECT 1 FROM connections c WHERE c.session=? AND ${ready} AND ${facts}=?`
   // Owner lookup never accepts a recipient from the client. Never disclose a foreign receipt.
   if(body.action==='verify'){
     if(typeof body.code!=='string'||!/^[a-f0-9]{64}$/.test(body.code))return c.body(null,400)
     const digest=await hash('vault:'+body.code)
     const cert=await DB.prepare(`SELECT * FROM credentials WHERE session=? AND digest=? AND EXISTS (${guard})`)
-      .bind(session,digest,session,row.starts).first<RecordRow>()
+      .bind(session,digest,session,row.revision).first<RecordRow>()
     if(!cert)return c.json({status:'unknown'})
     if(cert.status!=='valid')return c.json({status:cert.status})
     const award=match(cert)
     if(!award){
-      await DB.prepare("UPDATE credentials SET status='corrected' WHERE session=? AND digest=? AND status='valid'")
-        .bind(session,digest).run()
+      await DB.prepare(`UPDATE credentials SET status='corrected' WHERE session=? AND digest=? AND status='valid' AND EXISTS (${guard})`)
+        .bind(session,digest,session,row.revision).run()
       return c.json({status:'corrected'})
     }
     return c.json({status:'valid',award,issued:cert.issued,zone})
@@ -103,7 +97,7 @@ vault.post('/',async c=>{
     const code=random()
     const result=await DB.prepare(`INSERT OR IGNORE INTO credentials(session,digest,award,tier,version,earned,evidence)
       SELECT ?,?,?,?,?,?,? WHERE EXISTS (${guard})`)
-      .bind(session,await hash('vault:'+code),a.id,a.tier,a.version,a.date,evidence(a),session,row.starts).run()
+      .bind(session,await hash('vault:'+code),a.id,a.tier,a.version,a.date,evidence(a),session,row.revision).run()
     if(result.meta.changes!==1)return c.body(null,409)
     return c.json({code})
   }
@@ -113,7 +107,7 @@ vault.post('/',async c=>{
   if(changed.length){
     await DB.prepare(`UPDATE credentials SET status='corrected' WHERE session=? AND status='valid'
       AND award IN (SELECT value FROM json_each(?)) AND EXISTS (${guard})`)
-      .bind(session,JSON.stringify(changed),session,row.starts).run()
+      .bind(session,JSON.stringify(changed),session,row.revision).run()
   }
   const awards=evaluated.map(a=>({...a,issued:list.results.find(r=>r.award===a.id&&match(r))?.issued}))
   return c.json({awards,zone,expires:row.expires,connectedAt:row.expires-lifetime})

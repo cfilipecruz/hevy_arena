@@ -1,4 +1,5 @@
 import {confirmed} from './medalEvidence'
+import { settled, startsFor } from './evidence'
 import { now, random, hash, exchange, establish, erase, sync, lifetime, type Bindings } from './connection'
 import { Hono } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
@@ -95,18 +96,16 @@ auth.get('/callback', async c => {
 auth.get('/session', async c => {
   const cookie = getCookie(c, sessionName(new URL(c.req.url).origin === production)) ?? ''
   if (!valid.test(cookie)) return c.json({ connected: false })
+  const session = await hash(cookie)
   const info = await c.env.DB.prepare(
     `SELECT page,expires,(events_due<=unixepoch() OR events_started<>0) AS reconcile_due,
       (SELECT count(*) FROM activity WHERE session=c.session) AS total,
-      CASE WHEN ?=1 AND page=0 AND events_due>unixepoch() AND events_started=0 AND events_since>0
-        AND NOT EXISTS (SELECT 1 FROM workout_events WHERE session=c.session)
-        AND NOT EXISTS (SELECT 1 FROM activity WHERE session=c.session AND eligible IS NULL)
-        AND (SELECT count(*) FROM activity WHERE session=c.session AND eligible=1)<=4096
-      THEN (SELECT json_group_array(started) FROM activity WHERE session=c.session AND eligible=1)
-      END AS portrait
+      CASE WHEN ?=1 AND ${settled} THEN evidence_revision END AS revision
       FROM connections c WHERE session=? AND expires>unixepoch()`
-  ).bind(c.req.header('X-Arena-Portrait') === '1' ? 1 : 0, await hash(cookie)).first<{ portrait: string | null; page: number; total: number; expires: number; reconcile_due: number }>()
-  const portrait=info?.portrait?JSON.parse(info.portrait) as number[]:null
+  ).bind(c.req.header('X-Arena-Portrait') === '1' ? 1 : 0, session).first<{ revision: number | null; page: number; total: number; expires: number; reconcile_due: number }>()
+  if (!info) return c.json({ connected: false })
+  const { revision, ...status } = info
+  const portrait = revision === null ? null : await startsFor(c.env.DB, session, revision)
   const zone=c.req.header('X-Arena-Zone')
   let medals
   if(portrait&&zone&&/^[A-Za-z0-9_+./-]{1,64}$/.test(zone)){
@@ -114,8 +113,8 @@ auth.get('/session', async c => {
       medals=confirmed(localCalendar(portrait,zone,Date.now()).data)
     }catch(error){if(!(error instanceof RangeError))throw error}
   }
-  return c.json(info ? { connected: true, ...info, connectedAt:info.expires-lifetime,
-    vault:new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1', portrait,medals } : { connected: false })
+  return c.json({ connected: true, ...status, connectedAt:info.expires-lifetime,
+    vault:new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1', portrait,medals })
 })
 
 auth.post('/sync', async c => {

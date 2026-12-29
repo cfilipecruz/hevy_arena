@@ -9,7 +9,7 @@ const origin='http://localhost:3000'
 const cookie='1'.repeat(64),other='2'.repeat(64)
 async function setup(){
   const db=new DatabaseSync(':memory:')
-  for(const name of readdirSync('migrations').filter(k=>/^000[1-6]_/.test(k)).sort()){
+  for(const name of readdirSync('migrations').filter(k=>k.endsWith('.sql')).sort()){
     db.exec(readFileSync('migrations/'+name,'utf8'))
   }
   for(const identity of [cookie,other]){
@@ -74,6 +74,22 @@ test('receipt is opt-in, private, idempotent and invalidated by corrected eligib
   expect(db.prepare('SELECT count(*) AS n FROM credentials').get()?.n).toBe(0)
   expect(db.prepare('SELECT count(*) AS n FROM vault_limits').get()?.n).toBe(0)
 })
+test('a later page can supply the earliest eligible date for a private receipt',async()=>{
+  const {db,post}=await setup()
+  const session=await hash(cookie)
+  const first=Date.UTC(2018,0,1)
+  db.prepare(`WITH RECURSIVE seq(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM seq WHERE n<4096)
+    INSERT INTO activity(session,workout,started,eligible) SELECT ?,printf('a%05d',n),?,1 FROM seq`)
+    .run(session,Date.UTC(2021,0,1))
+  db.prepare("UPDATE activity SET started=? WHERE session=? AND workout='local-record'").run(first,session)
+  const issue=await post({action:'issue',id:'debut',consent:true})
+  expect(issue.status).toBe(200)
+  const {code}=await issue.json()
+  expect(await (await post({action:'verify',code})).json()).toMatchObject({
+    status:'valid',award:{date:first/86400000}
+  })
+})
+
 test('private checks share a session rate limit',async()=>{
   const {post}=await setup()
   for(let i=0;i<20;i++)expect((await post()).status).toBe(200)

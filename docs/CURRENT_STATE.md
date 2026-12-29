@@ -7,7 +7,7 @@ The cumulative submission candidate extends upstream main. The [inventory](ROADM
 | Implemented and production-validated | Restricted pilot import, creation and deletion events and expiry per pilot records. |
 | Implemented but awaiting live validation | Token refresh, scheduled event reconciliation, edits, eligibility, private progression, medal replay, weekly events, historical comparisons and bilingual onboarding. |
 | Partially implemented | Session identity and private vault, time-based discoveries, automatic goals, card archive, visit-only customization, local Friends and seasonal stamps. |
-| Missing | Durable reconnect entitlements, long-history award processing beyond 4,096 eligible starts, saved quests, persistent feedback, individual division rollover, moderated feed and coin transactions. |
+| Missing | Durable reconnect entitlements, saved quests, persistent feedback, individual division rollover, moderated feed and coin transactions. |
 | Implemented but authorization-gated | Local D1 inbox and cooperative rounds, owner credentials and private medal evidence. |
 | Externally dependent | Exercise processing, public verification, sharing, linked social scoring, rankings, provider discovery, partner benefits and independent judge access. |
 
@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Base 863d106 on feat/history-count-audit. 1.01 reconciled. worker/connection.ts, migrations/0008_import_audit.sql and tests/auth.test.ts. TypeScript, 36 connector tests and one additional mid-import case passed on bundled Node 24 with Vitest threads. Next 2.05, remove the portrait history limit safely. All unchecked IDs and live dependencies remain open.
+Base f252916 on feat/paged-evidence. 1.01 reconciled. worker/{auth,evidence,vault}.ts and migration 0009. TypeScript, 43 auth and vault checks and an additional long-history receipt test passed. Next 2.17, opt-in identity with deletion and revocation. Keep production migrations and account tests gated. Remaining work follows unchecked ROADMAP.md IDs.
