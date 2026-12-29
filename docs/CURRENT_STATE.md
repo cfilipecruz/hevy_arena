@@ -17,10 +17,6 @@ The candidate retries contradictory pagination and premature empty pages without
 
 Before substantial gameplay work, verify authorized OAuth and D1, signed delivery, reconciliation and counts, including long histories and supported account tiers. Measure route CPU and quotas. Confirm notice publication, scopes, erasure, rollback and reviewed migration clearance before live changes. Production remains restricted.
 
-## Earlier checkpoint
-
-Base cfd6be2 on fix/history-pagination. Register on docs/acceptance-register. 1.01 reconciled. All open IDs remain in ROADMAP.md. Next 2.11–12, prevent failed event reads exposing stale eligibility in worker/reconcile.ts and worker/auth.ts. Run tests/auth.test.ts with the bundled Node 24 and Vitest threads. Default forks hit EPERM. Prior 33 passed. Live dependencies above still apply.
-
 ## Resume
 
-Base 471dc4c, fix/reconciliation-retry. worker/{auth,connection,reconcile}.ts and tests/auth.test.ts. TypeScript and 34 connector tests passed with threads. Next 2.13, stable count checking. Remaining unchecked register items and live dependencies apply.
+Base 863d106 on feat/history-count-audit. 1.01 reconciled. worker/connection.ts, migrations/0008_import_audit.sql and tests/auth.test.ts. TypeScript, 36 connector tests and one additional mid-import case passed on bundled Node 24 with Vitest threads. Next 2.05, remove the portrait history limit safely. All unchecked IDs and live dependencies remain open.

@@ -5,6 +5,7 @@ export { hash, now, lifetime } from './identity'
 import type { D1Database } from '@cloudflare/workers-types'
 
 export type Bindings = {
+  ARENA_IMPORT_AUDIT?: string
   DB: D1Database
   HEVY_CLIENT_ID: string
   HEVY_CLIENT_SECRET: string
@@ -98,8 +99,8 @@ async function rotate(env: Bindings, row: Connection, refresh: string) {
   }
 }
 
-async function readPage(env: Bindings, row: Connection, token: string) {
-  const response = await fetch('https://api.hevyapp.com/v1/workouts?page=' + row.page + '&pageSize=5', {
+async function historyRequest(env: Bindings, row: Connection, token: string, path: string) {
+  const response = await fetch('https://api.hevyapp.com/v1/workouts' + path, {
     headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
     redirect: 'manual', signal: AbortSignal.timeout(12000),
   })
@@ -111,7 +112,37 @@ async function readPage(env: Bindings, row: Connection, token: string) {
     await env.DB.prepare('UPDATE connections SET checked_at=unixepoch()+600 WHERE session=?').bind(row.session).run()
     return 'retry'
   }
-  if (!response.ok) return 'retry'
+  return response.ok ? response : 'retry'
+}
+
+async function providerCount(env: Bindings, row: Connection, token: string) {
+  const response = await historyRequest(env, row, token, '/count')
+  if (typeof response === 'string') return response
+  const body = await response.json() as { workout_count?: unknown }
+  const count = body?.workout_count
+  return typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : 'retry'
+}
+
+async function readPage(env: Bindings, row: Connection, token: string) {
+  const { DB } = env
+  const audit = env.ARENA_IMPORT_AUDIT === '1'
+  const batch = []
+  if (audit && row.page > 1) {
+    const pending = await DB.prepare('SELECT expected FROM import_audits WHERE session=?').bind(row.session).first()
+    if (!pending) {
+      await DB.prepare('UPDATE connections SET page=1 WHERE session=? AND page=?').bind(row.session, row.page).run()
+      return 'more'
+    }
+  }
+  if (audit && row.page === 1) {
+    const expected = await providerCount(env, row, token)
+    if (typeof expected !== 'number') return expected
+    batch.push(DB.prepare('DELETE FROM import_audits WHERE session=?').bind(row.session),
+      DB.prepare('INSERT INTO import_audits(session,expected) SELECT session,? FROM connections WHERE session=? AND page=1')
+        .bind(expected, row.session))
+  }
+  const response = await historyRequest(env, row, token, '?page=' + row.page + '&pageSize=5')
+  if (typeof response === 'string') return response
   const body = await response.json() as { workouts: unknown; page_count?: number; page?: number }
   const list = body?.workouts
   if (!Array.isArray(list) || list.length > 5 || (body.page !== undefined && body.page !== row.page)) return 'retry'
@@ -124,16 +155,36 @@ async function readPage(env: Bindings, row: Connection, token: string) {
       return 'retry'
     }
   }
-  const batch = []
+  const table = audit ? 'import_starts' : 'activity'
   for (const item of list) {
     const time = Date.parse(item?.start_time)
     if (typeof item?.id !== 'string' || !item.id || !Number.isFinite(time)) return 'retry'
     batch.push(env.DB.prepare(
-      'INSERT INTO activity(session,workout,started,eligible) SELECT session,?,?,? FROM connections WHERE session=? AND page=? ' +
+      `INSERT INTO ${table}(session,workout,started,eligible) SELECT session,?,?,? FROM connections WHERE session=? AND page=? ` +
       'ON CONFLICT(session,workout) DO UPDATE SET started=excluded.started,eligible=excluded.eligible'
     ).bind(await hash(row.account + ':' + item.id), time, eligibility(item), row.session, row.page))
   }
   const more = pages === undefined ? list.length === 5 : row.page < pages
+  if (audit && !more) {
+    const finalCount = await providerCount(env, row, token)
+    if (typeof finalCount !== 'number') return finalCount
+    await DB.batch(batch)
+    const counts = await DB.prepare('SELECT expected, (SELECT count(*) FROM import_starts WHERE session=?) AS stored ' +
+      'FROM import_audits WHERE session=?').bind(row.session, row.session).first<{ expected: number; stored: number }>()
+    if (!counts || counts.expected !== finalCount || counts.stored !== finalCount) {
+      await DB.prepare('UPDATE connections SET page=1,checked_at=unixepoch()+600 WHERE session=? AND page=?')
+        .bind(row.session, row.page).run()
+      return 'retry'
+    }
+    // Publish only the matched snapshot. Replay overlapping changes before exposing evidence.
+    await DB.batch([
+      DB.prepare('DELETE FROM activity WHERE session=?').bind(row.session),
+      DB.prepare('INSERT INTO activity(session,workout,started,eligible) SELECT session,workout,started,eligible FROM import_starts WHERE session=?').bind(row.session),
+      DB.prepare('DELETE FROM import_audits WHERE session=?').bind(row.session),
+      DB.prepare('UPDATE connections SET page=0,events_due=0 WHERE session=?').bind(row.session),
+    ])
+    return 'complete'
+  }
   batch.push(env.DB.prepare('UPDATE connections SET page=? WHERE session=? AND page=?')
     .bind(more ? row.page + 1 : 0, row.session, row.page))
   await env.DB.batch(batch)

@@ -114,6 +114,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 ### 2 Connector
 
+2.13 Local migration 0008 and ARENA_IMPORT_AUDIT=1 stage distinct workouts, compare opening and closing totals, retry mismatches and require event replay. Keep disabled until scope and resource review. Count equality alone cannot prove identical IDs.
+
 2.11–12 Failed first reads now keep the event pass pending during backoff. Live disruption testing remains open.
 
 - [ ] 2.01 P OAuth

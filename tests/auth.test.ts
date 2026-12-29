@@ -14,6 +14,7 @@ db.exec(readFileSync('migrations/0002_connections.sql', 'utf8'))
 db.exec(readFileSync('migrations/0003_workout_events.sql', 'utf8'))
 db.exec(readFileSync('migrations/0004_reconciliation.sql', 'utf8'))
 db.exec(readFileSync('migrations/0005_eligibility.sql', 'utf8'))
+db.exec(readFileSync('migrations/0008_import_audit.sql', 'utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -91,7 +92,7 @@ test('declining consumes state without exchanging the code', async () => {
 
 const grant = { access_token: 'private', refresh_token: 'rotation', expires_in: 3600, user_id: 'person' }
 const workout = { id: 'secret-id', start_time: '2026-10-12T10:00:00Z', title: 'private' }
-async function connect() {
+async function connect(bindings = env) {
   const mock = vi.fn().mockResolvedValueOnce(Response.json(grant))
   vi.stubGlobal('fetch', mock)
   const finish = await begin()
@@ -104,7 +105,7 @@ async function connect() {
   const cookie = response.headers.getSetCookie().find(s => s.startsWith('__Host-session='))!.split(';')[0]!
   const call = (action: string, from = origin) => app.request(base + '/' + action, {
     method: action === 'session' ? 'GET' : 'POST', headers: { Cookie: cookie, Origin: from, 'X-Arena-Portrait': '1' },
-  }, env)
+  }, bindings)
   return { mock, call, plain: () => app.request(base+'/session',{headers:{Cookie:cookie}},env) }
 }
 
@@ -124,6 +125,54 @@ test('encrypted connection, isolated pagination, deduplication and cascading del
   expect((await call('disconnect')).status).toBe(204)
   expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
   expect(await (await call('session')).json()).toEqual({ connected: false })
+})
+
+test('audited imports retry unstable counts and duplicates before publishing a distinct history', async () => {
+  const { call, mock } = await connect({ ...env, ARENA_IMPORT_AUDIT: '1' })
+  const count = (workout_count: unknown) => Response.json({ workout_count })
+  const page = (index: number, id: string) => Response.json({
+    page: index, page_count: 2, workouts: [{ ...workout, id }],
+  })
+  async function step(...responses: Response[]) {
+    db.exec('UPDATE connections SET checked_at=0')
+    for (const response of responses) mock.mockResolvedValueOnce(response)
+    return (await (await call('sync')).json()).status
+  }
+  expect(await step(count('2'))).toBe('retry')
+  expect(await step(count(2), page(1, 'a'))).toBe('more')
+  expect(mock.mock.calls[2]?.[0]).toBe('https://api.hevyapp.com/v1/workouts/count')
+  expect(await step(page(2, 'b'), count(3))).toBe('retry')
+  expect(await step(count(2), page(1, 'a'))).toBe('more')
+  expect(await step(page(2, 'a'), count(2))).toBe('retry')
+  expect(await (await call('session')).json()).toMatchObject({ page: 1, total: 0, portrait: null })
+  expect(await step(count(2), page(1, 'a'))).toBe('more')
+  expect(await step(page(2, 'b'), count(2))).toBe('complete')
+  expect(await (await call('session')).json()).toMatchObject({ page: 0, total: 2, reconcile_due: 1 })
+  expect(db.prepare('SELECT * FROM import_starts').all()).toHaveLength(0)
+})
+
+test('enabling audits mid-import restarts before counting and supports an empty account', async () => {
+  const { call, mock } = await connect({ ...env, ARENA_IMPORT_AUDIT: '1' })
+  db.exec('UPDATE connections SET checked_at=0,page=2')
+  expect(await (await call('sync')).json()).toEqual({ status: 'more' })
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(Response.json({ workout_count: 0 }))
+    .mockResolvedValueOnce(Response.json({ workouts: [], page_count: 0, page: 1 }))
+    .mockResolvedValueOnce(Response.json({ workout_count: 0 }))
+  expect(await (await call('sync')).json()).toEqual({ status: 'complete' })
+  expect(await (await call('session')).json()).toMatchObject({ page: 0, total: 0, portrait: null })
+})
+
+test('disconnect erases an interrupted count audit', async () => {
+  const { mock, call } = await connect({ ...env, ARENA_IMPORT_AUDIT: '1' })
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(Response.json({ workout_count: 6 }))
+    .mockResolvedValueOnce(Response.json({ page: 1, page_count: 2, workouts: [workout] }))
+  await call('sync')
+  expect(db.prepare('SELECT count(*) AS n FROM import_starts').get()).toMatchObject({ n: 1 })
+  await call('disconnect')
+  expect(db.prepare('SELECT * FROM import_starts').all()).toHaveLength(0)
+  expect(db.prepare('SELECT * FROM import_audits').all()).toHaveLength(0)
 })
 
 test('invalid history metadata preserves the pending page until a valid retry', async () => {
