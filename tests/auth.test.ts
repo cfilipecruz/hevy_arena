@@ -332,7 +332,7 @@ test('erasure and profile retention cleanup are scoped to the correct account', 
   await a(settings)
   await b(settings)
   const { erase } = await import('../worker/connection')
-  await erase(localEnv, createHash('sha256').update('a'.repeat(64)).digest('hex'))
+  await erase(env, createHash('sha256').update('a'.repeat(64)).digest('hex'))
   expect(db.prepare('SELECT account FROM private_profiles').all()).toEqual([{ account:'b' }])
   db.exec('UPDATE private_profiles SET retain_until=0')
   expect(await (await b({ action:'read' })).json()).toBeNull()
@@ -578,13 +578,15 @@ test('scheduled renewal leaves the change cursor due for a separate invocation',
   expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
 })
 
-test('provider revocation during reconciliation removes both history and staged changes', async () => {
+test.each([401,403])('event denial %i erases history, staged changes and retained settings even after opt-in closes', async status => {
   const { mock, call } = await history()
+  db.exec("INSERT INTO private_profiles(account,language,guidance) SELECT account,'en',1 FROM connections")
   mock.mockResolvedValueOnce(changes([updated], 1, 2))
   await maintain(env)
   db.exec('UPDATE connections SET checked_at=0')
-  mock.mockResolvedValueOnce(new Response(null, { status: 401 }))
+  mock.mockResolvedValueOnce(new Response(null, { status }))
   await maintain(env)
+  expect(db.prepare('SELECT * FROM private_profiles').all()).toHaveLength(0)
   expect(await (await call('session')).json()).toEqual({ connected: false })
   expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(0)
   expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)

@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Base 15408a0 on fix/session-isolation. 1.01 reconciled. src/{Experience,Connection,main}.tsx and tests/navigation.spec.ts. TypeScript, build, connected and callback cases passed after correcting the empty-history assertion. A stale test in ignored previews failed independently. Next 2.20–22, review erasure after session expiry and revocation. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.
+Base 0b2487d on fix/revocation-cleanup. 1.01 reconciled. worker/{profile,reconcile,connection}.ts and tests/auth.test.ts. TypeScript and 16 targeted lifecycle tests passed. Next 2.16, check local timezone handling and private evidence consistency. Existing preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.

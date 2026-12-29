@@ -44,10 +44,17 @@ profile.post('/', async c => {
   return c.json(row.language ? { language: row.language, guidance: !!row.guidance, until: row.retain_until } : null)
 })
 
+// Disabling new opt-ins must not disable erasure on a migrated database.
+export async function hasProfiles(env: Bindings) {
+  if (env.ARENA_LOCAL_PROFILES === '1') return true
+  const table = await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_profiles'").first()
+  return !!table
+}
+
 export async function removeConnection(env: Bindings, session: string) {
   const { DB } = env
   const remove = DB.prepare('DELETE FROM connections WHERE session=?').bind(session)
-  if (env.ARENA_LOCAL_PROFILES !== '1') {
+  if (!await hasProfiles(env)) {
     await remove.run()
     return
   }

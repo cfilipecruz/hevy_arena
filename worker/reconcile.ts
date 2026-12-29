@@ -28,7 +28,7 @@ export async function reconcile(env: Bindings, row: Cursor, token: string) {
     headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
     redirect: 'manual', signal: AbortSignal.timeout(12000),
   })
-  if (response.status === 401) {
+  if (response.status === 401 || response.status === 403) {
     await removeConnection(env, session)
     return 'ended'
   }

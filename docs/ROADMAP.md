@@ -114,6 +114,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 ### 2 Connector
 
+2.20–22 Provider event denial (401 or 403) removes the session, staged corrections and linked opt-in settings. Erasure and cleanup check for the profile table even when new consents are disabled. Validate with the authorized D1 pilot.
+
 2.23–24 Connected and owner-review views require evidence as an explicit input. Only the demo component selects sample workouts. Browser checks cover incomplete, failed, empty, expired and populated connections plus deliberate demo entry.
 
 2.02 Refresh checks the provider owner when supplied and closes conflicting grants before any history access. Live renewal remains gated.

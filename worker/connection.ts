@@ -1,5 +1,5 @@
 import { eligibility } from './eligibility'
-import { removeConnection } from './profile'
+import { hasProfiles, removeConnection } from './profile'
 import { reconcile, type Cursor } from './reconcile'
 import { hash, now, lifetime } from './identity'
 export { hash, now, lifetime } from './identity'
@@ -276,7 +276,7 @@ export async function sync(env: Bindings, session: string, scheduled = false) {
 
 export async function maintain(env: Bindings) {
   await env.DB.batch([
-    ...(env.ARENA_LOCAL_PROFILES === '1' ? [
+    ...(await hasProfiles(env) ? [
       env.DB.prepare("DELETE FROM private_profiles WHERE retain_until<=unixepoch() OR account IN (SELECT account FROM connections WHERE credentials='' AND busy_until<=unixepoch())"),
     ] : []),
     env.DB.prepare("DELETE FROM connections WHERE expires<=unixepoch() OR (credentials='' AND busy_until<=unixepoch())"),
