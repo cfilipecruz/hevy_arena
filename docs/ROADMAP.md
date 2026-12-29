@@ -114,6 +114,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 ### 2 Connector
 
+5.17, 5.19 The optional local QR encodes only the synthetic guest page reference. A local link can also be copied or entered manually. Keep all sharing of real accounts disabled. Test on-device scanning after clearance.
+
 5.16, 5.20–26, 5.30–32, 5.39 Migration 0012 is local only. ARENA_LOCAL_INSPECTION=synthetic-only, localhost:3000 and a seeded fixture owner are all required. Publication is per credential. A separate reference allows anonymous lookup. Recheck settled history before returning minimal award details. Withdraw during pending sync. Actual publication, external distribution and real profiles require written approval.
 
 5.09, 5.27 The local candidate reconciles active credentials after a complete provider pass. Staged pages cannot retract eligibility. Later restoration requires a fresh opt-in code. Live capacity and edit validation remain open.
@@ -244,7 +246,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 5.14 P private generation
 - [ ] 5.15 G private en and pt-PT text download after a fresh owner verification
 - [ ] 5.16 G verification URL
-- [ ] 5.17 M optional QR
+- [ ] 5.17 G optional offline QR, available only for a separately authorized local fixture reference
 - [ ] 5.18 G private clipboard action with manual fallback
 - [ ] 5.19 E share
 - [ ] 5.20 G anonymous page

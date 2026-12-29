@@ -2,6 +2,7 @@ import {useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {formatted} from './journal'
 import './vault.css'
+import {GuestQR} from './GuestQR'
 
 type Entry={id:string,tier:number,version:number,days:number,date:number,value:number,goal:number,historical:boolean,
   issued?:number,motif?:string,family?:string,title?:string,rule?:string}
@@ -150,6 +151,7 @@ export function Vault({awardId}:{awardId?:string}={}){
           {publication.published&&publication.code?<><p>{publication.alias}</p>
             <p className="publicCode">{publication.code}</p>
             <button type="button" onClick={()=>void copyGuestLink(publication.code!)}>{t('inspectionCopy')}</button>
+            <GuestQR key={publication.code} reference={publication.code}/>
             {linkState&&<p role="status">{linkState}</p>}
             <button type="button" onClick={()=>void run('withdraw')}>{t('inspectionWithdraw')}</button>
           </>:<><p>{t('inspectionConsent')}</p>

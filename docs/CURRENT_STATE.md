@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Base 7b7a93f on feat/local-certificate-inspection. 1.01 reconciled. worker/{vault,publication,inspectReceipt,index}.ts, src/{Vault,InspectReceipt,main}.tsx, tests/{vault.test,inspection.spec}.ts. Two gated registry tests, TypeScript, build and two bilingual browser cases passed. Next 5.17 optional offline QR and 5.19 gated sharing. Existing preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.
+Base 4be2208 on feat/local-receipt-qr. 1.01 reconciled. src/GuestQR.tsx, src/Vault.tsx, tests/album.spec.ts and locked uqr dependency. TypeScript, build and a 320px opt-in, local encoding and withdrawal case passed. Next 2.13 and 15.24, check audit recovery and migration rollback. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.

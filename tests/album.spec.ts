@@ -2,6 +2,56 @@ import {test,expect} from '@playwright/test'
 import en from '../src/locales/en.json' with {type:'json'}
 import pt from '../src/locales/pt-PT.json' with {type:'json'}
 import {readFile} from 'node:fs/promises'
+import {encode} from 'uqr'
+
+test('mobile owner opts in, creates a local QR only for the guest reference and withdraws access',async({page})=>{
+  await page.setViewportSize({width:320,height:760})
+  const now=Math.floor(Date.now()/1000)
+  const owner='b'.repeat(64),guest='d'.repeat(64)
+  let published=false
+  await page.route('**/api/auth/hevy/session',r=>r.fulfill({json:{
+    connected:true,total:1,page:0,reconcile_due:0,expires:now+3600,portrait:[(now-7200)*1000],vault:true
+  }}))
+  await page.route('**/api/auth/hevy/vault',r=>{
+    const body=r.request().postDataJSON()
+    expect(body.code===owner).toBe(true)
+    if(body.action==='withdraw')return r.fulfill({json:{status:'unpublished'}})
+    if(body.action==='publish'){
+      expect(body.consent).toBe(true)
+      published=true
+    }
+    return r.fulfill({json:{
+      status:'valid',issued:now,expires:now+3600,zone:'UTC',
+      publication:published?{published:true,alias:'Arena-fixture',code:guest}:{published:false},
+      award:{id:'fixture',title:'Test',tier:0,version:1,date:19000,days:1,
+        rule:'Synthetic',value:1,goal:1,historical:true}
+    }})
+  })
+  await page.goto('/#connected')
+  await page.locator('.avatarJump').click()
+  const panel=page.locator('.vault')
+  await panel.locator('summary').first().click()
+  await panel.getByRole('button',{name:'Verify code'}).click()
+  await panel.locator('textarea').fill(owner)
+  await panel.locator('form button').last().click()
+  await expect(panel).toContainText(en.inspectionConsent)
+  await expect(panel.getByText(en.showQR)).toHaveCount(0)
+  await panel.getByRole('button',{name:en.inspectionPublish}).click()
+  const qr=panel.getByRole('img',{name:en.guestQRLabel})
+  await expect(qr).toHaveCount(0)
+  await panel.getByRole('button',{name:en.showQR}).press('Enter')
+  await expect(qr).toBeVisible()
+  const {size,data}=encode(new URL(page.url()).origin+'/?verify#receipt='+guest,{ecc:'M',border:4})
+  expect(await qr.getAttribute('viewBox')).toBe('0 0 '+size+' '+size)
+  const modules=await qr.locator('path').getAttribute('d')
+  const expected=data.map((row,y)=>row.map((ink,x)=>ink?'M'+x+' '+y+'h1v1h-1Z':'').join('')).join('')
+  expect(modules===expected).toBe(true)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await panel.getByRole('button',{name:en.inspectionWithdraw}).click()
+  await expect(panel).toContainText(en.lookup_unpublished)
+  await expect(qr).toHaveCount(0)
+  await expect(panel.locator('.publicCode')).toHaveCount(0)
+})
 
 test('download verifies again, localizes the private file and never issues a second credential',async({page})=>{
   const now=Math.floor(Date.now()/1000)

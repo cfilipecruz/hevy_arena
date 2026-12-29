@@ -10,3 +10,4 @@
 .inspectReceipt dd { margin:0; font-weight:700 }
 .inspectReceipt a { display:inline-flex; align-items:center }
 .vault .publicCode { user-select:all; font:1rem monospace; overflow-wrap:anywhere }
+.vault .guestQR { display:block; margin:1rem auto; width:min(100%,244px); aspect-ratio:1; height:auto }
