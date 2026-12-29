@@ -1,5 +1,5 @@
 import { eligibility } from './eligibility'
-import {pauseReads,providerDelay} from './providerDelay'
+import {pauseReads,providerDelay,readWorkout} from './providerDelay'
 import { hasProfiles, hasReceipts, removeConnection } from './profile'
 import { reviewReceipts } from './vault'
 import { reconcile, type Cursor } from './reconcile'
@@ -113,11 +113,8 @@ const pageOwner = 'session=? AND page=? AND busy_until=? AND busy_until>unixepoc
 const pageClaim = (row:Connection) => [row.session,row.page,row.busy_until] as const
 
 async function historyRequest(env: Bindings, row: Connection, token: string, path: string) {
-  const response = await fetch('https://api.hevyapp.com/v1/workouts' + path, {
-    headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
-    redirect: 'manual', signal: AbortSignal.timeout(12000),
-  })
-  if (response.status === 401 || response.status === 403) {
+  const response=await readWorkout(path,token)
+  if (response?.status === 401 || response?.status === 403) {
     return await removeConnection(env,row.session,row.busy_until) ? 'ended' : 'retry'
   }
   const pause=providerDelay(response)
@@ -125,7 +122,7 @@ async function historyRequest(env: Bindings, row: Connection, token: string, pat
     await env.DB.prepare(pauseReads+pageOwner).bind(pause,...pageClaim(row)).run()
     return 'retry'
   }
-  return response.ok ? response : 'retry'
+  return response?.ok ? response : 'retry'
 }
 
 async function providerCount(env: Bindings, row: Connection, token: string) {
@@ -231,15 +228,12 @@ async function readEvent(env: Bindings, row: Connection, token: string, event: P
   ).bind(Math.min(3600, 60 * 2 ** event.attempts),row.session,event.workout,event.encrypted_id,
     event.attempts,row.session,row.busy_until).run()
   if (!reserved.meta.changes) return 'retry'
-  const response = await fetch('https://api.hevyapp.com/v1/workouts/' + encodeURIComponent(id), {
-    headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
-    redirect: 'manual', signal: AbortSignal.timeout(12000),
-  })
+  const response=await readWorkout('/'+encodeURIComponent(id),token)
   // An error from an obsolete request must not end or throttle the replacement claim.
-  if (!response.ok && !await env.DB.prepare('SELECT 1 FROM workout_events WHERE '+owner).bind(...claim).first()) {
+  if (!response?.ok && !await env.DB.prepare('SELECT 1 FROM workout_events WHERE '+owner).bind(...claim).first()) {
     return 'retry'
   }
-  if (response.status === 401 || response.status === 403) {
+  if (response?.status === 401 || response?.status === 403) {
     return await removeConnection(env,row.session,row.busy_until) ? 'ended' : 'retry'
   }
   const pause=providerDelay(response)
@@ -248,11 +242,11 @@ async function readEvent(env: Bindings, row: Connection, token: string, event: P
       .bind(pause,row.session,row.busy_until).run()
     return 'retry'
   }
-  if (response.status === 404 && event.attempts >= 3) {
+  if (response?.status === 404 && event.attempts >= 3) {
     await remove.run()
     return row.page ? 'more' : 'complete'
   }
-  if (!response.ok) return 'retry'
+  if (!response?.ok) return 'retry'
   const item = await response.json() as { id?: string; start_time?: string }
   const time = Date.parse(item?.start_time ?? '')
   if (item?.id !== id || !Number.isFinite(time)) return 'retry'

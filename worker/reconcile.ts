@@ -1,6 +1,6 @@
 import { eligibility } from './eligibility'
 import { removeConnection } from './profile'
-import {pauseReads,providerDelay} from './providerDelay'
+import {pauseReads,providerDelay,readWorkout} from './providerDelay'
 import type { Bindings } from './connection'
 import { hash, lifetime, now } from './identity'
 
@@ -37,18 +37,15 @@ export async function reconcile(env: Bindings, row: Cursor, token: string,
   const pending=await DB.prepare('UPDATE connections SET events_started=?,events_due=unixepoch()+600 WHERE '+live+
     ' AND events_started=? RETURNING events_started').bind(started,...claim,row.events_started).first()
   if(!pending)return 'retry'
-  const response = await fetch('https://api.hevyapp.com/v1/workouts/events?' + query, {
-    headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
-    redirect: 'manual', signal: AbortSignal.timeout(12000),
-  })
-  if (response.status === 401 || response.status === 403) {
+  const response=await readWorkout('/events?'+query,token)
+  if (response?.status === 401 || response?.status === 403) {
     return await removeConnection(env,session,row.busy_until) ? 'ended' : 'retry'
   }
   const pause=providerDelay(response)
   if (pause!==undefined) {
     await DB.prepare(pauseReads+active).bind(pause,...held).run()
   }
-  if (!response.ok) return 'retry'
+  if (!response?.ok) return 'retry'
   const body = await response.json() as { page: number; page_count: number; events: unknown }
   const events = body?.events
   if(page>1&&body?.page===page&&Array.isArray(events)&&!events.length&&

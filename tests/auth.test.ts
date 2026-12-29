@@ -585,6 +585,24 @@ test('a short feed pause resumes on the same event page without spending extra c
   expect(await (await call('session')).json()).toMatchObject({total:0,reconcile_due:0})
 })
 
+test.each(['timeout','gateway','unavailable','server','request-timeout','count timeout','webhook timeout','feed timeout'])('transient read %s pauses further provider I/O and keeps its cursor',async source=>{
+  const {mock,call}=await connect({...env,ARENA_IMPORT_AUDIT:source==='count timeout'?'1':'0'})
+  const feed=source==='feed timeout'
+  if(feed)db.exec('UPDATE connections SET page=0,events_due=0,events_page=2,events_started=100,events_since=40')
+  if(source.includes('timeout')&&source!=='request-timeout')mock.mockRejectedValueOnce(new Error('synthetic timeout'))
+  else mock.mockResolvedValueOnce(new Response(null,{status:source==='server'?500:source==='unavailable'?503:source==='gateway'?502:408}))
+  if(source==='webhook timeout')await deliver()
+  else expect(await (await call('sync')).json()).toEqual({status:'retry'})
+  expect(db.prepare('SELECT checked_at-unixepoch() AS delay FROM connections').get()?.delay).toBeGreaterThan(50)
+  expect(db.prepare('SELECT page,events_page,events_since FROM connections').get()).toMatchObject({
+    page:feed?0:1,events_page:feed?2:1,events_since:feed?40:0
+  })
+  expect(await (await call('session')).json()).toMatchObject({portrait:null})
+  expect(await (await call('sync')).json()).toEqual({status:'retry'})
+  await maintain(env)
+  expect(mock.mock.calls.length).toBe(2)
+})
+
 test('a late history rate limit cannot pause the next import owner',async()=>{
   const {mock,call}=await connect()
   mock.mockImplementationOnce(async()=>{
