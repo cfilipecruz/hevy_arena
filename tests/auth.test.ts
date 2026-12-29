@@ -821,6 +821,58 @@ test.each([401,403])('event denial %i erases history, staged changes and retaine
   expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
 })
 
+test.each(['middle','final','count','rewind','denied','throttled'])('stale feed %s preserves the current change pass and committed history',async kind=>{
+  const {mock,call}=await history()
+  db.exec(`UPDATE connections SET events_since=100,events_started=120,events_page=2,events_due=0;
+    INSERT INTO activity_changes SELECT session,'saved',500,1 FROM connections`)
+  function takeOver(){
+    db.exec('UPDATE connections SET busy_until=unixepoch()+170,checked_at=0,events_started=150,events_page=3,events_since=130')
+  }
+  mock.mockImplementationOnce(async()=>{
+    if(kind!=='count')takeOver()
+    if(kind==='rewind')return changes([],2,1)
+    if(kind==='denied'||kind==='throttled')return new Response(null,{status:kind==='denied'?401:429})
+    return changes([removed],2,kind==='middle'?3:2)
+  })
+  if(kind==='count')mock.mockImplementationOnce(async()=>{
+    takeOver()
+    return Response.json({workout_count:1})
+  })
+  await maintain({...env,ARENA_IMPORT_AUDIT:kind==='count'?'1':'0'})
+  expect(db.prepare('SELECT events_since,events_started,events_page,checked_at FROM connections').get())
+    .toMatchObject({events_since:130,events_started:150,events_page:3,checked_at:0})
+  expect(db.prepare('SELECT workout FROM activity_changes').all()).toEqual([{workout:'saved'}])
+  expect(db.prepare('SELECT * FROM deleted_starts').all()).toHaveLength(0)
+  expect(await (await call('session')).json()).toMatchObject({total:1,portrait:null})
+})
+
+test.each([false,true])('the feed commit itself rejects a replaced lease after the last freshness check (audit %s)',async audit=>{
+  const {mock,call}=await history()
+  mock.mockResolvedValueOnce(changes([removed]))
+  if(audit)mock.mockResolvedValueOnce(Response.json({workout_count:0}))
+  const batch=env.DB.batch.bind(env.DB)
+  let changed=false
+  const spy=vi.spyOn(env.DB,'batch').mockImplementation(statements=>{
+    if(statements.length>4){
+      changed=true
+      db.exec(`UPDATE connections SET busy_until=unixepoch()+170,events_since=211,events_started=222,events_page=2;
+        INSERT INTO activity_changes SELECT session,'replacement',200,1 FROM connections;
+        INSERT INTO workout_events(session,workout,encrypted_id,due) SELECT session,workout,'fixture',unixepoch()+500 FROM activity`)
+    }
+    return batch(statements)
+  })
+  try{
+    await maintain({...env,ARENA_IMPORT_AUDIT:audit?'1':'0'})
+    expect(changed).toBe(true)
+    expect(db.prepare('SELECT page,events_page,events_started,events_since FROM connections').get())
+      .toMatchObject({page:0,events_page:2,events_started:222,events_since:211})
+    expect(db.prepare('SELECT workout FROM activity_changes').all()).toEqual([{workout:'replacement'}])
+    expect(db.prepare('SELECT * FROM deleted_starts').all()).toHaveLength(0)
+    expect(pending()).toHaveLength(1)
+    expect(await (await call('session')).json()).toMatchObject({total:1,portrait:null})
+  }finally{spy.mockRestore()}
+})
+
 test('a shrinking event window restarts at the old watermark without applying a staged deletion',async()=>{
   const {mock,call}=await history()
   mock.mockResolvedValueOnce(changes([removed],1,2))

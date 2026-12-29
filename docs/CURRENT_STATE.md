@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Branch fix/import-lease on f601417. See git log -1 for this checkpoint. worker/connection.ts and tests/auth.test.ts now guard both staged and ordinary import pages against lease loss, including the publication transaction. Two synthetic failures reproduced, then sixteen targeted tests passed. Handoff and forced rollback checks passed, including a successful retry. TypeScript passed. Next 2.07 and 2.11, guard event-feed staging and watermark commits against a stale lease. Live gates above remain active. Preview 4173 serves previews/current.
+Branch fix/feed-lease on 5a44d50. See git log -1 for the checkpoint. worker/reconcile.ts now fences staged event pages, restart, activity, retry queue, audit and watermark writes. tests/auth.test.ts reproduced six stale passes. Seventeen targeted tests plus two last-moment handoff tests and TypeScript passed. Next 2.12 and 2.20, bind connection erasure to the live grant in the erasure transaction. Continue incomplete IDs in ROADMAP.md under existing access gates. Local preview 4173 serves previews/current.
