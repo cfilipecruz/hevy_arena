@@ -22,6 +22,7 @@ export function Vault({awardId}:{awardId?:string}={}){
   const [checking,check]=useState(false)
   const [shown,show]=useState(false)
   const [copied,setCopied]=useState(false)
+  const [retention,offer]=useState<{until?:number}>()
   const localZone=Intl.DateTimeFormat().resolvedOptions().timeZone
   const date=(seconds:number)=>new Date(seconds*1000).toLocaleString(lang,{dateStyle:'medium',timeStyle:'short',timeZone:book?.zone})
   const name=(a:Entry)=>(a.title??t(a.motif!))+' · '+t(['bronze','silver','gold','legendary'][a.tier]!)
@@ -54,21 +55,24 @@ export function Vault({awardId}:{awardId?:string}={}){
     link.click()
     window.setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
-  async function run(action:'issue'|'audit'|'verify'|'revoke'|'download'){
+  async function run(action:'issue'|'audit'|'verify'|'revoke'|'download'|'retain'){
     wait(true);warn('');record('');display(undefined);show(false)
     setCopied(false)
-    if(action!=='verify'&&action!=='download')type('')
+    offer(undefined)
+    if(action!=='verify'&&action!=='download'&&action!=='retain')type('')
     const send=async(method:string)=>{
       const result=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({action:method,zone:localZone,lang,
-          ...(method==='verify'?{code:code.trim()}:method==='audit'?{}:{id:current?.id,consent:method==='issue'})})})
+          ...(method==='verify'?{code:code.trim()}:method==='retain'?{code:code.trim(),consent:true}:
+            method==='audit'?{}:{id:current?.id,consent:method==='issue'})})})
       if(!result.ok)throw result.status
       return result.json()
     }
     try{
       const data=await send(action==='download'?'verify':action)
-      if(action==='verify'||action==='download'){
+      if(action==='verify'||action==='download'||action==='retain'){
         record(data.status)
+        if(data.status==='valid'&&(data.consentAvailable||data.until))offer({until:data.until})
         if(data.award)display({...data.award,issued:data.issued})
         if(action==='download'&&data.status==='valid'&&data.award&&data.expires*1000>Date.now()){
           download(data.award,data.issued,data.zone,data.expires)
@@ -95,7 +99,7 @@ export function Vault({awardId}:{awardId?:string}={}){
     if(awardId&&e.currentTarget.open&&!book&&!busy&&!checking)void run('audit')
   }}>
     <summary>{awardId?t('certificateAction'):label('Private certificates','Certificados privados')}</summary>
-    <p>{label('Only you can verify these codes. Arena confirms issuance under its rules, not physical performance. Codes expire with this connection.','Só tu podes verificar estes códigos. A Arena confirma a emissão segundo as suas regras, sem certificar o desempenho físico. Os códigos expiram com a ligação.')}</p>
+    <p>{t('privateReceiptNotice')}</p>
     <fieldset disabled={busy}>
       <div className="pills">
         <button aria-pressed={!!book&&!checking} onClick={()=>run('audit')}>{label('Check my awards','Analisar conquistas')}</button>
@@ -106,7 +110,7 @@ export function Vault({awardId}:{awardId?:string}={}){
       {checking?<form className={shown?'issuedCertificate':undefined} onSubmit={e=>{e.preventDefault();void run('verify')}}>
         <label>{shown?label('Save now. This code appears once.','Guarda já. Só vais ver este código uma vez.'):label('Private code','Código privado')}
           <textarea value={code} autoComplete="off" spellCheck={false} rows={3} maxLength={64} required
-            onFocus={e=>e.target.select()} onChange={e=>{type(e.target.value);setCopied(false);show(false);display(undefined);record('');warn('')}}/></label>
+            onFocus={e=>e.target.select()} onChange={e=>{type(e.target.value);setCopied(false);show(false);display(undefined);record('');warn('');offer(undefined)}}/></label>
         {(shown||status==='valid')&&<button type="button" onClick={()=>void copyCode()}>{t('copyReceiptCode')}</button>}
         {copied&&<p role="status">{t('copiedReceiptCode')}</p>}
         <button>{label('Check validity','Consultar validade')}</button>
@@ -131,6 +135,10 @@ export function Vault({awardId}:{awardId?:string}={}){
           {current.issued&&<p>{label('Issued','Emitido')} · {date(current.issued)}</p>}
         </details>
         {checking&&status==='valid'&&<button type="button" onClick={()=>void run('download')}>{t('downloadReceipt')}</button>}
+        {checking&&status==='valid'&&retention&&(retention.until?
+          <p role="status">{t('retainedReceipt',{date:date(retention.until)})}</p>:
+          <><p>{t('retentionScope')}</p>
+            <button type="button" onClick={()=>void run('retain')}>{t('retainReceipt')}</button></>)}
         {current.issued?
           <button onClick={()=>{if(confirm(label('Revoke this certificate?','Revogar este certificado?')))void run('revoke')}}>{label('Revoke','Revogar')}</button> :
           <button onClick={()=>run('issue')}>{label('Issue my private certificate','Emitir o meu certificado privado')}</button>}

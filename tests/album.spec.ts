@@ -13,9 +13,11 @@ test('download verifies again, localizes the private file and never issues a sec
   await page.route('**/api/auth/hevy/vault',r=>{
     const body=r.request().postDataJSON()
     actions.push(body.action)
-    if(actions.length===3)return r.fulfill({json:{status:'revoked'}})
+    if(actions.length===4)return r.fulfill({json:{status:'revoked'}})
+    if(body.action==='retain')expect(body.consent).toBe(true)
     return r.fulfill({json:{
       status:'valid',issued:now,expires:now+3600,zone:'Europe/Lisbon',
+      consentAvailable:true,until:actions.length>1?now+2592000:undefined,
       award:{id:'fixture',title:'Teste',tier:0,version:2,date:19000,days:1,
         rule:'Synthetic',value:1,goal:1,historical:true}
     }})
@@ -29,6 +31,12 @@ test('download verifies again, localizes the private file and never issues a sec
   await panel.locator('textarea').fill(synthetic)
   await panel.locator('form button').last().click()
   const save=panel.getByRole('button',{name:pt.downloadReceipt})
+  const keep=panel.getByRole('button',{name:pt.retainReceipt})
+  await expect(panel).toContainText(pt.retentionScope)
+  expect(actions).toEqual(['verify'])
+  await keep.click()
+  await expect(panel).toContainText(pt.retainedReceipt.split('{{')[0]!)
+  await expect(keep).toHaveCount(0)
   const [file]=await Promise.all([page.waitForEvent('download'),save.click()])
   expect(file.suggestedFilename()).toBe('arena-certificado.txt')
   const content=await readFile(await file.path(),'utf8')
@@ -39,7 +47,7 @@ test('download verifies again, localizes the private file and never issues a sec
   await save.click()
   await expect(panel.getByRole('status')).toContainText('Revogado')
   await expect(save).toHaveCount(0)
-  expect(actions).toEqual(['verify','verify','verify'])
+  expect(actions).toEqual(['verify','retain','verify','verify'])
 })
 
 test('one evolving card turns continuously in place with independent stages',async({page})=>{

@@ -1,11 +1,12 @@
 import { eligibility } from './eligibility'
-import { hasProfiles, removeConnection } from './profile'
+import { hasProfiles, hasReceipts, removeConnection } from './profile'
 import { reconcile, type Cursor } from './reconcile'
 import { hash, now, lifetime } from './identity'
 export { hash, now, lifetime } from './identity'
 import type { D1Database } from '@cloudflare/workers-types'
 
 export type Bindings = {
+  ARENA_LOCAL_RETENTION?: string
   ARENA_LOCAL_PROFILES?: string
   ARENA_IMPORT_AUDIT?: string
   DB: D1Database
@@ -276,6 +277,9 @@ export async function sync(env: Bindings, session: string, scheduled = false) {
 
 export async function maintain(env: Bindings) {
   await env.DB.batch([
+    ...(await hasReceipts(env) ? [
+      env.DB.prepare("DELETE FROM retained_receipts WHERE retain_until<=unixepoch() OR account IN (SELECT account FROM connections WHERE credentials='' AND busy_until<=unixepoch())"),
+    ] : []),
     ...(await hasProfiles(env) ? [
       env.DB.prepare("DELETE FROM private_profiles WHERE retain_until<=unixepoch() OR account IN (SELECT account FROM connections WHERE credentials='' AND busy_until<=unixepoch())"),
     ] : []),

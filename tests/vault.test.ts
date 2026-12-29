@@ -8,7 +8,7 @@ import {localCalendar} from '../src/trainingCalendar'
 
 const origin='http://localhost:3000'
 const cookie='1'.repeat(64),other='2'.repeat(64)
-async function setup(){
+async function setup(retain=false){
   const db=new DatabaseSync(':memory:')
   for(const name of readdirSync('migrations').filter(k=>k.endsWith('.sql')).sort()){
     db.exec(readFileSync('migrations/'+name,'utf8'))
@@ -19,7 +19,7 @@ async function setup(){
       VALUES (?,?, 'sealed',unixepoch()+80000,0,unixepoch(),unixepoch()+300,unixepoch()+500)`).run(identity,session)
     db.prepare('INSERT INTO activity VALUES (?,?,?,1)').run(session,'local-record',Date.UTC(2020,0,1))
   }
-  const env={HEVY_CLIENT_ID:'test',HEVY_CLIENT_SECRET:'fixture',ARENA_TOKEN_KEY:'test',DB:{
+  const env={ARENA_LOCAL_RETENTION:retain?'1':'0',HEVY_CLIENT_ID:'test',HEVY_CLIENT_SECRET:'fixture',ARENA_TOKEN_KEY:'test',DB:{
     prepare(sql:string){
       const stmt=db.prepare(sql)
       return {bind:(...args:string[])=>({
@@ -36,8 +36,60 @@ async function setup(){
   const session=(zone:string)=>app.request(origin+'/api/auth/hevy/session',{headers:{
     Cookie:'local-session='+cookie,'X-Arena-Portrait':'1','X-Arena-Zone':zone
   }},env)
-  return {db,post,session}
+  return {db,post,session,env}
 }
+test('remembering a private code needs specific consent and a local gate',async()=>{
+  const {post}=await setup()
+  expect((await post({action:'retain',consent:true})).status).toBe(403)
+  const enabled=await setup(true)
+  expect((await enabled.post({action:'retain',consent:false})).status).toBe(403)
+  expect((await enabled.post({action:'retain',consent:true,code:'bad'})).status).toBe(400)
+})
+
+test('only the original account can restore a retained stage after an entirely new sync',async()=>{
+  const {db,post}=await setup(true)
+  const request={action:'issue',id:'debut',consent:true}
+  const {code}=await (await post(request)).json()
+  const save={action:'retain',code,consent:true}
+  expect(await (await post(save,other)).json()).toEqual({status:'unknown'})
+  expect(await (await post(save)).json()).toMatchObject({status:'valid',until:expect.any(Number)})
+  expect(JSON.stringify(db.prepare('SELECT * FROM retained_receipts').get())).not.toContain(code)
+  const replacement='3'.repeat(64)
+  const next=await hash(replacement)
+  db.prepare('DELETE FROM connections WHERE session=?').run(await hash(cookie))
+  db.prepare(`INSERT INTO connections(account,session,credentials,expires,refresh_at)
+    VALUES (?,?, 'sealed',unixepoch()+81000,unixepoch()+500)`).run(cookie,next)
+  const verify={action:'verify',code,zone:'America/New_York'}
+  expect((await post(verify,replacement)).status).toBe(409)
+  db.prepare('UPDATE connections SET page=0,events_since=unixepoch(),events_due=unixepoch()+600 WHERE session=?').run(next)
+  db.prepare('INSERT INTO activity VALUES (?,?,?,1)').run(next,'local-record',Date.UTC(2020,0,1))
+  expect(await (await post(verify,replacement)).json()).toMatchObject({status:'valid',zone:'UTC'})
+  expect((await post(request,replacement)).status).toBe(409)
+  expect((await post(verify)).status).toBe(401)
+  await post({action:'revoke',id:'debut'},replacement)
+  expect(db.prepare('SELECT count(*) AS n FROM retained_receipts').get()?.n).toBe(0)
+  expect(await (await post(verify,replacement)).json()).toEqual({status:'revoked'})
+})
+
+test('retained codes are withdrawn on correction and removed at expiry before reconnect',async()=>{
+  const {db,post}=await setup(true)
+  const issue={action:'issue',id:'debut',consent:true}
+  const {code}=await (await post(issue)).json()
+  await post({action:'retain',code,consent:true})
+  db.exec('UPDATE activity SET eligible=0')
+  await post()
+  expect(db.prepare('SELECT * FROM retained_receipts').all()).toHaveLength(0)
+  db.exec('UPDATE activity SET eligible=1')
+  const fresh=await (await post(issue)).json()
+  expect(fresh.code===code).toBe(false)
+  await post({action:'retain',code:fresh.code,consent:true})
+  db.exec('UPDATE retained_receipts SET retain_until=0')
+  db.prepare('DELETE FROM connections WHERE account=?').run(cookie)
+  db.prepare(`INSERT INTO connections(account,session,credentials,expires,refresh_at)
+    VALUES (?,?,'sealed',unixepoch()+81000,unixepoch()+500)`).run(cookie,await hash(cookie))
+  expect(db.prepare('SELECT * FROM retained_receipts').all()).toHaveLength(0)
+  expect(db.prepare('SELECT * FROM credentials').all()).toHaveLength(0)
+})
 test('a later device uses the same calendar as the first settled private audit',async()=>{
   const {post,session}=await setup()
   expect((await post({zone:'Europe/Lisbon'})).status).toBe(200)

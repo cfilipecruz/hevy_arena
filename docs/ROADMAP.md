@@ -114,6 +114,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 ### 2 Connector
 
+5.02, 5.11, 5.13 Local-only receipt retention requires explicit per-code approval. Migration 0011 reattaches eligible stages to the same owner after reconnect. Revalidate each use. Keep the existing pilot disclosure and erasure model in force until new terms are approved.
+
 5.12, 5.15, 5.18 Private code copy and file download use the original receipt. Each download revalidates the code without issuing another one. Owner-only text files are snapshots with the current connection deadline. Public sharing remains closed.
 
 2.16 Connected views use the pinned receipt calendar after the first private audit. DST, repeated hours, Monday rollover and cross-device timezone checks pass locally. Travel and production CPU checks remain open.
@@ -232,7 +234,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 5.08 G issuance date
 - [ ] 5.09 G status
 - [ ] 5.10 P deduplicate refresh
-- [ ] 5.11 M reconnect deduplication
+- [ ] 5.11 G owner consent, stage uniqueness, reauthorization restore and eligibility replay in local candidate
 - [ ] 5.12 P download deduplication
 - [ ] 5.13 P durable registry
 - [ ] 5.14 P private generation

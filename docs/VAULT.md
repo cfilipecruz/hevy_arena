@@ -15,3 +15,9 @@ Authenticated Profile hosts the private verification form. Choose Check my award
 - The current pilot lasts at most 24 hours. There is no permanent or portable receipt. Arena confirms issuance according to its own rules only. Source data, physical performance and identity have no independent certification.
 
 Tests use synthetic records and in-memory SQLite. They cover owner isolation, unavailable production, invalid origins, missing evidence, pending reconciliation, quota, opt-in, duplicate prevention, revocation, correction, erasure, localization calendars and hidden eligibility. These tests do not establish live CPU or audit the owner's private account.
+
+## Local continuity candidate
+
+Migration 0011 and ARENA_LOCAL_RETENTION=1 on localhost:3000 allow a separate 30-day choice after successful private verification. The default stays session-only. An opted-in owner keeps the original code. Arena retains the digest, account digest, stage metadata, minimal evidence, original connection time, consent timestamp, deadline and calendar zone. Reconnecting restores the previous entry for the same owner. Verification requires settled evidence and repeats eligibility evaluation. Correction or revocation removes the saved entry. Explicit disconnect and detected denial delete owner records. Scheduled cleanup removes expired copies.
+
+Keep the migration local until notice, retention, withdrawal, restore and erasure reviews. Close new consents first for rollback. Existing owners can revoke before removing retained records. A reviewed rollback must erase retained copies and remove the two restoration and withdrawal triggers before removing the archive.

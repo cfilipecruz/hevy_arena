@@ -47,8 +47,13 @@ profile.post('/', async c => {
 // Disabling new opt-ins must not disable erasure on a migrated database.
 export async function hasProfiles(env: Bindings) {
   if (env.ARENA_LOCAL_PROFILES === '1') return true
-  const table = await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_profiles'").first()
+  const table = await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").bind('private_profiles').first()
   return !!table
+}
+
+export async function hasReceipts(env: Bindings) {
+  const found = await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").bind('retained_receipts').first()
+  return !!found
 }
 
 export async function removeConnection(env: Bindings, session: string) {
@@ -59,6 +64,9 @@ export async function removeConnection(env: Bindings, session: string) {
     return
   }
   await DB.batch([
+    ...(await hasReceipts(env) ? [
+      DB.prepare('DELETE FROM retained_receipts WHERE account IN (SELECT account FROM connections WHERE session=?)').bind(session),
+    ] : []),
     DB.prepare('DELETE FROM private_profiles WHERE account IN (SELECT account FROM connections WHERE session=?)').bind(session),
     remove,
   ])

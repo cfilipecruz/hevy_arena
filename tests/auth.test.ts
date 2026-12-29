@@ -14,9 +14,11 @@ db.exec(readFileSync('migrations/0002_connections.sql', 'utf8'))
 db.exec(readFileSync('migrations/0003_workout_events.sql', 'utf8'))
 db.exec(readFileSync('migrations/0004_reconciliation.sql', 'utf8'))
 db.exec(readFileSync('migrations/0005_eligibility.sql', 'utf8'))
+db.exec(readFileSync('migrations/0006_private_credentials.sql', 'utf8'))
 db.exec(readFileSync('migrations/0008_import_audit.sql', 'utf8'))
 db.exec(readFileSync('migrations/0009_evidence_revision.sql', 'utf8'))
 db.exec(readFileSync('migrations/0010_private_profiles.sql', 'utf8'))
+db.exec(readFileSync('migrations/0011_retained_receipts.sql', 'utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -48,7 +50,7 @@ const env = {
 } as unknown as Bindings
 afterEach(() => {
   vi.unstubAllGlobals()
-  db.exec('DELETE FROM oauth_states; DELETE FROM connections; DELETE FROM private_profiles')
+  db.exec('DELETE FROM oauth_states; DELETE FROM connections; DELETE FROM private_profiles; DELETE FROM retained_receipts')
 })
 function start(from = origin) {
   return app.request(base + '/start', {
@@ -323,6 +325,22 @@ test('preferences require a live owner, consent, local gate and a closed schema'
   expect((await next({ ...settings, language:'en' })).status).toBe(204)
   expect(db.prepare('SELECT handle FROM private_profiles').get()).toEqual(original)
   await next({ action:'forget' })
+  expect(db.prepare('SELECT * FROM private_profiles').all()).toHaveLength(0)
+})
+
+test('disabling receipt saves preserves withdrawal, revocation and cleanup for existing owners', async () => {
+  const a=await localOwner('a')
+  const b=await localOwner('b')
+  await a(settings)
+  await b(settings)
+  db.exec(`INSERT INTO retained_receipts(account,digest,award,tier,version,earned,issued,evidence,zone,connected)
+    SELECT account,account,'fixture',0,1,1,unixepoch(),'[]','UTC',unixepoch() FROM connections`)
+  const { erase } = await import('../worker/connection')
+  await erase(env,createHash('sha256').update('a'.repeat(64)).digest('hex'))
+  expect(db.prepare('SELECT account FROM retained_receipts').all()).toEqual([{account:'b'}])
+  db.exec("UPDATE connections SET credentials='',busy_until=0")
+  await maintain(env)
+  expect(db.prepare('SELECT * FROM retained_receipts').all()).toHaveLength(0)
   expect(db.prepare('SELECT * FROM private_profiles').all()).toHaveLength(0)
 })
 

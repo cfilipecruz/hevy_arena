@@ -5,9 +5,10 @@ import {localCalendar} from '../src/trainingCalendar'
 import {journal,type Award} from '../src/journal'
 import {discoveries} from './discoveries'
 import {evidenceGuard as guard,settled,startsFor} from './evidence'
+import {hasReceipts} from './profile'
 
 type Stage=Award&{version?:number,family?:string,atUnlock?:number}
-type RecordRow={award:string,tier:number,version:number,earned:number,issued:number,evidence:string,status:string}
+type RecordRow={digest:string,award:string,tier:number,version:number,earned:number,issued:number,evidence:string,status:string}
 const zonePattern=/^[A-Za-z0-9_+./-]{1,64}$/
 
 export function evaluatePrivate(times:number[],zone:string,now:number,pt:boolean,connectedAt=now){
@@ -32,7 +33,9 @@ vault.post('/',async c=>{
   const length=Number(c.req.header('Content-Length'))
   if(c.req.header('Content-Type')!=='application/json'||!Number.isInteger(length)||length<2||length>512)return c.body(null,400)
   const body=await c.req.json<Record<string,unknown>>().catch(()=>null)
-  if(typeof body?.zone!=='string'||!zonePattern.test(body.zone)||typeof body.action!=='string'||!['audit','issue','verify','revoke'].includes(body.action))return c.body(null,400)
+  if(typeof body?.zone!=='string'||!zonePattern.test(body.zone)||typeof body.action!=='string'||!['audit','issue','verify','revoke','retain'].includes(body.action))return c.body(null,400)
+  const consentAvailable=local&&c.env.ARENA_LOCAL_RETENTION==='1'
+  if(body.action==='retain'&&(!consentAvailable||body.consent!==true))return c.body(null,403)
   let zone:string
   try{zone=new Intl.DateTimeFormat('en',{timeZone:body.zone}).resolvedOptions().timeZone}catch{return c.body(null,400)}
   const session=await hash(cookie)
@@ -57,12 +60,19 @@ vault.post('/',async c=>{
   if(!row)return c.body(null,409)
   const starts=await startsFor(DB,session,row.revision)
   if(!starts)return c.body(null,409)
-  const evaluated=evaluatePrivate(starts,zone,Date.now(),body.lang==='pt-PT',(row.expires-lifetime)*1000)
+  const durable=local&&await hasReceipts(c.env)
+  if(body.action==='retain'&&!durable)return c.body(null,409)
+  const retained=durable?await DB.prepare(`SELECT connected FROM retained_receipts
+    WHERE account=(SELECT account FROM connections WHERE session=? AND expires>unixepoch())
+      AND retain_until>unixepoch() ORDER BY consented LIMIT 1`).bind(session)
+    .first<{connected:number}>():null
+  const connectedAt=retained?.connected??row.expires-lifetime
+  const evaluated=evaluatePrivate(starts,zone,Date.now(),body.lang==='pt-PT',connectedAt*1000)
   const evidence=(a:typeof evaluated[number])=>JSON.stringify([a.days,a.goal,a.value,a.historical])
   const match=(cert:RecordRow)=>evaluated.find(a=>a.id===cert.award&&a.tier===cert.tier&&
     a.version===cert.version&&a.date===cert.earned&&evidence(a)===cert.evidence)
   // Owner lookup never accepts a recipient from the client. Never disclose a foreign receipt.
-  if(body.action==='verify'){
+  if(body.action==='verify'||body.action==='retain'){
     if(typeof body.code!=='string'||!/^[a-f0-9]{64}$/.test(body.code))return c.body(null,400)
     const digest=await hash('vault:'+body.code)
     const cert=await DB.prepare(`SELECT * FROM credentials WHERE session=? AND digest=? AND EXISTS (${guard})`)
@@ -75,7 +85,21 @@ vault.post('/',async c=>{
         .bind(session,digest,session,row.revision).run()
       return c.json({status:'corrected'})
     }
-    return c.json({status:'valid',award,issued:cert.issued,zone,expires:row.expires})
+    if(body.action==='retain'){
+      const saved=await DB.prepare(`INSERT INTO retained_receipts(account,digest,award,tier,version,earned,issued,evidence,zone,connected)
+        SELECT c.account,r.digest,r.award,r.tier,r.version,r.earned,r.issued,r.evidence,?,?
+        FROM credentials r JOIN connections c ON c.session=r.session
+        WHERE r.session=? AND r.digest=? AND r.status='valid' AND EXISTS (${guard})
+        ON CONFLICT(digest) DO UPDATE SET consented=unixepoch(),retain_until=unixepoch()+2592000
+        WHERE retained_receipts.account=excluded.account RETURNING retain_until`)
+        .bind(zone,connectedAt,session,digest,session,row.revision).first<{retain_until:number}>()
+      if(!saved)return c.body(null,409)
+      return c.json({status:'valid',award,issued:cert.issued,zone,expires:row.expires,until:saved.retain_until,consentAvailable})
+    }
+    const saved=durable?await DB.prepare(`SELECT retain_until FROM retained_receipts WHERE digest=?
+      AND account IN (SELECT account FROM connections WHERE session=?) AND retain_until>unixepoch()`)
+      .bind(digest,session).first<{retain_until:number}>():null
+    return c.json({status:'valid',award,issued:cert.issued,zone,expires:row.expires,until:saved?.retain_until,consentAvailable})
   }
   if(body.action==='issue'){
     const a=evaluated.find(a=>a.id===body.id)
@@ -87,14 +111,14 @@ vault.post('/',async c=>{
     if(result.meta.changes!==1)return c.body(null,409)
     return c.json({code})
   }
-  const list=await DB.prepare(`SELECT award,tier,version,earned,evidence,issued,status FROM credentials
+  const list=await DB.prepare(`SELECT digest,award,tier,version,earned,evidence,issued,status FROM credentials
     WHERE session=? AND status='valid'`).bind(session).all<RecordRow>()
-  const changed=list.results.filter(cert=>!match(cert)).map(cert=>cert.award)
+  const changed=list.results.filter(cert=>!match(cert)).map(cert=>cert.digest)
   if(changed.length){
     await DB.prepare(`UPDATE credentials SET status='corrected' WHERE session=? AND status='valid'
-      AND award IN (SELECT value FROM json_each(?)) AND EXISTS (${guard})`)
+      AND digest IN (SELECT value FROM json_each(?)) AND EXISTS (${guard})`)
       .bind(session,JSON.stringify(changed),session,row.revision).run()
   }
   const awards=evaluated.map(a=>({...a,issued:list.results.find(r=>r.award===a.id&&match(r))?.issued}))
-  return c.json({awards,zone,expires:row.expires,connectedAt:row.expires-lifetime})
+  return c.json({awards,zone,expires:row.expires,connectedAt})
 })
