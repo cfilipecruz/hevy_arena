@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Base a862638 on feat/private-account-consent. 1.01 reconciled. worker/profile.ts, migration 0010, src/PrivatePreferences.tsx and tests/{auth.test,preferences.spec}.ts. TypeScript, 46 Worker tests, build and mobile Chrome with synthetic responses passed. Preview 127.0.0.1:4173 serves previews/current. Next 2.18–19, status and retry feedback. See open ROADMAP.md IDs and pilot dependencies above.
+Base c9fa2e9 on fix/connected-sync-state. 1.01 reconciled. worker/auth.ts, src/Connection.tsx, locales and tests/{status.spec,auth.test}.ts. TypeScript, 41 connector tests, build and three targeted Chrome cases passed locally. Next 2.22, check connected sample boundaries. Existing 4173 preview serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.

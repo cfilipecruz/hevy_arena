@@ -42,6 +42,29 @@ for (const width of [320, 768, 1440]) {
   })
 }
 
+test('delayed reconciliation respects backoff and failed removal remains retryable',async({page})=>{
+  let attempts=0
+  await page.route('**/api/auth/hevy/session',route=>route.fulfill({json:{
+    connected:true,total:8,page:0,reconcile_due:1,wait_seconds:600,expires:Math.floor(Date.now()/1000)+3600
+  }}))
+  await page.route('**/api/auth/hevy/sync',route=>{
+    attempts++
+    return route.fulfill({json:{status:'retry'}})
+  })
+  let deletes=0
+  await page.route('**/api/auth/hevy/disconnect',route=>route.fulfill({status:++deletes===1?503:204}))
+  await page.goto('/#connected')
+  await expect(page.getByRole('status')).toContainText(en.syncing)
+  await expect(page.getByText(en.syncWait.split('{{')[0]!)).toBeVisible()
+  expect(attempts).toBe(0)
+  page.on('dialog',dialog=>dialog.accept())
+  await page.getByRole('button',{name:en.disconnect}).click()
+  await expect(page.getByRole('alert')).toHaveText(en.eraseProblem)
+  await expect(page.getByText(en.complete,{exact:false})).toHaveCount(0)
+  await page.getByRole('button',{name:en.disconnect}).click()
+  await expect(page.getByRole('status')).toContainText(en.deleted)
+})
+
 test('only server state enables sync and confirmed erasure', async ({ page }) => {
   let synced = false
   let erased = false

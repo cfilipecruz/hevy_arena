@@ -64,6 +64,8 @@
   "revoke": "Arena has no ongoing session. In Hevy, open Settings → Apps and AI plugins and disconnect Hevy Arena if it appears.",
   "connected": "Hevy connected",
   "syncing": "Syncing history · Workouts saved",
+  "syncWait": "Sync is waiting. Arena will check again automatically around {{time}}.",
+  "eraseProblem": "Arena couldn’t confirm deletion. Choose Disconnect and erase data again to retry.",
   "complete": "History checked · Workouts saved",
   "expiry": "Session ends",
   "syncProblem": "Couldn’t confirm the latest status. Check your connection and try again.",

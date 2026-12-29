@@ -64,6 +64,8 @@
   "revoke": "A Arena não mantém uma sessão ativa. No Hevy, abre Definições → Apps and AI plugins e desliga a Hevy Arena se aparecer na lista.",
   "connected": "Conta Hevy ligada",
   "syncing": "A sincronizar o histórico · Treinos guardados",
+  "syncWait": "A sincronização está em pausa. A Arena volta a verificar automaticamente por volta das {{time}}.",
+  "eraseProblem": "A Arena não conseguiu confirmar a eliminação. Seleciona novamente a opção de desligar e apagar os dados.",
   "complete": "Histórico verificado · Treinos guardados",
   "expiry": "Fim da sessão",
   "syncProblem": "Não foi possível confirmar o estado atual. Verifica a ligação e tenta novamente.",

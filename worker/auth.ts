@@ -100,10 +100,15 @@ auth.get('/session', async c => {
   if (!valid.test(cookie)) return c.json({ connected: false })
   const session = await hash(cookie)
   const info = await c.env.DB.prepare(
-    `SELECT page,expires,(events_due<=unixepoch() OR events_started<>0) AS reconcile_due,
+    `SELECT page,expires,(events_due<=unixepoch() OR events_started<>0 OR next_event IS NOT NULL) AS reconcile_due,
+      max(0,checked_at-unixepoch(),busy_until-unixepoch(),
+        CASE WHEN page>0 THEN 0
+          WHEN next_event IS NOT NULL THEN min(events_due,next_event)-unixepoch()
+          WHEN events_started<>0 THEN events_due-unixepoch() ELSE 0 END) AS wait_seconds,
       (SELECT count(*) FROM activity WHERE session=c.session) AS total,
       CASE WHEN ?=1 AND ${settled} THEN evidence_revision END AS revision
-      FROM connections c WHERE session=? AND expires>unixepoch()`
+      FROM (SELECT *, (SELECT min(due) FROM workout_events WHERE session=connections.session) AS next_event
+        FROM connections WHERE session=? AND expires>unixepoch()) c`
   ).bind(c.req.header('X-Arena-Portrait') === '1' ? 1 : 0, session).first<{ revision: number | null; page: number; total: number; expires: number; reconcile_due: number }>()
   if (!info) return c.json({ connected: false })
   const { revision, ...status } = info
