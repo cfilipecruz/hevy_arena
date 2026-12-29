@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Base 8bb5777 on fix/import-recovery. 1.01 reconciled. worker/{connection,reconcile}.ts and tests/auth.test.ts. TypeScript, eight affected sync cases and two additional rollback checks passed. Next 15.23–24, validate the full local migration path, recovery and account-scoped deletion. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.
+Base 5adf4ee on test/d1-recovery. 1.01 reconciled. tests/recovery.test.ts and docs/D1_RECOVERY.md. Two in-memory recovery cases, TypeScript and local D1 ledger, integrity and foreign-key verification passed. Next 2.03, inspect session renewal races and active-connection coverage. Preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.
