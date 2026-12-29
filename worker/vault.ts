@@ -7,6 +7,7 @@ import {journal,type Award} from '../src/journal'
 import {discoveries} from './discoveries'
 import {evidenceGuard as guard,settled,startsFor} from './evidence'
 import {hasReceipts} from './profile'
+import {inspectionEnabled,publicationFor} from './publication'
 
 type Stage=Award&{version?:number,family?:string,atUnlock?:number}
 type RecordRow={digest:string,award:string,tier:number,version:number,earned:number,issued:number,evidence:string,status:string}
@@ -82,7 +83,10 @@ vault.post('/',async c=>{
   const length=Number(c.req.header('Content-Length'))
   if(c.req.header('Content-Type')!=='application/json'||!Number.isInteger(length)||length<2||length>512)return c.body(null,400)
   const body=await c.req.json<Record<string,unknown>>().catch(()=>null)
-  if(typeof body?.zone!=='string'||!zonePattern.test(body.zone)||typeof body.action!=='string'||!['audit','issue','verify','revoke','retain'].includes(body.action))return c.body(null,400)
+  if(typeof body?.zone!=='string'||!zonePattern.test(body.zone)||typeof body.action!=='string'||!['audit','issue','verify','revoke','retain','publish','withdraw'].includes(body.action))return c.body(null,400)
+  const origin=new URL(c.req.url).origin
+  if((body.action==='publish'||body.action==='withdraw')&&!inspectionEnabled(origin,c.env))return c.body(null,404)
+  if(body.action==='publish'&&body.consent!==true)return c.body(null,403)
   const consentAvailable=local&&c.env.ARENA_LOCAL_RETENTION==='1'
   if(body.action==='retain'&&(!consentAvailable||body.consent!==true))return c.body(null,403)
   let zone:string
@@ -96,6 +100,13 @@ vault.post('/',async c=>{
     RETURNING zone,requests`).bind(zone,session).first<{zone:string,requests:number}>()
   if(!limit)return c.body(null,401)
   if(limit.requests>20)return c.body(null,429)
+  if(body.action==='withdraw'){
+    if(typeof body.code!=='string'||!/^[a-f0-9]{64}$/.test(body.code))return c.body(null,400)
+    await DB.prepare(`UPDATE receipt_publications SET withdrawn=unixepoch(),alias=''
+      WHERE digest=? AND withdrawn IS NULL AND digest IN (SELECT digest FROM credentials WHERE session=?)`)
+      .bind(await hash('vault:'+body.code),session).run()
+    return c.json({status:'unpublished'})
+  }
   // Revocation remains possible during a pending sync.
   if(body.action==='revoke'){
     if(typeof body.id!=='string')return c.body(null,400)
@@ -110,7 +121,7 @@ vault.post('/',async c=>{
   if(!review)return c.body(null,409)
   const {row,connectedAt,evaluated,evidence,match}=review
   // Owner lookup never accepts a recipient from the client. Never disclose a foreign receipt.
-  if(body.action==='verify'||body.action==='retain'){
+  if(body.action==='verify'||body.action==='retain'||body.action==='publish'){
     if(typeof body.code!=='string'||!/^[a-f0-9]{64}$/.test(body.code))return c.body(null,400)
     const digest=await hash('vault:'+body.code)
     const cert=await DB.prepare(`SELECT * FROM credentials WHERE session=? AND digest=? AND EXISTS (${guard})`)
@@ -137,7 +148,9 @@ vault.post('/',async c=>{
     const saved=durable?await DB.prepare(`SELECT retain_until FROM retained_receipts WHERE digest=?
       AND account IN (SELECT account FROM connections WHERE session=?) AND retain_until>unixepoch()`)
       .bind(digest,session).first<{retain_until:number}>():null
-    return c.json({status:'valid',award,issued:cert.issued,zone,expires:row.expires,until:saved?.retain_until,consentAvailable})
+    const publication=await publicationFor(c.env,origin,session,digest,row.revision,body.action==='publish')
+    if(body.action==='publish'&&!publication?.published)return c.body(null,403)
+    return c.json({status:'valid',award,issued:cert.issued,zone,expires:row.expires,until:saved?.retain_until,consentAvailable,publication})
   }
   if(body.action==='issue'){
     const a=evaluated.find(a=>a.id===body.id)

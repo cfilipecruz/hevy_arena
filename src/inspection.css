@@ -1,0 +1,12 @@
+.inspectReceipt { max-width:32rem; margin:clamp(1rem,5vw,3rem) auto; overflow-wrap:anywhere }
+.inspectReceipt form,.inspectReceipt label { display:grid; gap:12px; min-width:0 }
+.inspectReceipt textarea { width:100%; min-width:0; max-width:100%; font:1rem monospace; padding:12px }
+.inspectReceipt button,.inspectReceipt a { min-height:44px }
+.inspectReceipt [role=status] { margin-block:1rem; font-weight:700 }
+.inspectReceipt article { padding:1rem; background:#fff8ed; border-radius:16px; color:#282321; margin-bottom:1rem }
+.inspectReceipt article h2 { color:inherit }
+.inspectReceipt .medal { display:block; width:min(50%,9rem); margin:auto }
+.inspectReceipt dl { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.7fr); gap:.75rem }
+.inspectReceipt dd { margin:0; font-weight:700 }
+.inspectReceipt a { display:inline-flex; align-items:center }
+.vault .publicCode { user-select:all; font:1rem monospace; overflow-wrap:anywhere }

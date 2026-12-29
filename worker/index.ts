@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 import { social } from './social'
 import { webhook } from './webhook'
 import { auth } from './auth'
+import { inspectReceipt } from './inspectReceipt'
 import { maintain, type Bindings } from './connection'
 
 const app = new Hono()
@@ -28,6 +29,7 @@ app.get('/api/medals/example/:name',c=>{
 app.route('/api/webhooks/hevy', webhook)
 app.route('/api/social', social)
 app.route('/api/auth/hevy', auth)
+app.route('/api/certificates/check', inspectReceipt)
 app.notFound(c => c.json({ error: 'not_found' }, 404))
 app.onError((_error, c) => c.json({ error: 'internal_error' }, 500))
 

@@ -114,6 +114,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 ### 2 Connector
 
+5.16, 5.20–26, 5.30–32, 5.39 Migration 0012 is local only. ARENA_LOCAL_INSPECTION=synthetic-only, localhost:3000 and a seeded fixture owner are all required. Publication is per credential. A separate reference allows anonymous lookup. Recheck settled history before returning minimal award details. Withdraw during pending sync. Actual publication, external distribution and real profiles require written approval.
+
 5.09, 5.27 The local candidate reconciles active credentials after a complete provider pass. Staged pages cannot retract eligibility. Later restoration requires a fresh opt-in code. Live capacity and edit validation remain open.
 
 5.02, 5.11, 5.13 Local-only receipt retention requires explicit per-code approval. Migration 0011 reattaches eligible stages to the same owner after reconnect. Revalidate each use. Keep the existing pilot disclosure and erasure model in force until new terms are approved.
@@ -241,30 +243,30 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 5.13 P durable registry
 - [ ] 5.14 P private generation
 - [ ] 5.15 G private en and pt-PT text download after a fresh owner verification
-- [ ] 5.16 M verification URL
+- [ ] 5.16 G verification URL
 - [ ] 5.17 M optional QR
 - [ ] 5.18 G private clipboard action with manual fallback
 - [ ] 5.19 E share
-- [ ] 5.20 M anonymous page
-- [ ] 5.21 M manual lookup
+- [ ] 5.20 G anonymous page
+- [ ] 5.21 G manual lookup
 - [ ] 5.22 G valid
 - [ ] 5.23 G revoked
-- [ ] 5.24 M unpublished
+- [ ] 5.24 G unpublished
 - [ ] 5.25 G unknown
-- [ ] 5.26 M publication consent
+- [ ] 5.26 G publication consent
 - [ ] 5.27 G revoke on correction
 - [ ] 5.28 P ownership
 - [ ] 5.29 P entitlement
-- [ ] 5.30 M public alias
-- [ ] 5.31 M public illustration and award metadata
-- [ ] 5.32 M issuer and validity
+- [ ] 5.30 G public alias
+- [ ] 5.31 G public illustration and award metadata
+- [ ] 5.32 G issuer and validity
 - [ ] 5.33 E public profile match
 - [ ] 5.34 P privacy minimization
 - [ ] 5.35 P issuance disclaimer
 - [ ] 5.36 P prevent transfer
 - [ ] 5.37 P fresh issuance after restoration
 - [ ] 5.38 P erasure
-- [ ] 5.39 M withdrawal
+- [ ] 5.39 G withdrawal
 - [ ] 5.40 P enumeration defense
 - [ ] 5.41 P tamper resistance
 - [ ] 5.42 P rate limits

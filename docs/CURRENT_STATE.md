@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Base 980f9d6 on fix/receipt-eligibility-replay. 1.01 reconciled. worker/{connection,vault,identity}.ts and tests/{auth,vault}.test.ts. TypeScript, six affected cases and a two-page change replay passed locally. Next 5.24 and 5.26, implement local publication withdrawal and explicit gating. Existing preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.
+Base 7b7a93f on feat/local-certificate-inspection. 1.01 reconciled. worker/{vault,publication,inspectReceipt,index}.ts, src/{Vault,InspectReceipt,main}.tsx, tests/{vault.test,inspection.spec}.ts. Two gated registry tests, TypeScript, build and two bilingual browser cases passed. Next 5.17 optional offline QR and 5.19 gated sharing. Existing preview 4173 serves previews/current. Remaining work follows unchecked ROADMAP.md IDs. Live dependencies above still apply.

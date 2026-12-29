@@ -22,6 +22,14 @@ export function Vault({awardId}:{awardId?:string}={}){
   const [checking,check]=useState(false)
   const [shown,show]=useState(false)
   const [copied,setCopied]=useState(false)
+  const [publication,publish]=useState<{published:boolean;code?:string;alias?:string}>()
+  const [linkState,setLinkState]=useState('')
+  async function copyGuestLink(ref:string){
+    try{
+      await navigator.clipboard.writeText(location.origin+'/?verify#receipt='+ref)
+      setLinkState(t('inspectionCopied'))
+    }catch{setLinkState(t('inspectionManual'))}
+  }
   const [retention,offer]=useState<{until?:number}>()
   const localZone=Intl.DateTimeFormat().resolvedOptions().timeZone
   const date=(seconds:number)=>new Date(seconds*1000).toLocaleString(lang,{dateStyle:'medium',timeStyle:'short',timeZone:book?.zone})
@@ -55,23 +63,25 @@ export function Vault({awardId}:{awardId?:string}={}){
     link.click()
     window.setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
-  async function run(action:'issue'|'audit'|'verify'|'revoke'|'download'|'retain'){
+  async function run(action:'issue'|'audit'|'verify'|'revoke'|'download'|'retain'|'publish'|'withdraw'){
     wait(true);warn('');record('');display(undefined);show(false)
+    publish(undefined);setLinkState('')
     setCopied(false)
     offer(undefined)
-    if(action!=='verify'&&action!=='download'&&action!=='retain')type('')
+    if(['issue','audit','revoke'].includes(action))type('')
     const send=async(method:string)=>{
       const result=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({action:method,zone:localZone,lang,
-          ...(method==='verify'?{code:code.trim()}:method==='retain'?{code:code.trim(),consent:true}:
+          ...(method==='verify'||method==='withdraw'?{code:code.trim()}:method==='retain'||method==='publish'?{code:code.trim(),consent:true}:
             method==='audit'?{}:{id:current?.id,consent:method==='issue'})})})
       if(!result.ok)throw result.status
       return result.json()
     }
     try{
       const data=await send(action==='download'?'verify':action)
-      if(action==='verify'||action==='download'||action==='retain'){
+      if(action==='verify'||action==='download'||action==='retain'||action==='publish'||action==='withdraw'){
         record(data.status)
+        if(data.status==='valid')publish(data.publication)
         if(data.status==='valid'&&(data.consentAvailable||data.until))offer({until:data.until})
         if(data.award)display({...data.award,issued:data.issued})
         if(action==='download'&&data.status==='valid'&&data.award&&data.expires*1000>Date.now()){
@@ -110,7 +120,7 @@ export function Vault({awardId}:{awardId?:string}={}){
       {checking?<form className={shown?'issuedCertificate':undefined} onSubmit={e=>{e.preventDefault();void run('verify')}}>
         <label>{shown?label('Save now. This code appears once.','Guarda já. Só vais ver este código uma vez.'):label('Private code','Código privado')}
           <textarea value={code} autoComplete="off" spellCheck={false} rows={3} maxLength={64} required
-            onFocus={e=>e.target.select()} onChange={e=>{type(e.target.value);setCopied(false);show(false);display(undefined);record('');warn('');offer(undefined)}}/></label>
+            onFocus={e=>e.target.select()} onChange={e=>{type(e.target.value);setCopied(false);show(false);display(undefined);record('');warn('');offer(undefined);publish(undefined);setLinkState('')}}/></label>
         {(shown||status==='valid')&&<button type="button" onClick={()=>void copyCode()}>{t('copyReceiptCode')}</button>}
         {copied&&<p role="status">{t('copiedReceiptCode')}</p>}
         <button>{label('Check validity','Consultar validade')}</button>
@@ -120,7 +130,7 @@ export function Vault({awardId}:{awardId?:string}={}){
           {book.awards.map(a=><option key={a.id} value={a.id}>{name(a)}</option>)}
         </select></label>:<p>{t('noResults')}</p>}
       </>}
-      {status&&<p role="status">{status==='valid'?label('Valid · issued to you','Válido · emitido para ti'):
+      {status&&<p role="status">{status==='unpublished'?t('lookup_unpublished'):status==='valid'?label('Valid · issued to you','Válido · emitido para ti'):
         status==='corrected'?label('Invalid after correction','Inválido após correção'):
         status==='revoked'?label('Revoked','Revogado'):label('No matching private certificate','Nenhum certificado privado encontrado')}</p>}
       {current&&<article>
@@ -135,6 +145,16 @@ export function Vault({awardId}:{awardId?:string}={}){
           {current.issued&&<p>{label('Issued','Emitido')} · {date(current.issued)}</p>}
         </details>
         {checking&&status==='valid'&&<button type="button" onClick={()=>void run('download')}>{t('downloadReceipt')}</button>}
+        {checking&&status==='valid'&&publication&&<section>
+          <h4>{t('inspectionTitle')}</h4>
+          {publication.published&&publication.code?<><p>{publication.alias}</p>
+            <p className="publicCode">{publication.code}</p>
+            <button type="button" onClick={()=>void copyGuestLink(publication.code!)}>{t('inspectionCopy')}</button>
+            {linkState&&<p role="status">{linkState}</p>}
+            <button type="button" onClick={()=>void run('withdraw')}>{t('inspectionWithdraw')}</button>
+          </>:<><p>{t('inspectionConsent')}</p>
+            <button type="button" onClick={()=>void run('publish')}>{t('inspectionPublish')}</button></>}
+        </section>}
         {checking&&status==='valid'&&retention&&(retention.until?
           <p role="status">{t('retainedReceipt',{date:date(retention.until)})}</p>:
           <><p>{t('retentionScope')}</p>

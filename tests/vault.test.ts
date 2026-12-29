@@ -9,7 +9,7 @@ import {localCalendar} from '../src/trainingCalendar'
 
 const origin='http://localhost:3000'
 const cookie='1'.repeat(64),other='2'.repeat(64)
-async function setup(retain=false){
+async function setup(retain=false,inspect=false){
   const db=new DatabaseSync(':memory:')
   for(const name of readdirSync('migrations').filter(k=>k.endsWith('.sql')).sort()){
     db.exec(readFileSync('migrations/'+name,'utf8'))
@@ -20,7 +20,7 @@ async function setup(retain=false){
       VALUES (?,?, 'sealed',unixepoch()+80000,0,unixepoch(),unixepoch()+300,unixepoch()+500)`).run(identity,session)
     db.prepare('INSERT INTO activity VALUES (?,?,?,1)').run(session,'local-record',Date.UTC(2020,0,1))
   }
-  const env={ARENA_LOCAL_RETENTION:retain?'1':'0',HEVY_CLIENT_ID:'test',HEVY_CLIENT_SECRET:'fixture',ARENA_TOKEN_KEY:'test',DB:{
+  const env={ARENA_LOCAL_INSPECTION:inspect?'synthetic-only':undefined,ARENA_LOCAL_RETENTION:retain?'1':'0',HEVY_CLIENT_ID:'test',HEVY_CLIENT_SECRET:'fixture',ARENA_TOKEN_KEY:'test',DB:{
     prepare(sql:string){
       const stmt=db.prepare(sql)
       return {bind:(...args:string[])=>({
@@ -37,8 +37,63 @@ async function setup(retain=false){
   const session=(zone:string)=>app.request(origin+'/api/auth/hevy/session',{headers:{
     Cookie:'local-session='+cookie,'X-Arena-Portrait':'1','X-Arena-Zone':zone
   }},env)
-  return {db,post,session,env:env as unknown as Bindings}
+  const check=(code:string,host=origin,from=origin)=>{
+    const body=JSON.stringify({code,lang:'en'})
+    return app.request(host+'/api/certificates/check',{method:'POST',headers:{
+      'Content-Length':String(body.length),'Content-Type':'application/json',Origin:from
+    },body},env)
+  }
+  return {db,post,session,check,env:env as unknown as Bindings}
 }
+
+test('anonymous receipt access requires a local synthetic account and affirmative consent',async()=>{
+  expect((await (await setup()).check('a'.repeat(64))).status).toBe(404)
+  const {db,post,check}=await setup(false,true)
+  const {code}=await (await post({action:'issue',id:'debut',consent:true})).json()
+  const consent={action:'publish',code,consent:true}
+  expect((await post(consent)).status).toBe(403)
+  expect((await check(code,'https://example.org')).status).toBe(404)
+  expect((await check(code,origin,'https://example.org')).status).toBe(403)
+  db.prepare("UPDATE connections SET account='fixture:synthetic' WHERE account=?").run(cookie)
+  expect((await post({...consent,consent:false})).status).toBe(403)
+  expect(await (await post(consent,other)).json()).toEqual({status:'unknown'})
+  expect(await (await check(code)).json()).toEqual({status:'unknown'})
+  const {publication}=await (await post(consent)).json()
+  expect(publication.published).toBe(true)
+  expect(publication.code===code).toBe(false)
+  const lookup=async()=>await (await check(publication.code)).json()
+  const visible=await lookup()
+  expect(visible).toMatchObject({status:'valid',issuer:'Arena',tier:0,version:1,alias:publication.alias})
+  for(const field of ['award','session','account','digest','evidence','historical','days','code','connectedAt','zone','starts']){
+    expect(visible).not.toHaveProperty(field)
+  }
+  const stop={action:'withdraw',code}
+  await post(stop,other)
+  expect((await lookup()).status).toBe('valid')
+  db.exec('UPDATE connections SET events_started=unixepoch()')
+  expect(await lookup()).toEqual({status:'pending'})
+  await post(stop)
+  expect(await lookup()).toEqual({status:'unpublished'})
+  db.exec('UPDATE connections SET events_started=0')
+  const again=await (await post(consent)).json()
+  expect(again.publication.code===publication.code).toBe(false)
+  expect(await lookup()).toEqual({status:'unknown'})
+  await post({action:'revoke',id:'debut'})
+  expect(await (await check(again.publication.code)).json()).toEqual({status:'revoked'})
+  db.exec('DELETE FROM connections')
+  expect(db.prepare('SELECT * FROM receipt_publications').all()).toHaveLength(0)
+})
+
+test('a guest lookup fails closed on correction and limits requests without tracking visitors',async()=>{
+  const {db,post,check}=await setup(false,true)
+  db.prepare("UPDATE connections SET account='fixture:owner' WHERE account=?").run(cookie)
+  const {code}=await (await post({action:'issue',id:'debut',consent:true})).json()
+  const {publication}=await (await post({action:'publish',code,consent:true})).json()
+  db.exec('DELETE FROM activity')
+  expect(await (await check(publication.code)).json()).toEqual({status:'revoked'})
+  db.exec('UPDATE lookup_quota SET requests=20,minute=unixepoch()/60')
+  expect((await check(publication.code)).status).toBe(429)
+})
 test('remembering a private code needs specific consent and a local gate',async()=>{
   const {post}=await setup()
   expect((await post({action:'retain',consent:true})).status).toBe(403)

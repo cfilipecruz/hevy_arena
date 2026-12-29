@@ -11,6 +11,7 @@ import pt from './locales/pt-PT.json'
 import { Mark, Medal } from './Medal'
 import { portrait } from './portrait'
 import { Demo, Experience } from './Experience'
+import { InspectReceipt } from './InspectReceipt'
 
 import './system.css'
 import './home.css'
@@ -19,6 +20,7 @@ import './identity.css'
 import './composition.css'
 preferences()
 const fragment = location.hash.slice(1)
+const inspection = new URLSearchParams(location.search).has('verify')&&(!fragment||/^receipt=[a-f0-9]{64}$/.test(fragment))
 const diagnostic = /^failed-(code|internal|(?:token|workouts)-(?:[1-5]\d\d|format|network|client|grant))$/.exec(fragment)?.[1]
 const circle=new URLSearchParams(location.search).has('circle')
 if (fragment) history.replaceState(null, '', location.pathname+(circle?'?circle':''))
@@ -105,7 +107,7 @@ function Status() {
       </label>
     </header>
     <main>
-      {import.meta.env.MODE === 'private-review' ? <PrivateReview/> : circle ? <><a href="?">← {t('backArena')}</a><Friends initial={fragment.startsWith('friend=')?fragment.slice(7,657):''}/></> : demo ? <Demo/> : <>
+      {import.meta.env.MODE === 'private-review' ? <PrivateReview/> : inspection ? <InspectReceipt initial={fragment.slice(8)}/> : circle ? <><a href="?">← {t('backArena')}</a><Friends initial={fragment.startsWith('friend=')?fragment.slice(7,657):''}/></> : demo ? <Demo/> : <>
       {ticket || location.protocol === 'file:' ? landing :
         <Connection returning={fragment === 'connected'} landing={landing}/>}
       {ticket && !failed && <section>
@@ -122,7 +124,7 @@ function Status() {
       {(diagnostic || fragment === 'failed') && <p>{t('revoke')}</p>}
       </>}
     </main>
-    {import.meta.env.MODE !== 'private-review' && !circle && demo && <footer><span>{t('sampleNote')}</span><a href="?">{t('exit')}</a></footer>}
+    {import.meta.env.MODE !== 'private-review' && !inspection && !circle && demo && <footer><span>{t('sampleNote')}</span><a href="?">{t('exit')}</a></footer>}
     </>
   )
 }
