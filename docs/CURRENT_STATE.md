@@ -16,3 +16,7 @@ The cumulative submission candidate extends upstream main. The [inventory](ROADM
 The candidate retries contradictory pagination and premature empty pages without advancing the import cursor. Synthetic connector tests cover retry, resumption and both empty-history conventions. Count parity still requires a stable provider snapshot.
 
 Before substantial gameplay work, verify authorized OAuth and D1, signed delivery, reconciliation and counts, including long histories and supported account tiers. Measure route CPU and quotas. Confirm notice publication, scopes, erasure, rollback and reviewed migration clearance before live changes. Production remains restricted.
+
+## Resume
+
+Base cfd6be2 on fix/history-pagination. Register on docs/acceptance-register. 1.01 reconciled. All open IDs remain in ROADMAP.md. Next 2.11–12, prevent failed event reads exposing stale eligibility in worker/reconcile.ts and worker/auth.ts. Run tests/auth.test.ts with the bundled Node 24 and Vitest threads. Default forks hit EPERM. Prior 33 passed. Live dependencies above still apply.

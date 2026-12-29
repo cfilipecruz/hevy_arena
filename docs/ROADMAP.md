@@ -97,3 +97,493 @@ Use the fictional example from the landing page. On Home open XP history and swi
 Home opens personality evidence and progression. Medals owns collectibles. Quests connects weekly objectives, past self, cards, events and team invitations. Friends has a private inbox and cooperative actions. Profile owns titles, settings, private verification and account controls. Hide unavailable actions. The separate [Friends view](FRIENDS.md) handles manual exchanges. [Local cooperative play](SOCIAL_LOCAL.md) supports requests, invites, privacy controls, rounds and rematches. Verified social identity, shared scores and standings require additional authorization. Keep public credential lookup separate and opt-in.
 
 Every batch requires a dedicated branch, conventional commits, verified push, synthetic tests and responsive review. Keep personal data, tokens, private URLs and screenshots out of Git. Reconcile history before scoring, never double-pay, never reward weight or unbounded frequency. Social scoring starts with one credit per eligible day up to three per week, equal ties, no strength metric and no penalty to lifetime XP. Simulate before adoption. Confirm actual CPU per route, included quotas, deletion, reviewed migration, rollback and deployed revision before calling a release complete.
+
+## Acceptance register
+
+This register governs completion. Earlier “Completed” entries describe candidate checks only. V means verified within the stated scope, L production validated, T implemented awaiting live validation, P partial or coverage unverified, M missing, G implemented behind authorization and E external dependency. Only checked entries pass all applicable criteria.
+
+Each product entry requires real controls and API integration, durable isolated state, authentication, input and ownership validation, loading, empty, success and failure handling, en and pt-PT, responsive accessible interaction, automated coverage, correction replay and deletion. Validate connected behavior separately from demo. Preserve all inventory conditions.
+
+### 1 Scope
+
+- [x] 1.01 V inventory reconciliation
+- [ ] 1.02 P preserve prior acceptance and dependencies
+- [ ] 1.03 P classify evidence
+- [ ] 1.04 P reuse candidate
+- [ ] 1.05 P update both records per group
+
+### 2 Connector
+
+- [ ] 2.01 P OAuth
+- [ ] 2.02 P renewal
+- [ ] 2.03 P secure session
+- [ ] 2.04 P full import
+- [ ] 2.05 P long histories
+- [ ] 2.06 P signed webhooks
+- [ ] 2.07 P scheduled replay
+- [ ] 2.08 P creation
+- [ ] 2.09 P edits
+- [ ] 2.10 P deletes
+- [ ] 2.11 P interrupted import
+- [ ] 2.12 P provider failures
+- [ ] 2.13 M count parity
+- [ ] 2.14 E Free coverage
+- [ ] 2.15 E Pro coverage
+- [ ] 2.16 P timezone
+- [ ] 2.17 M durable identity
+- [ ] 2.18 P status
+- [ ] 2.19 P understandable errors
+- [ ] 2.20 P revocation
+- [ ] 2.21 P disconnect
+- [ ] 2.22 P erasure
+- [ ] 2.23 P connected sample isolation
+- [ ] 2.24 P explicit demo
+
+### 3 Discovery
+
+- [ ] 3.01 P current personality
+- [ ] 3.02 P historical personalities
+- [ ] 3.03 P primary traits
+- [ ] 3.04 P secondary traits
+- [ ] 3.05 P transitions
+- [ ] 3.06 P frequency
+- [ ] 3.07 P consistency
+- [ ] 3.08 P preferred weekdays
+- [ ] 3.09 P times
+- [ ] 3.10 E favourites
+- [ ] 3.11 E variety
+- [ ] 3.12 E progression
+- [ ] 3.13 E stagnation
+- [ ] 3.14 E comparable records
+- [ ] 3.15 E duration
+- [ ] 3.16 E volume
+- [ ] 3.17 E exercise patterns
+- [ ] 3.18 P period comparisons
+- [ ] 3.19 P unusual observations
+- [ ] 3.20 P milestones
+- [ ] 3.21 P comebacks
+- [ ] 3.22 P evidence thresholds
+- [ ] 3.23 E variant matching
+- [ ] 3.24 P comparison windows
+- [ ] 3.25 P factual deterministic humor
+- [ ] 3.26 P avoid causal and health claims
+- [ ] 3.27 P reveal
+- [ ] 3.28 P inspect evidence
+- [ ] 3.29 M feedback
+- [ ] 3.30 P related links
+- [ ] 3.31 P repeat suppression
+
+### 4 Medals
+
+- [ ] 4.01 P art
+- [ ] 4.02 P rarity colors
+- [ ] 4.03 P animation
+- [ ] 4.04 P Bronze
+- [ ] 4.05 P Silver
+- [ ] 4.06 P Gold
+- [ ] 4.07 P Legendary
+- [ ] 4.08 P mysteries
+- [ ] 4.09 G undisclosed server awards
+- [ ] 4.10 P historical eligibility
+- [ ] 4.11 P progress
+- [ ] 4.12 P dates
+- [ ] 4.13 P requirements
+- [ ] 4.14 P evidence
+- [ ] 4.15 P filters
+- [ ] 4.16 P search
+- [ ] 4.17 P upcoming awards
+- [ ] 4.18 P reveals
+- [ ] 4.19 P history
+- [ ] 4.20 P showcase
+- [ ] 4.21 P correction replay
+- [ ] 4.22 P deletion replay
+- [ ] 4.23 P rule secrecy
+- [ ] 4.24 P settled evidence
+
+### 5 Registry
+
+- [ ] 5.01 G secure unique codes
+- [ ] 5.02 P account binding
+- [ ] 5.03 G family
+- [ ] 5.04 G stage
+- [ ] 5.05 P rarity
+- [ ] 5.06 P version
+- [ ] 5.07 G earned date
+- [ ] 5.08 G issuance date
+- [ ] 5.09 G status
+- [ ] 5.10 P deduplicate refresh
+- [ ] 5.11 M reconnect deduplication
+- [ ] 5.12 P download deduplication
+- [ ] 5.13 P durable registry
+- [ ] 5.14 P private generation
+- [ ] 5.15 M download
+- [ ] 5.16 M verification URL
+- [ ] 5.17 M optional QR
+- [ ] 5.18 M copy
+- [ ] 5.19 E share
+- [ ] 5.20 M anonymous page
+- [ ] 5.21 M manual lookup
+- [ ] 5.22 G valid
+- [ ] 5.23 G revoked
+- [ ] 5.24 M unpublished
+- [ ] 5.25 G unknown
+- [ ] 5.26 M publication consent
+- [ ] 5.27 G revoke on correction
+- [ ] 5.28 P ownership
+- [ ] 5.29 P entitlement
+- [ ] 5.30 M public alias
+- [ ] 5.31 M public illustration and award metadata
+- [ ] 5.32 M issuer and validity
+- [ ] 5.33 E public profile match
+- [ ] 5.34 P privacy minimization
+- [ ] 5.35 P issuance disclaimer
+- [ ] 5.36 P prevent transfer
+- [ ] 5.37 P fresh issuance after restoration
+- [ ] 5.38 P erasure
+- [ ] 5.39 M withdrawal
+- [ ] 5.40 P enumeration defense
+- [ ] 5.41 P tamper resistance
+- [ ] 5.42 P rate limits
+- [ ] 5.43 P fictional demo labeling
+
+### 6 Lifetime
+
+- [ ] 6.01 P permanent XP
+- [ ] 6.02 P levels
+- [ ] 6.03 P humorous ranks
+- [ ] 6.04 P equip titles
+- [ ] 6.05 P ledger
+- [ ] 6.06 P weekly breakdown
+- [ ] 6.07 P historical levels
+- [ ] 6.08 P rank requirements
+- [ ] 6.09 P next rewards
+- [ ] 6.10 P level up
+- [ ] 6.11 P rank up
+- [ ] 6.12 P caps and balance
+- [ ] 6.13 P season independence
+- [ ] 6.14 P splitting and unsafe incentive prevention
+- [ ] 6.15 P correction of XP and entitlements
+
+### 7 Quests
+
+- [ ] 7.01 P personalized weeks
+- [ ] 7.02 P available
+- [ ] 7.03 M accepted
+- [ ] 7.04 P active
+- [ ] 7.05 P completed
+- [ ] 7.06 M selection
+- [ ] 7.07 M difficulty
+- [ ] 7.08 M personal objectives
+- [ ] 7.09 P past self
+- [ ] 7.10 P matched periods
+- [ ] 7.11 E exercise challenges
+- [ ] 7.12 P deadlines
+- [ ] 7.13 P progress
+- [ ] 7.14 P completion
+- [ ] 7.15 P rewards
+- [ ] 7.16 P history
+- [ ] 7.17 M saved goals
+- [ ] 7.18 M solo rematches
+- [ ] 7.19 P calendar
+- [ ] 7.20 P day detail
+- [ ] 7.21 P rest and inactivity
+- [ ] 7.22 P feasible safe goals from evidence and preferences
+
+### 8 Cards and events
+
+- [ ] 8.01 P weekly illustrations
+- [ ] 8.02 P contextual humor
+- [ ] 8.03 P achievements
+- [ ] 8.04 P discoveries
+- [ ] 8.05 M stories
+- [ ] 8.06 P milestones
+- [ ] 8.07 P progression
+- [ ] 8.08 P archive
+- [ ] 8.09 E image export
+- [ ] 8.10 E external sharing
+- [ ] 8.11 P rotating events
+- [ ] 8.12 P previews
+- [ ] 8.13 P history
+- [ ] 8.14 P stickers
+- [ ] 8.15 P reactions
+- [ ] 8.16 P exclusive rewards
+- [ ] 8.17 P private defaults
+
+### 9 Seasons
+
+- [ ] 9.01 P identities
+- [ ] 9.02 P dates
+- [ ] 9.03 P objectives
+- [ ] 9.04 M points
+- [ ] 9.05 M divisions
+- [ ] 9.06 M placement
+- [ ] 9.07 M promotion
+- [ ] 9.08 M demotion
+- [ ] 9.09 M inactivity
+- [ ] 9.10 M returns
+- [ ] 9.11 M capped participation
+- [ ] 9.12 P collectibles
+- [ ] 9.13 P titles
+- [ ] 9.14 P cosmetics
+- [ ] 9.15 M trophies
+- [ ] 9.16 M standings history
+- [ ] 9.17 P prior summaries
+- [ ] 9.18 P rollover
+- [ ] 9.19 E friends standings
+- [ ] 9.20 E global standings
+- [ ] 9.21 E community events
+- [ ] 9.22 P lifetime separation
+- [ ] 9.23 M ties
+- [ ] 9.24 P corrections
+- [ ] 9.25 M disputes
+- [ ] 9.26 M abuse controls
+- [ ] 9.27 P solo participation
+- [ ] 9.28 P exclude fictional competitors
+
+### 10 Friends
+
+- [ ] 10.01 P unique identities
+- [ ] 10.02 P aliases
+- [ ] 10.03 E profile pictures
+- [ ] 10.04 P invite links
+- [ ] 10.05 P codes
+- [ ] 10.06 P expiration
+- [ ] 10.07 P accept
+- [ ] 10.08 P reject
+- [ ] 10.09 P pending
+- [ ] 10.10 P contacts
+- [ ] 10.11 P removal
+- [ ] 10.12 P block
+- [ ] 10.13 P visibility
+- [ ] 10.14 P invitation history
+- [ ] 10.15 P interaction history
+- [ ] 10.16 P private challenge
+- [ ] 10.17 M duel
+- [ ] 10.18 P group
+- [ ] 10.19 P cooperative teams
+- [ ] 10.20 P high-five relay
+- [ ] 10.21 P shared goals
+- [ ] 10.22 P results
+- [ ] 10.23 P rematch
+- [ ] 10.24 M social medals
+- [ ] 10.25 M team trophies
+- [ ] 10.26 M notifications
+- [ ] 10.27 G inbox
+- [ ] 10.28 P manual exchange
+- [ ] 10.29 P choose objective
+- [ ] 10.30 P participants
+- [ ] 10.31 M duration
+- [ ] 10.32 P rules
+- [ ] 10.33 P consent
+- [ ] 10.34 P membership
+- [ ] 10.35 P withdrawal
+- [ ] 10.36 P abuse prevention
+- [ ] 10.37 E authorized provider discovery only
+
+### 11 Profile
+
+- [ ] 11.01 P avatar
+- [ ] 11.02 P alias
+- [ ] 11.03 P personality
+- [ ] 11.04 P rank and level
+- [ ] 11.05 P title
+- [ ] 11.06 P three slots
+- [ ] 11.07 P replace
+- [ ] 11.08 P remove
+- [ ] 11.09 P order
+- [ ] 11.10 P inventory
+- [ ] 11.11 P earned and locked
+- [ ] 11.12 P requirements
+- [ ] 11.13 P stickers
+- [ ] 11.14 P animated collectibles
+- [ ] 11.15 P themes
+- [ ] 11.16 P seasonal cosmetics
+- [ ] 11.17 P customization
+- [ ] 11.18 P milestones
+- [ ] 11.19 P personality timeline
+- [ ] 11.20 P activity history
+- [ ] 11.21 E public visibility
+- [ ] 11.22 M server equip validation
+- [ ] 11.23 M cross-device persistence
+- [ ] 11.24 P invalidate revoked items
+
+### 12 Community and economy
+
+- [ ] 12.01 M optional feed
+- [ ] 12.02 M audience
+- [ ] 12.03 M reporting
+- [ ] 12.04 P blocking
+- [ ] 12.05 M moderation
+- [ ] 12.06 M post deletion
+- [ ] 12.07 M community events
+- [ ] 12.08 M coins
+- [ ] 12.09 M marketplace
+- [ ] 12.10 M cosmetic redemption
+- [ ] 12.11 M transactions
+- [ ] 12.12 P reward history
+- [ ] 12.13 M independent idempotent ledger
+- [ ] 12.14 M ownership
+- [ ] 12.15 P no real money
+- [ ] 12.16 P default off pending review
+- [ ] 12.17 E Pro partnerships
+- [ ] 12.18 E sponsorships
+- [ ] 12.19 E gym discounts
+- [ ] 12.20 E supplement discounts
+- [ ] 12.21 E external benefits
+
+### 13 Guidance and settings
+
+- [ ] 13.01 P novice
+- [ ] 13.02 P experienced
+- [ ] 13.03 P skip
+- [ ] 13.04 P replay
+- [ ] 13.05 P gradual discovery
+- [ ] 13.06 P first personality
+- [ ] 13.07 P first medal
+- [ ] 13.08 P first XP
+- [ ] 13.09 P first level
+- [ ] 13.10 P first quest
+- [ ] 13.11 P reward discovery
+- [ ] 13.12 P sparse guidance
+- [ ] 13.13 P language
+- [ ] 13.14 P appearance
+- [ ] 13.15 P motion
+- [ ] 13.16 P accessibility
+- [ ] 13.17 P personalization
+- [ ] 13.18 M notifications
+- [ ] 13.19 P timezone
+- [ ] 13.20 P privacy
+- [ ] 13.21 P visibility
+- [ ] 13.22 P social consent
+- [ ] 13.23 M publication
+- [ ] 13.24 P connection
+- [ ] 13.25 P sync
+- [ ] 13.26 P disconnect
+- [ ] 13.27 P deletion
+- [ ] 13.28 P extensible en and pt-PT
+
+### 14 Home
+
+- [ ] 14.01 P identity
+- [ ] 14.02 P discoveries
+- [ ] 14.03 P quests
+- [ ] 14.04 P medals
+- [ ] 14.05 P XP
+- [ ] 14.06 P seasons
+- [ ] 14.07 P friends
+- [ ] 14.08 P recent rewards
+- [ ] 14.09 P weekly stories
+- [ ] 14.10 P working destinations
+- [ ] 14.11 P account state
+- [ ] 14.12 P navigation
+- [ ] 14.13 P visual consistency
+- [ ] 14.14 P values
+- [ ] 14.15 P illustrations
+- [ ] 14.16 P terminology
+- [ ] 14.17 P remove misleading controls
+- [ ] 14.18 P gate unavailable actions
+
+### 15 D1
+
+- [ ] 15.01 P accounts
+- [ ] 15.02 P sessions
+- [ ] 15.03 P derived evidence
+- [ ] 15.04 P progression
+- [ ] 15.05 P registry
+- [ ] 15.06 P certificates
+- [ ] 15.07 M quest state
+- [ ] 15.08 M seasonal state
+- [ ] 15.09 G social identity
+- [ ] 15.10 G relationships
+- [ ] 15.11 G invites
+- [ ] 15.12 G challenges
+- [ ] 15.13 M inventory
+- [ ] 15.14 M preferences
+- [ ] 15.15 M discoveries
+- [ ] 15.16 P consent
+- [ ] 15.17 M publications
+- [ ] 15.18 M economy
+- [ ] 15.19 P isolation
+- [ ] 15.20 P transactions
+- [ ] 15.21 P idempotency
+- [ ] 15.22 P minimization
+- [ ] 15.23 P compatible migrations
+- [ ] 15.24 P recovery
+
+### 16 Safeguards
+
+- [ ] 16.01 P authentication
+- [ ] 16.02 P authorization
+- [ ] 16.03 P isolation
+- [ ] 16.04 P ownership
+- [ ] 16.05 P token protection
+- [ ] 16.06 P webhook signatures
+- [ ] 16.07 P replay
+- [ ] 16.08 P input validation
+- [ ] 16.09 P throttling
+- [ ] 16.10 P enumeration
+- [ ] 16.11 P social abuse
+- [ ] 16.12 P withdrawal
+- [ ] 16.13 P retention
+- [ ] 16.14 P deletion
+- [ ] 16.15 P revocation
+- [ ] 16.16 P sensitive data
+- [ ] 16.17 E live secrets
+- [ ] 16.18 P logging
+- [ ] 16.19 P database recovery
+- [ ] 16.20 E publish notice
+- [ ] 16.21 E provider clearance
+- [ ] 16.22 P exercise gate
+- [ ] 16.23 P sharing gate
+- [ ] 16.24 P credentials gate
+- [ ] 16.25 P competition gate
+- [ ] 16.26 P no AI transfer or training
+
+### 17 Release
+
+- [ ] 17.01 E authorized accounts
+- [ ] 17.02 E OAuth
+- [ ] 17.03 E import
+- [ ] 17.04 E large histories
+- [ ] 17.05 E creation
+- [ ] 17.06 E edits
+- [ ] 17.07 E deletion
+- [ ] 17.08 E personality
+- [ ] 17.09 E progression
+- [ ] 17.10 E medals
+- [ ] 17.11 E credentials
+- [ ] 17.12 E customization
+- [ ] 17.13 E invitations
+- [ ] 17.14 E quest completion
+- [ ] 17.15 E rollover
+- [ ] 17.16 E isolation
+- [ ] 17.17 E disconnect
+- [ ] 17.18 E erasure
+- [ ] 17.19 P responsive
+- [ ] 17.20 P localization
+- [ ] 17.21 P keyboard
+- [ ] 17.22 P reduced motion
+- [ ] 17.23 E CPU
+- [ ] 17.24 E memory
+- [ ] 17.25 E storage
+- [ ] 17.26 E requests
+- [ ] 17.27 E migrations
+- [ ] 17.28 E secrets
+- [ ] 17.29 E callback
+- [ ] 17.30 E webhooks
+- [ ] 17.31 E schedule
+- [ ] 17.32 P rollback
+- [ ] 17.33 E restricted deployment
+- [ ] 17.34 E public deployment
+- [ ] 17.35 E independent judges
+- [ ] 17.36 M submission materials
+- [ ] 17.37 P manual submission only
+
+### 18 Delivery
+
+- [ ] 18.01 P dependency order
+- [ ] 18.02 P incremental branches and verified pushes
+- [ ] 18.03 P targeted tests
+- [ ] 18.04 P recovery notes
+- [ ] 18.05 M independent final verification
+- [ ] 18.06 E reviewed release
