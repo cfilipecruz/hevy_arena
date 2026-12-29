@@ -22,6 +22,7 @@ db.exec(readFileSync('migrations/0011_retained_receipts.sql', 'utf8'))
 db.exec(readFileSync('migrations/0013_creation_replay.sql', 'utf8'))
 db.exec(readFileSync('migrations/0014_import_mode.sql', 'utf8'))
 db.exec(readFileSync('migrations/0015_import_boundary.sql', 'utf8'))
+db.exec(readFileSync('migrations/0016_feed_boundary.sql', 'utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -844,6 +845,67 @@ test('a late signed creation cannot restore a reconciled deletion or spend anoth
   await maintain(env)
   await call('disconnect')
   expect(db.prepare('SELECT count(*) AS n FROM deleted_starts').get()?.n).toBe(0)
+})
+
+test.each(['moving deletion','repeated page','new edit','changed count'])('an audited feed restarts before applying a %s across the page boundary',async kind=>{
+  const {mock,call}=await history()
+  const audited={...env,ARENA_IMPORT_AUDIT:'1'}
+  const corrected={...updated,workout:{...workout,start_time:'2025-11-01T10:00:00Z'}}
+  async function step(...replies:Response[]){
+    db.exec('UPDATE connections SET checked_at=0,events_due=0')
+    for(const reply of replies)mock.mockResolvedValueOnce(reply)
+    await maintain(audited)
+  }
+  await step(changes([removed],1,2))
+  mock.mockResolvedValueOnce(changes(kind==='repeated page'?[removed]:[updated],2,2))
+    .mockImplementationOnce(async url=>String(url).endsWith('/count')?Response.json({workout_count:0}):
+      changes(kind==='new edit'?[corrected]:kind==='moving deletion'?[updated]:[removed],1,kind==='changed count'?3:2))
+  db.exec('UPDATE connections SET checked_at=0')
+  await maintain(audited)
+  expect(db.prepare('SELECT events_page,events_since,events_started>0 AS pending FROM connections').get())
+    .toMatchObject({events_page:1,events_since:0,pending:1})
+  expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
+  expect(db.prepare('SELECT * FROM deleted_starts').all()).toHaveLength(0)
+  expect(await (await call('session')).json()).toMatchObject({total:1,portrait:null,reconcile_due:1})
+})
+
+test('audited corrections stay pending until a throttled prior-page review resumes under the same window',async()=>{
+  const {mock,call}=await history()
+  const audited={...env,ARENA_IMPORT_AUDIT:'1'}
+  async function step(...replies:Response[]){
+    db.exec('UPDATE connections SET checked_at=0,events_due=0')
+    for(const reply of replies)mock.mockResolvedValueOnce(reply)
+    await maintain(audited)
+  }
+  await step(changes([removed],1,2))
+  const old=db.prepare('SELECT events_boundary,events_started FROM connections').get()!
+  expect(typeof old.events_boundary==='string'&&old.events_boundary.length===64).toBe(true)
+  await step(changes([updated],2,2),new Response(null,{status:429,headers:{'Retry-After':'1200'}}))
+  expect(db.prepare('SELECT events_boundary,events_started FROM connections').get()).toEqual(old)
+  expect(db.prepare('SELECT events_page,checked_at>unixepoch()+1150 AS paused FROM connections').get())
+    .toMatchObject({events_page:2,paused:1})
+  expect(await (await call('session')).json()).toMatchObject({total:1,portrait:null})
+  await step(changes([updated],2,2),changes([removed],1,2),Response.json({workout_count:0}))
+  expect(await (await call('session')).json()).toMatchObject({total:0,reconcile_due:0})
+  expect(db.prepare('SELECT events_boundary,events_since FROM connections').get())
+    .toMatchObject({events_boundary:null,events_since:old.events_started})
+  const queries=mock.mock.calls.slice(2).map(([url])=>new URL(url).searchParams)
+  expect(queries.map(q=>q.get('page'))).toEqual(['1','2','1','2','1',null])
+  expect(new Set(queries.slice(0,5).map(q=>q.get('since'))).size).toBe(1)
+})
+
+test.each(['enable','disable'])('changing the count gate (%s) discards provisional feed rows before further paging',async transition=>{
+  const {mock,call}=await history()
+  const audited={...env,ARENA_IMPORT_AUDIT:'1'}
+  mock.mockResolvedValueOnce(changes([removed],1,3))
+  await maintain(transition==='enable'?env:audited)
+  db.exec('UPDATE connections SET checked_at=0')
+  mock.mockResolvedValueOnce(changes([updated],2,3))
+  await maintain(transition==='enable'?audited:env)
+  expect(db.prepare('SELECT events_page,events_boundary,events_since FROM connections').get())
+    .toMatchObject({events_page:1,events_boundary:null,events_since:0})
+  expect(db.prepare('SELECT * FROM activity_changes').all()).toHaveLength(0)
+  expect(await (await call('session')).json()).toMatchObject({total:1,portrait:null})
 })
 
 test('incomplete pages stay private until retry and older events cannot resurrect a deletion', async () => {

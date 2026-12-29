@@ -138,6 +138,8 @@ Each product entry requires real controls and API integration, durable isolated 
 
 2.22, 15.23–24, 16.19 All twelve migrations applied to an isolated local Wrangler D1. SQLite upgrade and failed-delete recovery preserve the other account, pending work and unknown eligibility. Follow the [recovery procedure](D1_RECOVERY.md) for a reviewed release. Cloud recovery remains outstanding.
 
+2.09, 2.10 Local migration 0016 stores one temporary change-page digest. Under the audit gate, a repeat, prior-page change or shifted total resets the pending replay without changing committed starts or the successful watermark. Mode changes invalidate unverified passes. A throttled recheck resumes from the same window. Real CPU and request quota checks remain open.
+
 2.07, 2.11 Event replay checks the session lease, event page and pass start before applying corrections, clearing notifications or advancing the watermark. Local tests cover changes of ownership during reads, parity checks and batch submission.
 
 2.04, 2.13 Local migration 0015 stores one session-specific digest for the preceding audited page. A changed ID, ordering, start, eligibility or declared page total resets the pass without replacing published history. A missing upgrade digest resets locally. Each later audited page adds one list call. Adjacent reads cannot establish full set equality. Live quota and ID comparison remain required.

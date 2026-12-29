@@ -13,6 +13,26 @@ export type Cursor = {
   events_page: number
   events_started: number
   events_due: number
+  events_boundary?: string|null
+}
+
+type FeedPage={page:number;page_count:number;events:unknown}
+
+function changesFor(body:FeedPage,index:number){
+  if(body?.page!==index||!Number.isSafeInteger(body.page_count)||body.page_count<0||
+    !Array.isArray(body.events)||body.events.length>5||
+    (body.page_count<index&&!(index===1&&body.page_count===0&&!body.events.length))||
+    (!body.events.length&&body.page_count>index))return
+  const rows=[]
+  for(const event of body.events){
+    const deleted=event?.type==='deleted'
+    if(!deleted&&event?.type!=='updated')return
+    const id=deleted?event.id:event.workout?.id
+    const time=deleted?null:typeof event.workout?.start_time==='string'?Date.parse(event.workout.start_time):NaN
+    if(typeof id!=='string'||!id||(time!==null&&!Number.isFinite(time)))return
+    rows.push({id,time,eligible:deleted?null:eligibility(event.workout)})
+  }
+  return rows
 }
 
 export async function reconcile(env: Bindings, row: Cursor, token: string,
@@ -37,57 +57,67 @@ export async function reconcile(env: Bindings, row: Cursor, token: string,
   const pending=await DB.prepare('UPDATE connections SET events_started=?,events_due=unixepoch()+600 WHERE '+live+
     ' AND events_started=? RETURNING events_started').bind(started,...claim,row.events_started).first()
   if(!pending)return 'retry'
-  const response=await readWorkout('/events?'+query,token)
-  if (response?.status === 401 || response?.status === 403) {
-    return await removeConnection(env,session,row.busy_until) ? 'ended' : 'retry'
-  }
-  const pause=providerDelay(response)
-  if (pause!==undefined) {
-    await DB.prepare(pauseReads+active).bind(pause,...held).run()
-  }
-  if (!response?.ok) return 'retry'
   const invalid=()=>pauseInvalid(DB,active,...held)
-  const body = await workoutBody<{ page:number; page_count:number; events:unknown }>(response)
-  if(!body)return invalid()
-  const events = body?.events
-  if(page>1&&body?.page===page&&Array.isArray(events)&&!events.length&&
-      Number.isSafeInteger(body.page_count)&&body.page_count>=0&&body.page_count<=page){
+  async function read(index:number){
+    query.set('page',String(index))
+    const response=await readWorkout('/events?'+query,token)
+    if (response?.status === 401 || response?.status === 403) {
+      return await removeConnection(env,session,row.busy_until) ? 'ended' : 'retry'
+    }
+    const pause=providerDelay(response)
+    if (pause!==undefined) {
+      await DB.prepare(pauseReads+active).bind(pause,...held).run()
+    }
+    if (!response?.ok) return 'retry' as const
+    return await workoutBody<FeedPage>(response)??invalid()
+  }
+  const body=await read(page)
+  if(typeof body==='string')return body
+  const events = body.events
+  async function rewind(){
     // The provider window moved during a paged replay. Drop only the provisional
     // rows. The last successful watermark and the committed history are preserved.
     await DB.batch([
       DB.prepare('DELETE FROM activity_changes WHERE '+owned).bind(...scope),
-      DB.prepare('UPDATE connections SET events_page=1,events_due=unixepoch()+600 WHERE '+lease+' AND events_started=?')
+      DB.prepare('UPDATE connections SET events_page=1,events_boundary=NULL,events_due=unixepoch()+600 WHERE '+lease+' AND events_started=?')
         .bind(...held),
     ])
-    return 'retry'
+    return 'retry' as const
   }
-  if (!Array.isArray(events) || events.length > 5 || body.page !== page ||
-      !Number.isSafeInteger(body.page_count) || body.page_count < 0 ||
-      (body.page_count < page && !(page === 1 && body.page_count === 0 && !events.length)) ||
-      (!events.length && body.page_count > page)) return invalid()
-
+  if(page>1&&body.page===page&&Array.isArray(events)&&!events.length&&
+      Number.isSafeInteger(body.page_count)&&body.page_count>=0&&body.page_count<=page)return rewind()
   const batch = []
   const last = page >= body.page_count
-  for (const change of events) {
-    const deleted = change?.type === 'deleted'
-    if (!deleted && change?.type !== 'updated') return invalid()
-    const id = deleted ? change.id : change.workout?.id
-    const time = deleted ? null : typeof change.workout?.start_time==='string'?Date.parse(change.workout.start_time):NaN
-    if (typeof id !== 'string' || !id || (time !== null && !Number.isFinite(time))) return invalid()
+  const rows=changesFor(body,page)
+  if(!rows)return invalid()
+  if(!last&&page>1&&Boolean(count)!==Boolean(row.events_boundary))return rewind()
+  for (const {id,time,eligible} of rows) {
     // Newest-first feed. Preserve the first occurrence across page boundaries.
     batch.push(DB.prepare(
       'INSERT INTO activity_changes(session,workout,started,eligible) SELECT session,?,?,? FROM connections ' +
       'WHERE '+lease+' AND events_started=? ON CONFLICT(session,workout) DO NOTHING'
-    ).bind(await hash(row.account + ':' + id), time, deleted ? null : eligibility(change.workout), ...held))
+    ).bind(await hash(row.account + ':' + id), time, eligible, ...held))
+  }
+
+  const digest=(items:typeof rows,total:number)=>hash(JSON.stringify([row.account,started,total,items]))
+  const current=count&&(!last||page>1)?await digest(rows,body.page_count):null
+  if(page>1&&count&&row.events_boundary){
+    if(current===row.events_boundary)return rewind()
+    const prior=await read(page-1)
+    if(typeof prior==='string')return prior
+    const previous=changesFor(prior,page-1)
+    if(!previous)return invalid()
+    if(prior.page_count!==body.page_count||await digest(previous,prior.page_count)!==row.events_boundary)return rewind()
   }
 
   if (page < body.page_count) {
     batch.push(DB.prepare(
-      'UPDATE connections SET events_page=events_page+1,events_due=0 WHERE '+lease+' AND events_started=? RETURNING page'
-    ).bind(...held))
+      'UPDATE connections SET events_boundary=?,events_page=events_page+1,events_due=0 WHERE '+lease+' AND events_started=? RETURNING page'
+    ).bind(current,...held))
   } else {
     const expected=count?await count():undefined
     if(typeof expected==='string')return expected
+    if(page>1&&Boolean(count)!==Boolean(row.events_boundary))return rewind()
     // The D1 batch commits the snapshot, queue cleanup and watermark together.
     batch.push(
       DB.prepare('INSERT OR IGNORE INTO deleted_starts(session,workout) SELECT session,workout FROM activity_changes ' +
@@ -109,13 +139,13 @@ export async function reconcile(env: Bindings, row: Cursor, token: string,
       batch.push(DB.prepare(`UPDATE connections SET
           page=CASE WHEN (SELECT count(*) FROM activity WHERE session=?)=? THEN 0 ELSE 1 END
           WHERE ${lease} AND events_started=?`).bind(session,expected,...held),
-        DB.prepare(`UPDATE connections SET events_page=1,events_started=0,events_since=CASE WHEN page=0 THEN ? ELSE events_since END,
+        DB.prepare(`UPDATE connections SET events_page=1,events_started=0,events_boundary=NULL,events_since=CASE WHEN page=0 THEN ? ELSE events_since END,
           checked_at=CASE WHEN page=0 THEN checked_at ELSE unixepoch()+600 END,
           events_due=CASE WHEN page=0 THEN unixepoch()+600 ELSE 0 END
           WHERE session=? AND busy_until=? AND events_page=? AND events_started=?
           RETURNING page`).bind(started,...held))
     }else{
-      batch.push(DB.prepare('UPDATE connections SET events_since=?,events_page=1,events_started=0,events_due=unixepoch()+600 '+
+      batch.push(DB.prepare('UPDATE connections SET events_since=?,events_page=1,events_started=0,events_boundary=NULL,events_due=unixepoch()+600 '+
         'WHERE '+lease+' AND events_started=? RETURNING page').bind(started,...held))
     }
   }

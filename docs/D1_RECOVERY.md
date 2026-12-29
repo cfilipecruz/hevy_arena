@@ -4,7 +4,7 @@
 
 Run the bundled Node 24 with `vitest run tests/recovery.test.ts --pool=threads`. This upgrades two synthetic accounts with an interrupted backfill, a staged deletion and a pending notification. It injects a failed delete, checks atomic rollback, retries and verifies isolation across private tables.
 
-Use an empty ignored directory for a fresh local D1. From the project runtime run `wrangler d1 migrations apply DB --local --persist-to previews/recovery-fixture`. Inspect the migration ledger and run `PRAGMA foreign_key_check` and `PRAGMA quick_check` on that same local binding. The candidate through 0015 passed locally. Use 0014 and 0015 before enabling the count audit. An older in-flight page without a digest restarts on page one. Disabling count access restarts a staged list-only pass. No registration or production write is part of this exercise.
+Use an empty ignored directory for a fresh local D1. From the project runtime run `wrangler d1 migrations apply DB --local --persist-to previews/recovery-fixture`. Inspect the migration ledger and run `PRAGMA foreign_key_check` and `PRAGMA quick_check` on that same local binding. The candidate through 0016 passed locally. Include 0016 before deploying the replay cursor update. Use 0014 and 0015 before enabling the count audit. An older in-flight page without a digest restarts on page one. Disabling count access restarts a staged list-only pass. No registration or production write is part of this exercise.
 
 ## Restricted release review
 
