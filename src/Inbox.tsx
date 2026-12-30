@@ -3,7 +3,7 @@ import {useTranslation} from 'react-i18next'
 import {Medal} from './Medal'
 import {finished,prompts,type Person,type Round} from './team'
 
-export type InboxState={me:Person&{discover:number,expires:number},peers:(Person&{outgoing:number,accepted:number})[],blocked:Person[],quests:Round[],members:{round_id:string,member:string}[]}
+export type InboxState={notice?:{key:string,read:boolean},me:Person&{discover:number,expires:number},peers:(Person&{outgoing:number,accepted:number})[],blocked:Person[],quests:Round[],members:{round_id:string,member:string}[]}
 export const sharedAvailable=()=>['http://127.0.0.1:8787','http://localhost:8787'].includes(location.origin)
 export async function call<T>(action:string,fields:object={},signal?:AbortSignal):Promise<T>{
   if(!sharedAvailable())throw Error()
