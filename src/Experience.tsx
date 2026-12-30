@@ -359,7 +359,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
         </div>}
       </div>
       <fieldset disabled={visit?.saving} style={{border:0,padding:0,margin:0,minWidth:0}}>
-      <Weeks persistent={!!durable||!!rehearsalKey&&!storageFailed} initialQuest={questEntry} selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={start=>selectChoice({kind:'event',track:start!==undefined})} choose={(goal,from)=>selectChoice({kind:'goal',goal:goal??0,from})} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>selectChoice({kind:'reaction',week:start,id})}/>
+      <Weeks savedGoals={choices.goals??{}} forgetGoals={()=>selectChoice({kind:'forgetGoals'})} persistent={!!durable||!!rehearsalKey&&!storageFailed} initialQuest={questEntry} selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={start=>selectChoice({kind:'event',track:start!==undefined})} choose={(goal,from)=>selectChoice({kind:'goal',goal:goal??0,from})} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>selectChoice({kind:'reaction',week:start,id})}/>
       </fieldset>
     </section> : <>
       <section className="compactIdentity">

@@ -2,24 +2,37 @@ import type {Journal} from './journal'
 import {calendar} from './questPlan'
 
 export type Choices={
+  goals?:Record<number,number>
   following?:number
   aim?:{week:number,goal:number,from?:number}
   reactions?:Record<number,string>
   feedback?:Record<string,string>
 }
-export type Choice={kind:'event',track:boolean}|{kind:'goal',goal:number,from?:number}|{kind:'reaction',week:number,id:string}|{kind:'feedback',identity:string,id:string}
+export type Choice={kind:'forgetGoals'}|{kind:'event',track:boolean}|{kind:'goal',goal:number,from?:number}|{kind:'reaction',week:number,id:string}|{kind:'feedback',identity:string,id:string}
 
 export function restoreChoices(saved:Choices,book:Journal):Choices{
   const {aim,feedback}=saved
   const reactions=Object.fromEntries(Object.entries(saved.reactions??{}).filter(([week])=>book.history.has(Number(week))))
   const following=saved.following===book.current&&calendar(book).canJoin?saved.following:undefined
-  return {feedback,reactions,following,aim:aim?.week===book.current&&aim.goal<=calendar(book).ceiling&&
-    (aim.from===undefined||Math.min(3,book.history.get(aim.from)?.days.length??0)===aim.goal)?aim:undefined}
+  const records={...saved.goals}
+  if(aim&&aim.week<book.current)records[aim.week]=aim.goal
+  const goals=Object.fromEntries(Object.entries(records).filter(([week])=>{
+    const distance=book.current-Number(week)
+    return distance>0&&distance<=26*7&&distance%7===0
+  }))
+  const active=aim?.week===book.current&&aim.goal<=calendar(book).ceiling
+  const source=aim?.from
+  const validSource=source===undefined||Math.min(3,book.history.get(source)?.days.length??0)===aim?.goal
+  return {feedback,reactions,following,goals,aim:active&&validSource?aim:undefined}
 }
 
 export function changeChoice(saved:Choices,input:Choice,book:Journal,identity:string){
   const next=restoreChoices(saved,book)
   switch(input.kind){
+    case 'forgetGoals':{
+      next.goals={}
+      break
+    }
     case 'event':{
       if(typeof input.track!=='boolean'||input.track&&!calendar(book).canJoin)return
       next.following=input.track?book.current:undefined
