@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private candidate · isolated Worker rehearsal
+
+W5 partial. scripts/check-travel.mjs passed in a disposable local Worker with outbound requests denied. All 19 D1 migrations, disabled access, synthetic private session, duplicate acknowledgment, owner-only credential issue and verification, refusal of publication, pause and recovery, history correction and disconnect erasure checked. Remote authorization, smartphone network and live provider checks outstanding.
 ### Private candidate · owner boundary
 
 W5 partial. worker/travel.ts independently gates API and scheduled jobs. It rejects the pilot DB binding, an absent or disabled owner marker, unrecognized origins, account mismatch and incomplete migrations. Provider grants for other owners cannot replace sessions. Synthetic SQLite and local packaging passed. No invitation, remote deployment or migration performed.
