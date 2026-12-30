@@ -35,10 +35,9 @@
 .record b { display: block; font-size: 1.6rem }
 .record small { font-size: .73rem; letter-spacing: .06em }
 main > section:not(.hero) { margin-top: 16px }
-@media (prefers-reduced-motion:no-preference) {
-  .seal { animation: pulse 1.6s ease-in-out 2 }
-  .unveiled .art .medal { animation: minted .78s cubic-bezier(.15,.83,.3,1.08) both }
-  .unveiled .art::after {
+.seal { animation: pulse 1.6s ease-in-out 2 }
+.unveiled .art .medal { animation: minted .78s cubic-bezier(.15,.83,.3,1.08) both }
+.unveiled .art::after {
     content: '';
     position: absolute;
     inset: 12%;
@@ -47,16 +46,15 @@ main > section:not(.hero) { margin-top: 16px }
     z-index: -1;
     animation: ripple .75s .2s ease-out both;
   }
-  .unveiled .copy h1 { animation: lift .34s .18s ease-out both }
-  .unveiled .record { animation: lift .32s .38s ease-out both }
-  @keyframes minted {
+.unveiled .copy h1 { animation: lift .34s .18s ease-out both }
+.unveiled .record { animation: lift .32s .38s ease-out both }
+@keyframes minted {
     from { transform: perspective(800px) rotateY(-88deg) rotateZ(-14deg) scale(.7); opacity: 0 }
     58% { transform: perspective(800px) rotateY(12deg) rotateZ(2deg) scale(1.05); filter: brightness(1.45) }
     to { transform: perspective(800px) rotateY(0) rotateZ(0) scale(1) }
   }
-  @keyframes pulse { 50% { transform: translateY(-5px); filter: brightness(1.22) } }
-  @keyframes ripple { from { opacity: .8; transform: scale(.8) } to { opacity: 0; transform: scale(1.32) } }
-}
+@keyframes pulse { 50% { transform: translateY(-5px); filter: brightness(1.22) } }
+@keyframes ripple { from { opacity: .8; transform: scale(.8) } to { opacity: 0; transform: scale(1.32) } }
 @media (max-width:760px) {
   .ceremony { min-height: 0 }
   .seal, .forming { max-width: 178px; margin-block: 14px 22px }

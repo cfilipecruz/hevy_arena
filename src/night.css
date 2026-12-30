@@ -1,12 +1,12 @@
 /* Night Press — surfaces, type and controls */
 :root {
   color-scheme: dark;
-  --ink: #101213;
-  --plate: #1b1e20;
+  --ink: #141619;
+  --plate: #1d2228;
   --edge: #3b4142;
-  --paper: #fff9e9;
-  --muted: #c2c7c5;
-  --lime: #c0fa50;
+  --paper: #f0eee8;
+  --muted: #b9c1c9;
+  --lime: #b4d77a;
   --ember: #ff996d;
   --radius: 20px;
   --pad: clamp(18px, 3vw, 40px);
@@ -68,7 +68,7 @@ main > section:not(.hero) { margin-bottom: 16px }
 .hero { grid-template-columns: 46% 54%; padding: 0 }
 .art {
   background: radial-gradient(closest-side, #b8ff4421, transparent),
-    repeating-radial-gradient(circle, transparent 0 23px, #c0fa500e 24px, transparent 25px);
+    repeating-radial-gradient(circle, transparent 0 23px, #b4d77a0e 24px, transparent 25px);
   padding: 6%;
   border-radius: inherit;
 }
@@ -95,14 +95,12 @@ dialog svg { max-width: min(260px, 34vh); margin-top: 16px }
   button:hover, .action:hover, select:hover { filter: brightness(1.14) }
   .shelf button:hover { border-color: var(--lime) }
 }
-@media (prefers-reduced-motion:no-preference) {
-  .art .medal, dialog[open] .medal { animation: strike 520ms cubic-bezier(.16,.88,.36,1.18) }
-  dialog[open] { animation: lift 220ms ease-out }
-  button, .action { transition: transform 140ms ease, filter 140ms ease }
-  button:active, .action:active { transform: scale(.98) }
-  @keyframes strike { from { opacity: 0; transform: scale(.78) rotate(-12deg) } }
-  @keyframes lift { from { opacity: 0; transform: translateY(14px) } }
-}
+.art .medal, dialog[open] .medal { animation: strike 520ms cubic-bezier(.16,.88,.36,1.18) }
+dialog[open] { animation: lift 220ms ease-out }
+button, .action { transition: transform 140ms ease, filter 140ms ease }
+button:active, .action:active { transform: scale(.98) }
+@keyframes strike { from { opacity: 0; transform: scale(.78) rotate(-12deg) } }
+@keyframes lift { from { opacity: 0; transform: translateY(14px) } }
 @media (max-width: 760px) {
   .hero, .landing { grid-template-columns: 100% }
   .art { grid-row: 1; padding: 14px }

@@ -1,8 +1,10 @@
 # Arena navigation
 
-Home, Medals, Quests, Friends and Profile are available after onboarding. At 760 CSS pixels or narrower, a five-column bottom bar reserves safe space for the device inset. A sticky top row takes over on larger displays. Browser back and forward restore destinations in the current document. Only the destination is added to browser history. The compact language control remains in the header.
+Home, Medals, Quests, Seasons and Friends are available after onboarding. The header avatar opens Profile and stays accessible while scrolling. At 760 CSS pixels or narrower, a five-column bottom bar reserves safe space for the device inset. A sticky top row takes over on larger displays. Browser back and forward restore destinations in the current document. Only the destination is added to browser history. The compact language control remains in the header.
 
 ## Quests
+
+Home opens the featured weekly goal with its rules expanded and keyboard focus on the quest. For a completed target, the same shortcut opens the current weekly recap with earned goals expanded. The Quests tab keeps its usual entry point. The season heading uses the numbered tour and year assigned to the current Monday. The participation status appears below it.
 
 **For you** features the next reachable weekly target from recent active weeks. The featured XP amount belongs to that milestone. The calendar and three daily XP entries form one section. Open an entry to see the goal, its rules and any available tracking action. Track a goal or match the number of training days in a selected past week, capped at three. The pick changes Home for the visit. Guided visitors also see an optional discovery hint. XP comes only from the first eligible workout on each of the first three distinct local training days, with no second payment for a replay or challenge.
 
@@ -20,7 +22,7 @@ For a hands-on demo, open Quests → Replay sample week → Past self → Take t
 
 ## Profile and preferences
 
-Overview shows the chosen title, personality, level and rank. Six bars count distinct local training days by calendar month, including months with no logged days. All active months shows the full list. The milestone timeline pairs the first eligible training day with the latest level change. Expand Personality history for changes sustained for two days. The three showcase slots use recent medals until personalized. Edit showcase and Settings → Customize profile edit the same selection. Ranks and medal backs also offer title selection.
+Overview shows the chosen title, personality, level and rank. Six bars count distinct local training days by calendar month, including months with no logged days. All active months shows the full list. The milestone timeline pairs the first eligible training day with the latest level change. Expand Personality history for changes sustained for two days. The three showcase slots stay empty until the player chooses an earned stage. Open a medal to move or remove it. Edit showcase and Settings → Customize profile edit the same selection. The medal back adds a stage to the showcase. Rank and title choices stay separate.
 
 Language, warm accents, motion reduction and explicit tip preferences use this browser's storage when available. System motion reduction takes precedence. Selecting a guided or direct entry still works independently of a saved tip preference. Titles and featured medal IDs persist per fictional sample only. Private selections stay in memory. There is no cross-device preference sync. Calendar rules stay fixed to the device time zone and Monday weeks. Changing a scoring boundary could alter historical XP.
 
@@ -31,3 +33,9 @@ In Settings, the manual code shortcut opens invitation and blocking preferences 
 The sample controls belong to the explicit demo. Session status resolves before showing the landing page. Live connection details collapse after a usable snapshot arrives. Disconnect remains available through the Hevy connection disclosure or Profile settings. A Friends invite returns to the landing route.
 
 Run tests/design.spec.ts, tests/quests.spec.ts, tests/network.spec.ts and tests/navigation.spec.ts with the browser suite. It checks nine viewport sizes, both supported languages, touch target dimensions, goal selection, social entry, browser back and the absence of sample controls during a mocked personal session. Browser emulation cannot assess a physical handset's gestures or screen reader output.
+
+Home leads with the weekly target and links recent and upcoming medals to their requirement sheets. Its lifetime panel opens the rank timeline. Wearing an earned title leaves the current rank and lifetime XP intact.
+
+Seasons tracks personal event designs by the Monday of each week. The countdown ends on the first Monday of the next quarter. Three distinct designs earn the season stamp. The fourth completes the set. The archive lists earlier quarters with recorded activity. Personal participation is unranked.
+
+The reward inventory shows appearance, equipped title, animated medals and season stamps. Selecting an occupied slot replaces its medal. Replay onboarding is available only in Profile settings. Edit profile lets you use your gym personality or an illustration from an earned medal as your avatar. The header uses the same illustration. Choosing a title or replacing a featured medal leaves it in place. The standalone sample keeps these choices separately for each fictional player. Connected profiles keep choices in memory.

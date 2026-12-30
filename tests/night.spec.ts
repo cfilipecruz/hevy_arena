@@ -1,13 +1,23 @@
-import { test, expect } from '@playwright/test'
+import earnedCopy from '../worker/earned-en.json' with {type:'json'}
+import { test, expect, type Page } from '@playwright/test'
 import en from '../src/locales/en.json' with { type: 'json' }
 import pt from '../src/locales/pt-PT.json' with { type: 'json' }
+
+async function openSettings(page:Page){
+  await page.locator('.avatarJump').click()
+  await page.locator('.pageTabs button').last().click()
+}
 
 for (const width of [320,390,768,1440]) {
   test('Night Press sample at ' + width, async ({page}) => {
     await page.setViewportSize({width,height:900})
     await page.emulateMedia({reducedMotion: 'reduce'})
     const api: string[] = []
-    page.on('request', r=>{ if(r.url().includes('/api/')) api.push(r.method()) })
+    page.on('request', request=>{
+      const url=new URL(request.url())
+      // The demo fetches only the fixed fictional sample's earned discoveries.
+      if(url.pathname.startsWith('/api/'))api.push(request.method()+' '+url.pathname+url.search)
+    })
     await page.goto('/?demo')
     for (const [locale,copy] of [['en',en],['pt-PT',pt]] as const) {
       await page.getByRole('combobox').selectOption(locale)
@@ -15,6 +25,7 @@ for (const width of [320,390,768,1440]) {
       const fits = async () => expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
       if (locale==='pt-PT') {
         await click(copy.home)
+        await openSettings(page)
         await click(copy.again)
       }
       await fits()
@@ -33,7 +44,9 @@ for (const width of [320,390,768,1440]) {
       await page.keyboard.press('Escape')
       await expect(page.getByRole('button',{name:copy.crown})).toBeFocused()
       await fits()
-      await click(copy.bolt)
+      const path=page.locator('.scene').filter({has:page.locator('.showBack b',{hasText:copy.summit})})
+      await path.locator('.obverse .stepsIn button').nth(1).click()
+      await page.getByRole('button',{name:copy.bolt,exact:true}).click()
       await expect(page.locator('.flipped .verso')).toContainText(copy.boltInfo)
       await page.keyboard.press("Escape")
       await click(copy.missions)
@@ -41,7 +54,7 @@ for (const width of [320,390,768,1440]) {
       await expect(page.locator('.featureQuest progress')).toHaveCount(1)
       await expect(page.locator('.trail progress')).toHaveCount(3)
     }
-    expect(api).toEqual([])
+    expect(api).toEqual(['GET /api/medals/example/dawn'])
   })
 }
 
@@ -72,6 +85,8 @@ test('verified session uses local days, skips repeats and never persists history
   await page.getByRole('button',{name:en.discover}).click()
   await expect(page.locator('.record b').first()).toHaveText('4')
   await page.reload()
+  await expect(page.locator('.arenaFeed')).toBeVisible()
+  await openSettings(page)
   await expect(page.getByRole('button',{name:en.again})).toBeVisible()
   expect(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]))).not.toContain(String(portrait[0]))
 })
@@ -79,11 +94,12 @@ test('verified session uses local days, skips repeats and never persists history
 test('replays preserve historical credits, rank and the medal shelf',async ({page})=>{
   await page.goto('/?demo')
   await page.getByRole('button',{name:en.skip}).click()
-  const panels = page.locator('.panels')
+  const panels = page.locator('.arenaFeed')
   const baseline = await panels.textContent()
   const replay = page.getByRole('button',{name:en.again})
   let count:string|undefined
   for (let i=0;i<3;i++) {
+    await openSettings(page)
     await replay.click()
     await page.getByRole('button',{name:en.discover}).click()
     const stats=await page.locator('.record b').allTextContents()
@@ -91,7 +107,7 @@ test('replays preserve historical credits, rank and the medal shelf',async ({pag
     count??=stats[2]
     expect(stats[2]).toBe(count)
     await page.getByRole('button',{name:en.enter}).click()
-    await expect(replay).toBeVisible()
+    await expect(replay).toHaveCount(0)
     expect(await panels.textContent()).toEqual(baseline)
     await page.getByRole('button',{name:en.collection,exact:true}).click()
     await page.locator('.albumMenu > details > summary').click()
@@ -141,9 +157,9 @@ test('Freestyle stays on one line and pinning, motion and private settings work'
   await click(en.pin)
   await page.keyboard.press('Escape')
   await click(en.profile)
-  await expect(page.locator('.showcase')).toContainText(en.crown)
+  await expect(page.locator('.podium')).toContainText(en.crown)
   await click(en.settings)
-  await page.getByLabel(en.noMotion).check()
+  await page.getByLabel(en.animations).selectOption('reduced')
   await page.getByLabel(en.warm).check()
   await page.reload()
   await expect(page.locator('html')).toHaveClass(/noMotion/)
@@ -160,8 +176,9 @@ test('historical credits, event stickers, seasonal stamps and private certificat
   await expect(page.getByText(en.older)).toHaveCount(0)
   await click(en.collection)
   await click(en.crown)
-  await click(en.certificate)
-  await expect(page.getByRole('dialog')).toContainText(en.certNote)
+  await click(en.medalDetails)
+  await expect(page.getByRole('dialog')).not.toContainText(en.certNote)
+  await expect(page.getByRole('dialog').locator('.vault')).toHaveCount(0)
   await click(en.close)
   await click(en.missions)
   await click(en.events)
@@ -173,7 +190,7 @@ test('historical credits, event stickers, seasonal stamps and private certificat
   await click(en.grit)
   await click(en.profile)
   await click(en.seasons)
-  await expect(page.getByText(en.tourTitle)).toBeVisible()
+  await expect(page.locator('.tourBanner')).toContainText(en.tourTitle)
   await click(en.missions)
   await click(en.history)
   await page.locator('.questArchive button').first().click()
@@ -189,6 +206,8 @@ test('a first visit connects the first pin, next goal, reward and weekly recap',
   await click(en.discover)
   await click(en.enter)
   await click(en.firstPin)
+  await page.locator('.scene').filter({has:page.locator('.showBack b',{hasText:en.summit})}).locator('.obverse .stepsIn button').first().click()
+  await page.getByRole('button',{name:en.star,exact:true}).click()
   await expect(page.locator('.flipped .verso')).toContainText(en.star)
   await expect(page.locator('.flipped .showFront')).toContainText(en.starInfo)
   await page.keyboard.press('Escape')
@@ -198,6 +217,7 @@ test('a first visit connects the first pin, next goal, reward and weekly recap',
   await click(en.discoverCard)
   await expect(page.locator('.paper')).toContainText('125 XP')
   await click(en.home)
+  await openSettings(page)
   await click(en.again)
   await click(en.skip)
   await expect(page.locator('.coach')).toHaveCount(0)
@@ -210,9 +230,11 @@ test('purple secrets stay sealed until earned and can be worn',async({page})=>{
   await page.locator('.albumMenu > details > summary').click()
   await page.locator('.refine select').nth(1).selectOption('secret')
   await page.locator('.refine select').nth(2).selectOption('legendary')
-  await expect(page.locator('.album .scene')).toHaveCount(2)
-  await expect(page.locator('.album')).not.toContainText(en.dragon)
-  await page.locator('.album .showBack').last().click()
+  await expect(page.locator('.album .scene')).toHaveCount(4)
+  await expect(page.locator('.album')).not.toContainText(earnedCopy.dragon)
+  const mystery=page.locator('.album .scene').last()
+  await mystery.locator('.obverse .stepsIn button').last().click()
+  await mystery.locator('.showBack').click()
   await expect(page.locator('.flipped .verso')).toContainText(en.unknown)
   await page.keyboard.press('Escape')
   await page.getByText(en.tryHistory).click()
@@ -221,8 +243,8 @@ test('purple secrets stay sealed until earned and can be worn',async({page})=>{
   await page.locator('.albumMenu > details > summary').click()
   await page.locator('.refine select').nth(1).selectOption('secret')
   await page.locator('.refine select').nth(2).selectOption('legendary')
-  await page.getByRole('button',{name:en.dragon,exact:true}).click()
-  await expect(page.locator('.flipped .verso')).toContainText(en.dragonInfo)
+  await page.getByRole('button',{name:earnedCopy.dragon,exact:true}).click()
+  await expect(page.locator('.flipped .verso')).toContainText(en.sustain.replace('{{count}}','52'))
   await page.getByRole('button',{name:en.pin,exact:true}).click()
   await expect(page.locator('.flipped .verso')).toContainText(en.pinned)
 })
@@ -246,6 +268,7 @@ test('cards turn both ways with keyboard and restore focus',async({page})=>{
   await page.goto('/?demo')
   await page.getByText(en.skip).click()
   await page.getByRole('button',{name:en.collection,exact:true}).click()
+  await page.locator('.scene').filter({has:page.locator('.showBack b',{hasText:en.summit})}).locator('.obverse .stepsIn button').first().click()
   const card=page.getByRole('button',{name:en.star,exact:true})
   await expect(card).not.toContainText(en.starInfo)
   await card.press('Space')

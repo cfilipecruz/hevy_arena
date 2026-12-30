@@ -90,23 +90,45 @@ export function forget(s:Circle,id:string,block:boolean){
 export async function circleStore(next?:Circle,erase=false):Promise<Circle|undefined>{
   const db=await new Promise<IDBDatabase>((resolve,reject)=>{
     const req=indexedDB.open('arena-friends-v1',1)
-    req.onupgradeneeded=()=>req.result.createObjectStore('local')
-    req.onsuccess=()=>resolve(req.result)
-    req.onerror=()=>reject()
+    let stopped=false
+    const timeout=setTimeout(fail,12000)
+    function fail(){
+      stopped=true
+      clearTimeout(timeout)
+      reject(new Error('local database unavailable'))
+    }
+    req.onblocked=fail
+    req.onupgradeneeded=()=>{
+      if(stopped)req.transaction?.abort()
+      else req.result.createObjectStore('local')
+    }
+    req.onsuccess=()=>{
+      clearTimeout(timeout)
+      if(stopped)req.result.close()
+      else resolve(req.result)
+    }
+    req.onerror=fail
   })
   try{
     return await new Promise<Circle|undefined>((resolve,reject)=>{
       const tx=db.transaction('local',next?'readwrite':'readonly')
       const table=tx.objectStore('local')
       const lookup=table.get('circle')
-      tx.onabort=()=>reject()
-      tx.oncomplete=()=>resolve(erase?undefined:next??lookup.result)
+      const deadline=setTimeout(()=>{
+        try{tx.abort()}catch{ /* Completion already queued. */ }
+      },12000)
+      tx.onabort=()=>{clearTimeout(deadline);reject()}
+      tx.oncomplete=()=>{
+        clearTimeout(deadline)
+        if(next&&!erase)next.rev++
+        resolve(erase?undefined:next??lookup.result)
+      }
       lookup.onsuccess=()=>{
         if(!next)return
         const current:Circle|undefined=lookup.result
         if(current?(current.me!==next.me||current.rev!==next.rev):next.rev!==0){tx.abort();return}
         if(erase)table.delete('circle')
-        else{next.rev++;table.put(next,'circle')}
+        else table.put({...next,rev:next.rev+1},'circle')
       }
     })
   }finally{db.close()}

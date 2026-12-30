@@ -10,13 +10,17 @@ import en from './locales/en.json'
 import pt from './locales/pt-PT.json'
 import { Mark, Medal } from './Medal'
 import { portrait } from './portrait'
-import { Experience } from './Experience'
+import { Demo, Experience } from './Experience'
+import { InspectReceipt } from './InspectReceipt'
 
 import './system.css'
 import './home.css'
 import './player.css'
+import './identity.css'
+import './composition.css'
 preferences()
 const fragment = location.hash.slice(1)
+const inspection = new URLSearchParams(location.search).has('verify')&&(!fragment||/^receipt=[a-f0-9]{64}$/.test(fragment))
 const diagnostic = /^failed-(code|internal|(?:token|workouts)-(?:[1-5]\d\d|format|network|client|grant))$/.exec(fragment)?.[1]
 const circle=new URLSearchParams(location.search).has('circle')
 if (fragment) history.replaceState(null, '', location.pathname+(circle?'?circle':''))
@@ -48,7 +52,7 @@ function PrivateReview() {
     const finish = () => { controller.abort(); setSnapshot(null) }
     const timer = window.setTimeout(finish, 86400000)
     window.addEventListener('pagehide', finish)
-    void fetch('/snapshot', {method:'POST', headers:{'X-Review':fragment}, signal:controller.signal})
+    void fetch('/snapshot', {method:'POST', headers:{'X-Review':fragment}, signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])})
       .then(async r=>{
         if (!r.ok) throw new Error()
         const times:number[] = await r.json()
@@ -67,10 +71,11 @@ function Status() {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   async function connect() {
+    if(busy)return
     setBusy(true)
     try {
       const response = await fetch('/api/auth/hevy/start', {
-        method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: ticket,
+        method: 'POST', signal:AbortSignal.timeout(15000),headers: { 'Content-Type': 'text/plain' }, body: ticket,
       })
       if (!response.ok) throw new Error()
       const url = new URL((await response.json()).url)
@@ -90,7 +95,7 @@ function Status() {
       </div>
   return (
     <>
-    <header><Mark/>
+    <header id="arenaHeader"><Mark/>
       <label>
         <span>{t('language')}</span>
         <select value={i18n.language} onChange={event => {
@@ -103,12 +108,13 @@ function Status() {
       </label>
     </header>
     <main>
-      {import.meta.env.MODE === 'private-review' ? <PrivateReview/> : circle ? <><a href="?">← {t('backArena')}</a><Friends initial={fragment.startsWith('friend=')?fragment.slice(7,657):''}/></> : demo ? <Experience/> : <>
+      {import.meta.env.MODE === 'private-review' ? <PrivateReview/> : inspection ? <InspectReceipt initial={fragment.slice(8)}/> : circle ? <><a href="?">← {t('backArena')}</a><Friends initial={fragment.startsWith('friend=')?fragment.slice(7,657):''}/></> : demo ? <Demo/> : <>
       {ticket || location.protocol === 'file:' ? landing :
         <Connection returning={fragment === 'connected'} landing={landing}/>}
       {ticket && !failed && <section>
         <h2>{t('test')}</h2>
         <p>{t('privacy')}</p>
+        <p>{t('visitNotice')}</p>
         <button disabled={busy} onClick={connect}>{busy ? t('waiting') : t('connect')}</button>
       </section>}
       {fragment === 'declined' && <h2>{t('declined')}</h2>}
@@ -120,7 +126,7 @@ function Status() {
       {(diagnostic || fragment === 'failed') && <p>{t('revoke')}</p>}
       </>}
     </main>
-    {import.meta.env.MODE !== 'private-review' && !circle && demo && <footer><span>{t('sampleNote')}</span><a href="?">{t('exit')}</a></footer>}
+    {import.meta.env.MODE !== 'private-review' && !inspection && !circle && demo && <footer><span>{t('sampleNote')}</span><a href="?">{t('exit')}</a></footer>}
     </>
   )
 }

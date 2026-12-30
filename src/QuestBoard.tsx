@@ -35,8 +35,8 @@ export function FriendQuests({teamUp,trial}:{teamUp:()=>void,trial?:Trial}){
 }
 
 type Board={book:Journal,visit:(mode:string)=>void,recap:(start:number)=>void}
-export function Featured({book,title,goal,aim,from,choose,recap,why}:Tracking&{
-  book:Journal,title:string,goal:number,why:string,recap:(start:number)=>void
+export function Featured({showRules,book,title,goal,aim,from,choose,recap,why}:Tracking&{
+  showRules?:boolean,book:Journal,title:string,goal:number,why:string,recap:(start:number)=>void
 }){
   const {t,i18n}=useTranslation()
   const count=book.history.get(book.current)?.days.length??0
@@ -62,7 +62,7 @@ export function Featured({book,title,goal,aim,from,choose,recap,why}:Tracking&{
     <div className="questButtons">
       {won?<button onClick={()=>recap(book.current)}>{t('openRecap')} →</button>:
         <button aria-pressed={!!aim} onClick={()=>choose(aim?undefined:goal)}>{t(aim?'stopAim':'focusAim')}</button>}
-      <details>
+      <details open={showRules}>
         <summary>{t('rulesAim')}</summary>
         <p>{why}</p><p>{t('creditSync')} {t('eligible')}</p><p>{t('allocation')} {t('explainCredit')}</p>
         <p>{t('dates')} · {t('soloDate',{date:date(book.current+6)})}</p>

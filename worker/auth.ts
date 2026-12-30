@@ -1,10 +1,15 @@
+import {visitFor,saveVisit,visitZone,visitState} from './welcome'
+import {confirmed} from './medalEvidence'
+import { settled, startsFor } from './evidence'
+import { profile } from './profile'
 import { now, random, hash, exchange, establish, erase, sync, lifetime, type Bindings } from './connection'
 import { Hono } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
 import { vault } from './vault'
+import { localCalendar, trainingClock } from '../src/trainingCalendar'
 
 export const auth = new Hono<{ Bindings: Bindings & {ARENA_PRIVATE_VAULT?:string} }>()
-const production = 'https://hevy-arena.fromfilipecruz.workers.dev'
+export const production = 'https://hevy-arena.fromfilipecruz.workers.dev'
 const local = 'http://localhost:3000'
 const callback = '/api/auth/hevy/callback'
 const valid = /^[a-f0-9]{64}$/
@@ -17,6 +22,17 @@ auth.use('*', async (c, next) => {
   }
   if (origin !== production && origin !== local) return c.json({ error: 'not_found' }, 404)
   if (c.req.method === 'POST' && c.req.header('Origin') !== origin) return c.body(null, 403)
+  if(c.env?.ARENA_SYNC_PILOT==='1'&&/\/(welcome|profile|vault|logout)\/?$/.test(c.req.path))return c.body(null,404)
+  // Another tab can replace the HttpOnly cookie while a private dialog is open.
+  // Bind operations to the same connection that supplied the displayed evidence.
+  if(c.req.method==='POST'&&!c.req.path.endsWith('/start')){
+    const continuity=c.req.header('X-Arena-Continuity')
+    if(c.env?.ARENA_TRAVEL_OWNER!==undefined||continuity!==undefined){
+      const cookie=getCookie(c,sessionName(origin===production))??''
+      if(!/^[a-f0-9]{64}$/.test(cookie))return c.body(null,401)
+      if(!continuity||continuity!==await hash('refresh:'+await hash(cookie)))return c.body(null,409)
+    }
+  }
   if (c.req.path.endsWith('/disconnect') && c.env?.DB) return next()
   if (!c.env?.ARENA_TOKEN_KEY || !c.env?.HEVY_CLIENT_ID || !c.env.HEVY_CLIENT_SECRET || !c.env.DB) {
     return c.json({ error: 'unavailable' }, 503)
@@ -25,6 +41,7 @@ auth.use('*', async (c, next) => {
 })
 
 auth.route('/vault', vault)
+auth.route('/profile', profile)
 
 auth.post('/start', async c => {
   const origin = new URL(c.req.url).origin
@@ -94,25 +111,96 @@ auth.get('/callback', async c => {
 auth.get('/session', async c => {
   const cookie = getCookie(c, sessionName(new URL(c.req.url).origin === production)) ?? ''
   if (!valid.test(cookie)) return c.json({ connected: false })
+  const session = await hash(cookie)
+  const pilot=c.env.ARENA_SYNC_PILOT==='1'
   const info = await c.env.DB.prepare(
-    `SELECT page,expires,events_due<=unixepoch() AS reconcile_due,
+    `SELECT page,expires,(events_due<=unixepoch() OR events_started<>0 OR next_event IS NOT NULL) AS reconcile_due,
+      max(0,checked_at-unixepoch(),busy_until-unixepoch(),
+        CASE WHEN page>0 THEN 0
+          WHEN next_event IS NOT NULL THEN min(events_due,next_event)-unixepoch()
+          WHEN events_started<>0 THEN events_due-unixepoch() ELSE 0 END) AS wait_seconds,
       (SELECT count(*) FROM activity WHERE session=c.session) AS total,
-      CASE WHEN ?=1 AND page=0 AND events_due>unixepoch() AND events_started=0
-        AND NOT EXISTS (SELECT 1 FROM workout_events WHERE session=c.session)
-        AND NOT EXISTS (SELECT 1 FROM activity WHERE session=c.session AND eligible IS NULL)
-        AND (SELECT count(*) FROM activity WHERE session=c.session AND eligible=1)<=4096
-      THEN (SELECT json_group_array(started) FROM activity WHERE session=c.session AND eligible=1)
-      END AS portrait
-      FROM connections c WHERE session=? AND expires>unixepoch()`
-  ).bind(c.req.header('X-Arena-Portrait') === '1' ? 1 : 0, await hash(cookie)).first<{ portrait: string | null; page: number; total: number; expires: number; reconcile_due: number }>()
-  return c.json(info ? { connected: true, ...info, connectedAt:info.expires-lifetime,
-    vault:new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1', portrait: info.portrait ? JSON.parse(info.portrait) : null } : { connected: false })
+      CASE WHEN c.page=0 AND c.events_started=0 AND c.events_due>unixepoch()
+        AND c.next_event IS NULL AND c.busy_until<=unixepoch()
+        THEN (SELECT count(*) FROM activity WHERE session=c.session AND eligible IS NULL)
+        ELSE 0 END AS unresolved,
+      CASE WHEN ?=1 AND ${settled} THEN evidence_revision END AS revision
+      FROM (SELECT *, (SELECT min(due) FROM workout_events WHERE session=connections.session) AS next_event
+        FROM connections WHERE session=? AND expires>unixepoch() AND (credentials<>'' OR busy_until>unixepoch())) c`
+  ).bind(!pilot&&c.req.header('X-Arena-Portrait') === '1' ? 1 : 0, session).first<{ revision: number | null; page: number; total: number; expires: number; reconcile_due: number }>()
+  if (!info) return c.json({ connected: false })
+  const { revision, ...status } = info
+  if(pilot)return c.json({connected:true,pilot:true,...status,portrait:null,vault:false,preferences:false,
+    continuity:await hash("refresh:"+session)})
+  const vault=new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1'
+  const pinned=revision!==null&&vault ? await c.env.DB.prepare('SELECT zone FROM vault_limits WHERE session=?')
+    .bind(session).first<{zone:string}>() : null
+  const saved=revision!==null?await visitState(c.env,session):null
+  const knownZone=pinned?.zone??saved?.zone??undefined
+  const zone=knownZone??c.req.header('X-Arena-Zone')
+  // A 204 can only reuse the requesting tab's already verified in-memory
+  // result. The settled SQL predicate still runs on every conditional request.
+  const instant=Date.now()
+  let stamp:string|undefined
+  if(revision!==null&&zone&&/^[A-Za-z0-9_+./-]{1,64}$/.test(zone)){
+    try{
+      const day=trainingClock(zone)(instant).day
+      const fresh=!!saved?.snapshot&&saved.acknowledged>instant-30*86400000
+      stamp=await hash(JSON.stringify(['portrait-v1',session,revision,day,zone,knownZone,status,
+        vault,c.env.ARENA_WELCOME,saved?.version,fresh,c.env.ARENA_LOCAL_PROFILES]))
+      if(c.req.header('X-Arena-Current')===stamp)return c.body(null,204)
+    }catch(error){if(!(error instanceof RangeError))throw error}
+  }
+  const portrait = revision === null ? null : await startsFor(c.env.DB, session, revision)
+  let welcome,medals
+  if(portrait&&zone&&/^[A-Za-z0-9_+./-]{1,64}$/.test(zone)){
+    try{
+      const calendar=localCalendar(portrait,zone,instant)
+      medals=confirmed(calendar.data)
+      if(c.env.ARENA_WELCOME==='1'&&revision!==null){
+        welcome=(await visitFor(c.env.DB,session,revision,zone,calendar,medals,saved)).view
+      }
+    }catch(error){if(!(error instanceof RangeError))throw error}
+  }
+  return c.json({ connected: true, continuity:await hash("refresh:"+session), ...status, connectedAt:info.expires-lifetime,
+    preferences:new URL(c.req.url).origin===local && c.env.ARENA_LOCAL_PROFILES==='1',
+    vault, welcome,portrait,medals,zone:knownZone,
+    stamp:portrait&&medals&&(portrait.at(-1)??0)<=instant?stamp:undefined })
+})
+
+auth.post('/welcome',async c=>{
+  if(c.env.ARENA_WELCOME!=='1')return c.body(null,404)
+  const cookie=getCookie(c,sessionName(new URL(c.req.url).origin===production))??''
+  if(!valid.test(cookie))return c.body(null,401)
+  if(c.req.header('Content-Type')!=='application/json'||Number(c.req.header('Content-Length')??0)>512)return c.body(null,400)
+  const raw=await c.req.text()
+  if(raw.length>512)return c.body(null,400)
+  const body=await Promise.resolve().then(()=>JSON.parse(raw)).catch(()=>null)
+  if(!body||typeof body!=='object'||Array.isArray(body))return c.body(null,400)
+  const session=await hash(cookie)
+  const vault=new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1'
+  const pinned=vault?await c.env.DB.prepare('SELECT zone FROM vault_limits WHERE session=?').bind(session).first<{zone:string}>():null
+  const zone=pinned?.zone??await visitZone(c.env,session)??c.req.header('X-Arena-Zone')
+  if(!zone||!/^[A-Za-z0-9_+./-]{1,64}$/.test(zone))return c.body(null,400)
+  try{trainingClock(zone)}catch{return c.body(null,400)}
+  return c.body(null,await saveVisit(c.env,session,body,zone))
 })
 
 auth.post('/sync', async c => {
   const cookie = getCookie(c, sessionName(new URL(c.req.url).origin === production)) ?? ''
   if (!valid.test(cookie)) return c.body(null, 401)
   return c.json({ status: await sync(c.env, await hash(cookie)) })
+})
+
+auth.post('/logout',async c=>{
+  if(c.env.ARENA_WELCOME!=='1')return c.body(null,404)
+  const secure=new URL(c.req.url).origin===production
+  const name=sessionName(secure)
+  const cookie=getCookie(c,name)??''
+  if(!valid.test(cookie))return c.body(null,401)
+  await c.env.DB.prepare("DELETE FROM connections WHERE session=?").bind(await hash(cookie)).run()
+  setCookie(c,name,'',{path:'/',httpOnly:true,secure,sameSite:'Lax',maxAge:0})
+  return c.body(null,204)
 })
 
 auth.post('/disconnect', async c => {

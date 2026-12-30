@@ -42,7 +42,7 @@
   .network [role=status]:empty { padding:0 }
   .network .pills { margin:10px 0 }
 }
-main > section.circle:not(.hero),.socialScreen .circle { max-width:860px; padding:0; border:none; background:none; margin-inline:auto }
+main > section.circle:not(.hero),.socialScreen .circle { max-width:100%; padding:0; border:none; background:none; margin-inline:auto }
 .circle .circleHead { background:var(--surface); padding:var(--pad) }
 .circleHead h1 { font-size:var(--page); margin-block:var(--s2); letter-spacing:-.04em }
 .circleHead p { margin:var(--s2) 0 }
@@ -105,3 +105,21 @@ main > section.circle:not(.hero),.socialScreen .circle { max-width:860px; paddin
  .network fieldset>.pills:first-child button { padding:6px 3px; font-size:.8rem }
  .network label:has(input) { flex-wrap:nowrap }
 }
+
+.circle .exchange form label { flex-basis:100%; color:var(--muted) }
+.circle .exchange form { padding:var(--s3); background:var(--surface); border-radius:var(--radius) }
+.circle .sendCode,.circle .chain { background:var(--surface) }
+.circle .exchange input,.circle .sendCode textarea { background:var(--plate) }
+
+.socialScreen .circle { max-width:none }
+.circle .friendsArt { flex-basis:25%; max-width:175px }
+.circle .circleHead { padding:var(--s3) var(--pad) }
+.circle fieldset>h2 { margin:var(--s5) 0 var(--s2) }
+.circle .member { padding:var(--s3); background:var(--plate); border-radius:var(--control) }
+.circle [role=status]:empty { display:none }
+
+.circle .openInvites>div { display:flex; flex-wrap:wrap; align-items:center; gap:var(--s2); justify-content:space-between; border-bottom:1px solid var(--edge) }
+.circle .exchange form,.circle .member label { min-width:0 }
+.circle .exchange>button { flex:1 1 190px }
+.circle .exchange form strong { color:var(--paper) }
+.circle .sendCode h2:focus { outline-offset:3px }

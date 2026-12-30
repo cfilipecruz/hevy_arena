@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {badges as pins,finished,prompts,type Person,type Round} from './team'
 import {useInbox,call,autoUpdates,sharedAvailable,sortTurns,type Jump,type InboxState as State} from './Inbox'
@@ -14,7 +14,7 @@ const labels={
   account:['Choose an Arena username','Escolhe um nome Arena'],
   explain:['Only your chosen name and badge are shared. Search starts off. This local test account lasts 30 days in this browser. Losing the cookie loses access. No Hevy data or automatic workout scores.','Só partilhas o nome e o emblema que escolheres. A pesquisa começa desativada. A conta de teste local dura 30 dias neste navegador. Se perderes o cookie, perdes o acesso. Sem dados do Hevy ou pontuação de treinos.'],
   name:['Username','Nome de utilizador'],format:['3–20 letters, digits or underscores. Start with a letter.','3–20 letras, algarismos ou sublinhados. Começa com uma letra.'],
-  register:['Create local account','Criar conta local'],refresh:['Refresh inbox','Atualizar caixa'],find:['Find by username','Procurar por nome'],send:['Send request','Enviar pedido'],
+  register:['Set up test inbox','Configurar caixa de teste'],refresh:['Refresh inbox','Atualizar caixa'],find:['Find by username','Procurar por nome'],send:['Send request','Enviar pedido'],
   missing:['No available match. Try an invitation.','Sem resultados disponíveis. Experimenta um convite.'],
   search:['Search','Pesquisar'],requests:['Requests','Pedidos'],pending:['Sent','Enviado'],incoming:['Incoming','Recebido'],
   byCode:['Use invitation code','Usar código de convite'],newCode:['Create invitation','Criar convite'],revoke:['Revoke invite','Revogar convite'],
@@ -31,6 +31,7 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
   const {t,i18n}=useTranslation()
   const l=(k:Key)=>labels[k][i18n.language==='pt-PT'?1:0]
   const [state,set]=useState<State>()
+  const submitting=useRef(false)
   const [busy,wait]=useState(true)
   const [notice,report]=useState<Key>()
   const [code,display]=useState('')
@@ -58,8 +59,10 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
     pick(ids=>ids.filter(id=>s.me&&s.peers.some(p=>p.accepted&&p.id===id)))
   }
   async function run(task:()=>Promise<void>){
+    if(submitting.current)return
+    submitting.current=true
     report(undefined);wait(true)
-    try{await task();if(task!==refresh)report('saved')}catch{report('failure')}finally{wait(false)}
+    try{await task();if(task!==refresh)report('saved')}catch{report('failure')}finally{submitting.current=false;wait(false)}
   }
   useEffect(()=>{void run(refresh)},[])
   useEffect(()=>{
@@ -117,7 +120,8 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
     <div className="circleHead"><div><small>{l('network')}</small><Title>{me?'@'+me.name:t('friends')}</Title>
       {me&&<div aria-live="polite">{l('alerts')} · {waiting+incoming}</div>}</div><Medal motif={pins[me?.badge??0]!}/></div>
     <div role="status">{busy?t('readLocal'):notice&&l(notice)}</div>
-    <fieldset disabled={busy}>
+    {notice==='failure'&&!busy&&<button className="link" onClick={()=>void run(refresh)}>{t('retry')}</button>}
+    <fieldset disabled={busy||notice==='failure'} hidden={!state&&(busy||notice==='failure')}>
       {!state?<><h2>{l('account')}</h2><p>{l('explain')}</p><p>{l('handle')}</p>
         <form className="exchange" onSubmit={e=>{e.preventDefault();void act('create',{name:String(new FormData(e.currentTarget).get('username')).toLowerCase()})}}>
           {nameInput}<span>{l('format')}</span><button>{l('register')}</button>
@@ -220,6 +224,7 @@ export function FriendModes({initial,children,privacy}:{initial:string,children:
   if(!enabled)return children
   return <>
     <div className="pills pageTabs friendModes" role="group" aria-label={t('connectChoice')}>{(['manual','network'] as const).map((k,i)=><button key={k} aria-pressed={online===!!i} onClick={()=>change(i?'net-':'')}>{labels[k][i18n.language==='pt-PT'?1:0]}</button>)}</div>
+    {online&&<p className="modeNote">{t('testInboxNote')}</p>}
     {online?<Network entry={privacy&&invite==='net-'?'privacy':undefined} initial={invite.replace(/^net-/,'')}/>:children}
   </>
 }

@@ -25,10 +25,8 @@ const path={
   confetti:'M-70 70L-41 -42 42 39Z',
   parcel:'M-63 -16H62V66H-63ZM-72 -36H72V-8H-72Z',
   lantern:'M-34 -62H34Q91 0 34 62H-34Q-91 0 -34 -62Z',
-  clover:'M0 9C-100 70 -91 -52 -28 -23C-66 -99 61 -93 28 -21C98 -67 100 59 20 24L-1 75 -19 70Z',
   hourglass:'M-53 -68H53Q55 -22 14 0Q52 21 55 68H-53Q-52 21 -14 0Q-55 -22 -53 -68Z',
   tent:'M-84 56L-14 -64 24 -64 83 56Z',
-  sunset:'M-71 15A71 71 0 0 1 71 15Z',
   bookStack:'M-63 -62H65V-22H-63ZM-76 -18H56V20H-76ZM-58 24H72V63H-58Z',
   rainbow:'M-80 32A80 80 0 0 1 80 32H41A41 41 0 0 0 -41 32Z',
   bell:'M-67 38Q-43 21 -45 -12A45 45 0 0 1 45 -12Q43 21 67 38Z',
@@ -47,7 +45,7 @@ export function SceneArt({m,tier,c}:{m:Scene,tier:number,c:string}){
   return <>
     {special&&tier>=1&&<path d="M-65 46L-79 80 -46 72 -30 91 -12 48M65 46L79 80 46 72 30 91 12 48" fill={c}/>}
     {special&&tier>=2&&<path d="M-65 -43L-80 -79 -51 -70 -36 -92 -20 -60M32 -65L45 -88 53 -67 80 -73 65 -46" fill="#ffdb58"/>}
-    <path d={path[m]} fill={special?c:['postcard','origami','chess','film'].includes(m)?cream:['festival','cakeSlice','carousel','constellation'].includes(m)?'#ffd15a':['clover','tent','puzzle','kite'].includes(m)?mint:['snowglobe','anchor','hourglass','bookStack'].includes(m)?blue:coral}/>
+    <path d={path[m]} fill={special?c:['postcard','origami','chess','film'].includes(m)?cream:['festival','cakeSlice','carousel','constellation'].includes(m)?'#ffd15a':['tent','puzzle','kite'].includes(m)?mint:['snowglobe','anchor','hourglass','bookStack'].includes(m)?blue:coral}/>
     {m==='festival'&&<path d="M35 -35V40M-39 -11H12M-39 9H-10" strokeDasharray="9 7"/>}
     {m==='constellation'&&<path d="M-65 -65L-30 -35 10 -54 55 -67M0 -13L-13 22 17 22Z" stroke={blue} fill={cream}/>}
     {m==='metronome'&&<><path d="M-8 43L63 -62" strokeWidth="12"/><path d="M18 -21L35 -42 56 -29 39 -5Z" fill={blue}/></>}
@@ -80,12 +78,10 @@ export function SceneArt({m,tier,c}:{m:Scene,tier:number,c:string}){
     {m==='bridge'&&<path d="M-79 -39Q0 -115 79 -39M-76 58H56" fill="none" stroke={blue} strokeWidth="11"/>}
     {m==='hourglass'&&<path d="M-34 -38H34L0 0 -36 57H36L0 0Z" fill="#ffdc68"/>}
     {m==='snowglobe'&&<path d="M-46 25L-5 -31 14 -1 21 -12 43 23ZM-36 45H37" fill={cream}/>}
-    {m==='clover'&&<circle r="14" fill="#ffc650"/>}
     {m==='bookStack'&&<path d="M-51 -41H51M-61 1H43M-45 44H60" strokeWidth="14" stroke={cream}/>}
     {m==='tent'&&<path d="M-56 54L-13 -26 19 54ZM-14 -64L45 54" fill={coral}/>}
     {m==='switchback'&&<path d="M-29 54L12 21 -7 5 17 -31" fill="none" strokeWidth="13" stroke={cream}/>}
     {m==='rainbow'&&<path d="M-60 32A60 60 0 0 1 60 32" stroke={blue} fill="none" strokeWidth="12"/>}
-    {m==='sunset'&&<path d="M-60 33H61M-40 53H35M-20 72H18" stroke={blue} strokeWidth="10"/>}
     {m==='parcel'&&<path d="M0 65V-33C-82 -95 3 -90 0 -33C-2 -90 82 -95 0 -33" stroke={cream} strokeWidth="15" fill="none"/>}
     {m==='lantern'&&<path d="M-24 -69H24M-24 69H24M-12 -49Q-39 0 -12 49M12 -49Q39 0 12 49" stroke={cream} fill="none"/>}
     {m==='firefly'&&<ellipse rx="23" ry="41" fill="#f3ff64"/>}

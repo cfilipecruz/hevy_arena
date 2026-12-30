@@ -7,7 +7,8 @@ export type InboxState={me:Person&{discover:number,expires:number},peers:(Person
 export const sharedAvailable=()=>['http://127.0.0.1:8787','http://localhost:8787'].includes(location.origin)
 export async function call<T>(action:string,fields:object={},signal?:AbortSignal):Promise<T>{
   if(!sharedAvailable())throw Error()
-  const response=await fetch('/api/social',{method:'POST',headers:{'X-Arena-Social':'1','Content-Type':'application/json'},body:JSON.stringify({action,...fields}),redirect:'error',signal})
+  const deadline=AbortSignal.timeout(15000)
+  const response=await fetch('/api/social',{method:'POST',headers:{'X-Arena-Social':'1','Content-Type':'application/json'},body:JSON.stringify({action,...fields}),redirect:'error',signal:signal?AbortSignal.any([signal,deadline]):deadline})
   if(!response.ok)throw Error()
   return response.json()
 }
@@ -47,7 +48,9 @@ export function BoardInbox({jump,archive=false}:{jump:(place:Jump)=>void,archive
   const session=useInbox()
   const owner=session?.visible?session.owner:undefined
   const revoke=session?.authorize
-  const [summary,set]=useState<ReturnType<typeof digest>>()
+  const [result,set]=useState<{owner:string,summary:ReturnType<typeof digest>}>()
+  const summary=result&&result.owner===owner?result.summary:undefined
+  const [loading,wait]=useState(false)
   const [error,warn]=useState(false)
   const [check,retry]=useState(0)
   useEffect(()=>{
@@ -57,14 +60,15 @@ export function BoardInbox({jump,archive=false}:{jump:(place:Jump)=>void,archive
     async function refresh(){
       if(document.hidden||busy)return
       busy=true
+      wait(true)
       try{
         const data=await call<InboxState>('state',{},controller.signal)
         if(controller.signal.aborted)return
         if(data.me?.id!==owner){set(undefined);revoke?.(undefined);return}
-        set(digest(data));warn(false)
+        set({owner,summary:digest(data)});warn(false)
       }catch{
         if(!controller.signal.aborted){set(undefined);warn(true)}
-      }finally{busy=false}
+      }finally{busy=false;if(!controller.signal.aborted)wait(false)}
     }
     void refresh()
     const live=autoUpdates()
@@ -72,9 +76,9 @@ export function BoardInbox({jump,archive=false}:{jump:(place:Jump)=>void,archive
     if(live)document.addEventListener('visibilitychange',refresh)
     return ()=>{controller.abort();clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
   },[owner,revoke,check])
-  if(!owner)return null
-  if(error)return <button className="link" onClick={()=>retry(check+1)}>{t('boardProblem')} · {t('boardRefresh')} ↻</button>
-  if(!summary)return null
+  if(!owner||!sharedAvailable())return null
+  if(error)return <button disabled={loading} className="link" onClick={()=>retry(check+1)}>{t('boardProblem')} · {t('boardRefresh')} ↻</button>
+  if(!summary)return <p role="status">{t('readLocal')}</p>
   const {requests,pending,won,closed,open,turn}=summary
   if(archive)return closed?<button className="inboxJump" onClick={()=>jump('roundArchive')}>
     <Medal motif="crown"/><span><small>{t('boardArchive')}</small>

@@ -1,3 +1,4 @@
+import {createContext,useContext} from 'react'
 import {SceneArt,isScene,type Scene} from './Scenes'
 
 
@@ -12,7 +13,7 @@ const glyphs = {
   star:'M0 -51 14 -16 51 -13 22 11 31 48 0 27 -31 48 -22 11 -51 -13 -14 -16Z',
   bolt:'M8 -55 40 -55 13 -9 42 -9 -25 56 -10 12 -41 12Z',
   summit:'M-59 35 -17 -44 4 -9 21 -34 59 35H29L19 12 3 34 -16 -3 -34 35Z',
-  sun:'M-35 -45H-13V-5H9V-38H32V-5H43V15H32V44H9V15H-35Z',
+
   crown:'M-51 -31 -22 -12 0 -43 22 -12 51 -31 39 20H-39ZM-38 28H38V39H-38Z',
   encore:'M-51 -40V5L-9 -12 -26 -20A31 31 0 1 1 0 31V49A49 49 0 1 0 -40 -31Z',
   year:'M0 -55 48 0 0 55 -48 0ZM0 -25 -21 0 0 25 21 0Z',
@@ -32,16 +33,13 @@ const glyphs = {
   flag:'M-33 -46H-22V-39Q-4 -50 12 -36L44 -36 32 -16 44 6Q24 12 4 5L-22 4V48H-33Z',
   link:'M-54 -7H54V7H-54ZM-42 -30H-28V30H-42ZM28 -30H42V30H28ZM-23 -40H-11V40H-23ZM11 -40H23V40H11Z',
   steps:'M-50 33V14H-19V-10H10V-35H45V33Z',
-  frog:'M-41 -6Q-55 -41 -23 -38L-12 -26H12L23 -38Q55 -41 41 -6Q64 39 0 39Q-64 39 -41 -6ZM-26 8Q0 22 26 8Q0 40 -26 8Z',
-  doors:'M-44 -43H44V40H26V-26H-26V40H-44ZM-17 -18 16 -9V46L-17 37Z',
-  grid:'M-42 -42H42V42H-42ZM-30 -30H-5V-5H-30ZM5 -30H30V-5H5ZM5 5H30V30H5ZM-30 5H-5V30H-30Z',
   mystery:'M-30 -20C-29 -64 41 -53 29 -15Q27 -6 9 5V15H-9V-4Q29 -31 1 -31Q-10 -31 -11 -20ZM-9 24H9V42H-9Z',
   dawn:'M-36 1A36 36 0 0 1 36 1ZM-57 8H57V17H-57ZM-32 24H32V34H-32ZM-5 -56H5V-41H-5ZM-45 -39 -33 -28 -39 -22 -51 -33ZM45 -39 33 -28 39 -22 51 -33Z',
   night:'M8 -50A48 48 0 1 0 49 7Q-8 26 8 -50ZM33 -40 37 -28 50 -24 37 -20 33 -7 29 -20 16 -24 29 -28Z',
 }
-export type Motif = Scene | keyof typeof glyphs | 'daylight' | 'bag' | 'locker' | 'dragon' | 'tortoise' | 'toast' | 'rocket' | 'bear' | 'planet' | 'ghost' | 'cassette' | 'mammoth' | 'slipper'
+export type Motif = Scene | keyof typeof glyphs | 'daylight' | 'bag' | 'locker' | 'tortoise' | 'bear' | 'planet' | 'cassette' | 'rocket' | 'toast' | 'mammoth' | 'sun'
 const ink='#201923', cream='#fff4d8', peach='#ff815c', mint='#bafa62', lilac='#b7a3ff', sky='#79d9ee'
-const metals=['#ef965f','#b9d8fa','#ffd451','#b47aff']
+const metals=['#e78f56','#bed5ed','#ffd258','#d0b1f5']
 
 function Face({mood='happy',y=0}:{mood?:string,y?:number}){
   return <g transform={'translate(0 '+y+')'} strokeWidth="4">
@@ -59,7 +57,25 @@ function Letter(){
   return <g fill={cream}><rect x="-32" y="-19" width="64" height="40" rx="4"/><path d="M-31 -16L0 6 31 -16" fill="none" strokeWidth="4"/><circle cy="6" r="6" fill={peach} strokeWidth="3"/></g>
 }
 function Drawing({m,c,tier}:{m:Motif,c:string,tier:number}){
+  if(m==='sun')return <>
+    <rect x="-68" y="-55" width="136" height="126" rx="18" fill={c}/>
+    <rect x="-68" y="-64" width="136" height="123" rx="18" fill={cream}/>
+    <path d="M-67 -29V-46Q-67 -64 -49 -64H49Q67 -64 67 -46V-29Z" fill={c}/>
+    <path d="M-36 -76V-48M36 -76V-48" strokeWidth="11"/>
+    <text x="0" y="36" textAnchor="middle" fontSize="58" fontWeight="900" strokeWidth="2" fill={ink}>{[4,12,52,156][tier]}</text>
+    <path d="M38 59V31H66Z" fill={c}/>
+  </>
   if(isScene(m))return <SceneArt m={m} tier={tier} c={c}/>
+  if(m==='rocket')return <g transform="rotate(32)">
+    <path d="M-23 42L0 90 24 42Z" fill={peach}/><path d="M-64 58Q-58 -37 0 7Q56 -37 67 58Z" fill={sky}/>
+    <path d="M-35 42Q-54 -33 0 -88Q54 -33 35 42Z" fill={cream}/><path d="M-30 -44L0 -88 30 -44Z" fill={peach}/><Face/>
+  </g>
+  if(m==='toast')return <>
+    <path d="M-52 -7C-109 -82 94 -94 55 -9V60H-52Z" fill={peach}/>
+    <path d="M-40 -9C-84 -61 77 -74 40 -9V46H-40Z" fill={cream}/>
+    <Face/><path d="M-8 -44L34 -54 39 -32 -3 -23Z" fill="#ffcd41"/>
+    <path d="M-74 17L-54 2M55 8L74 -11" fill="none"/>
+  </>
   if(m==='mammoth')return <>
     {[-1,1].map(i=><g key={i} transform={'scale('+i+' 1)'}>
       <ellipse cx="57" cy="-8" rx="29" ry="43" fill={peach}/>
@@ -67,12 +83,6 @@ function Drawing({m,c,tier}:{m:Motif,c:string,tier:number}){
     <circle r="57" fill={lilac}/><Face y={-9}/>
     <path d="M-19 8Q0 -7 18 7L15 43Q42 29 44 57Q42 79 9 77Q-24 77 -19 8Z" fill={lilac}/>
     <path d="M-17 20H-4M-16 36H-2M-52 -29L-63 -65 -27 -50 -17 -83 9 -55 49 -68 43 -29Z" fill={mint}/>
-  </>
-  if(m==='slipper')return <>
-    <path d="M-75 34L-50 -54 0 -43 4 -14Q83 -16 74 40Z" fill={sky}/>
-    <path d="M-75 28L73 29 72 55 -78 51Z" fill={cream}/>
-    <path d="M-25 -23L-6 -30M-17 -10L5 -18" stroke={cream} strokeWidth="9"/>
-    <g transform="translate(36 4) scale(.67)"><Face/></g>
   </>
   if(m==='tortoise')return <>
     <path d="M-83 33Q-78 -75 -14 -66Q45 -64 49 36Z" fill={lilac}/>
@@ -82,36 +92,12 @@ function Drawing({m,c,tier}:{m:Motif,c:string,tier:number}){
     <g transform="translate(38 1)"><circle r="45" fill={mint}/><Face/>
       <path d="M-44 -19Q0 -33 42 -19V-33Q3 -50 -42 -33Z" fill={peach}/></g>
   </>
-  if(m==='dragon')return <>
-    {[-1,1].map(i=><g key={i} transform={'scale('+i+' 1)'}>
-      <path d="M20 24Q63 -62 92 -42L79 -12 90 10 54 13 39 44Z" fill={peach}/>
-      <path d="M15 -38L53 -78 48 -22Z" fill={cream}/></g>)}
-    <path d="M-56 12Q-53 -55 0 -49Q57 -48 55 18L44 46Q0 77 -46 47Z" fill={lilac}/>
-    <Face y={-6} mood="mad"/><rect x="-40" y="14" width="80" height="37" rx="16" fill={mint}/>
-    <path d="M-14 25V31M14 25V31M-18 -53L-26 -80 -7 -71 0 -88 10 -71 27 -80 18 -53Z" fill="#ffcf52"/>
-    <path d="M-58 52H51M-49 37V65M-63 42V59M48 38V66" strokeWidth="12" stroke={cream}/>
-  </>
-  if(m==='toast')return <>
-    <path d="M-52 -7C-109 -82 94 -94 55 -9V60H-52Z" fill={peach}/>
-    <path d="M-40 -9C-84 -61 77 -74 40 -9V46H-40Z" fill={cream}/>
-    <Face/><path d="M-8 -44L34 -54 39 -32 -3 -23Z" fill="#ffcd41"/>
-    <path d="M-74 17L-54 2M55 8L74 -11" fill="none"/>
-  </>
   if(m==='bear')return <>
     {[-41,41].map(x=><circle key={x} cx={x} cy="-41" r="24" fill={peach}/>)}
     <circle r="59" fill={peach}/><Face y={-3} mood="wow"/>
     <path d="M-63 -15Q0 -30 62 -15V-37Q0 -55 -63 -37Z" fill={sky}/>
     <path d="M-77 42Q-31 13 9 44L66 34 47 68H-64Z" fill={lilac}/>
   </>
-  if(m==='ghost')return <>
-    <path d="M-77 45Q-52 23 -56 -15C-54 -90 62 -89 61 -4L74 60 41 45 12 67 -19 44 -49 63Z" fill={cream}/>
-    <Face mood="wow"/><path d="M-55 -23Q0 -35 58 -19L54 -39Q0 -54 -53 -42Z" fill={mint}/>
-    <path d="M-70 -28L-88 -10M-69 -30L-87 -51" stroke={mint} strokeWidth="12"/>
-  </>
-  if(m==='rocket')return <g transform="rotate(32)">
-    <path d="M-23 42L0 90 24 42Z" fill={peach}/><path d="M-64 58Q-58 -37 0 7Q56 -37 67 58Z" fill={sky}/>
-    <path d="M-35 42Q-54 -33 0 -88Q54 -33 35 42Z" fill={cream}/><path d="M-30 -44L0 -88 30 -44Z" fill={peach}/><Face/>
-  </g>
   if(m==='planet')return <>
     <circle r="61" fill={sky}/><path d="M-49 -30L-17 -55 4 -39 -16 -22Z" fill={mint}/><Face y={-5}/>
     <path d="M-62 -14Q-119 25 -42 23Q44 21 65 -9L58 -20C168 3 -125 107 -84 3Z" fill={peach}/>
@@ -158,7 +144,7 @@ function Drawing({m,c,tier}:{m:Motif,c:string,tier:number}){
     <ellipse cx="-24" cy="2" rx="14" ry="16"/><path d="M14 4Q26 -7 38 6" fill="none"/>
     <path d="M-20 39V51M0 39V51M20 39V51M0 17L-4 23H5Z"/>
   </>
-  if(m==='calendar'||m==='alarm'||m==='grid'||m==='doors')return <>
+  if(m==='calendar'||m==='alarm')return <>
     <rect x="-62" y="-53" width="124" height="123" rx="17" fill={c}/>
     <rect x="-62" y="-60" width="124" height="121" rx="17" fill={cream}/>
     <path d="M-61 -24V-47Q-61 -60 -45 -60H46Q62 -60 62 -44V-24Z" fill={peach}/>
@@ -173,24 +159,31 @@ function Drawing({m,c,tier}:{m:Motif,c:string,tier:number}){
     <path d="M-16 -42L-24 -57 -11 -52 0 -70 11 -52 24 -57 16 -42Z" fill={c}/>
   </>
   return <g>
-    <g transform="scale(1.48)" fillRule="evenodd"><path d={glyphs[m]} strokeWidth="10" stroke={cream} fill={c}/><path d={glyphs[m]} strokeWidth="4" fill={['cake','flag','frog','loop'].includes(m)?mint:['steps','star','fork','mystery'].includes(m)?peach:sky}/></g>
-    {['star','frog','prism','century','fork'].includes(m)&&<g transform="translate(0 3) scale(.73)"><Face mood={['frog','prism','century'].includes(m)?'wow':'happy'}/></g>}
+    <g transform="scale(1.48)" fillRule="evenodd"><path d={glyphs[m]} strokeWidth="10" stroke={cream} fill={c}/><path d={glyphs[m]} strokeWidth="4" fill={['cake','flag','loop'].includes(m)?mint:['steps','star','fork','mystery'].includes(m)?peach:sky}/></g>
+    {['star','prism','century','fork'].includes(m)&&<g transform="translate(0 3) scale(.73)"><Face mood={['prism','century'].includes(m)?'wow':'happy'}/></g>}
   </g>
 }
-export function Medal({motif,tier=2,locked=false}:{motif:Motif,legend?:string,tier?:number,locked?:boolean}){
+export const EarnedArt=createContext<Record<string,string>>({})
+export function Medal({motif,tier=2,locked=false}:{motif:Motif|import('./journal').Award['motif'],legend?:string,tier?:number,locked?:boolean}){
+  const image=useContext(EarnedArt)[motif]
   const c=metals[tier]!
   return <svg className={'medal pin tier'+tier+' '+(locked?'dormant':'')} viewBox="-110 -110 220 225" aria-hidden="true">
     <g stroke={ink} strokeWidth="6" fill={ink} strokeLinejoin="round" strokeLinecap="round">
+      {tier>=1&&tier<3&&[-1,1].map(side=><path key={side} transform={'scale('+side+' 1)'} d="M75 -80L80 -68 92 -63 80 -58 75 -46 70 -58 58 -63 70 -68Z" fill={c} strokeWidth="3"/>)}
       {tier===3&&<g className="orbit">
-        <path d="M0 -105L50 -75 91 -62 87 4 100 48 0 105 -100 48 -87 4 -91 -62 -50 -75Z" fill="#532ba2" stroke={c}/>
+        <path d="M0 -105L50 -75 91 -62 87 4 100 48 0 105 -100 48 -87 4 -91 -62 -50 -75Z" fill="#594370" stroke={c}/>
         {[-1,1].map(i=><path key={i} transform={'scale('+i+' 1)'} d="M72 -85L79 -67 96 -61 79 -54 72 -35 65 -54 48 -61 65 -67Z" fill="#fff2b0" strokeWidth="3"/>)}
       </g>}
-      <g transform={tier===3?'scale(.85)':'rotate(-7)'}><Drawing tier={tier} m={motif} c={c}/></g>
-      <g transform="translate(52 64)">
+      <g transform="rotate(-7) scale(.96)">{image?<image href={image} x="-110" y="-110" width="220" height="220"/>:<Drawing tier={tier} m={motif as Motif} c={c}/>}</g>
+      {tier>=2&&[-1,1].map(side=><g key={side} transform={'scale('+side+' 1)'} fill={c} strokeWidth="3">
+        <path d="M-89 16Q-101 45 -44 79" fill="none" stroke={c}/>
+        {[0,1,2].map(n=><path key={n} transform={'rotate('+(-16*n)+' 0 0)'} d="M-88 30Q-109 26 -104 8Q-87 12 -88 30ZM-86 30Q-88 8 -72 7Q-71 21 -86 30Z"/>)}
+      </g>)}
+      {motif!=='mystery'&&<g transform="translate(52 64)">
         <path d={['M-23 0A23 23 0 1 0 23 0A23 23 0 1 0 -23 0','M-27 -12L0 -25 27 -12 22 13 0 26 -22 13Z','M-29 -19L-12 -10 0 -27 12 -10 29 -19 21 20H-21Z','M0 -31L33 0 0 32 -33 0Z'][tier]} fill={c} strokeWidth="5"/>
         {locked?<><rect x="-9" y="-1" width="18" height="11" rx="2"/><path d="M-6 -2V-8A6 6 0 0 1 6 -8V-2" fill="none" strokeWidth="4"/></>:
           tier===3?<path d="M0 -17L5 -5 16 0 5 5 0 17 -5 5 -16 0 -5 -5Z" fill={cream} strokeWidth="3"/>:Array.from({length:tier+1},(_,i)=><path key={i} transform={'translate('+((i-tier/2)*12)+' 0)'} d="M0 -6V7" strokeWidth="6"/>)}
-      </g>
+      </g>}
     </g>
   </svg>
 }
