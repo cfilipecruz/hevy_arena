@@ -24,6 +24,7 @@ const earlier={...activity,id:'travel-earlier',start_time:'2021-01-03T08:30:00Z'
 const rotated=secret()
 const renewed=secret()
 const requests=[]
+let signedInBefore=false
 async function provider(request){
   const path=new URL(request.url).pathname
   requests.push(path)
@@ -36,7 +37,7 @@ async function provider(request){
     return new Response(null,{status:401})
   }
   if(request.headers.get('Authorization')==='Bearer '+initialAccess){
-    if(path==='/v1/workouts')return Response.json({page:1,page_count:1,workouts:[earlier]})
+    if(path==='/v1/workouts')return Response.json({page:1,page_count:1,workouts:signedInBefore?[]:[earlier]})
     if(path==='/v1/workouts/events')return Response.json({page:1,page_count:1,events:[
       ...requests.filter(value=>value===path).length===1?[]:[{type:'deleted',id:earlier.id,deleted_at:'2022-01-04T08:30:00Z'}]
     ]})
@@ -122,24 +123,28 @@ try{
   assert.equal(await probe(),404)
   await db.prepare('UPDATE travel_owner SET enabled=1').run()
   assert.equal(await probe(),200)
-  const invitation=secret()
-  await db.prepare('INSERT INTO oauth_states VALUES (?,unixepoch()+60)').bind('persist:'+digest(invitation)).run()
-  const start=await runtime.dispatchFetch(api+'start',{method:'POST',
-    headers:{Origin:origin,'Content-Type':'text/plain'},body:invitation})
-  assert.equal(start.status,200)
-  const target=new URL((await start.json()).url)
-  assert.ok(target.searchParams.get('redirect_uri')===api+'callback')
-  const callback=new URL(api+'callback')
-  callback.searchParams.set('state',target.searchParams.get('state'))
-  callback.searchParams.set('code',secret())
-  const finish=()=>runtime.dispatchFetch(callback.href,{redirect:'manual',headers:{
-    Cookie:start.headers.get('set-cookie').split(';')[0]}})
-  const connected=await finish()
-  assert.equal(connected.status,303)
-  assert.ok(connected.headers.get('location')?.endsWith('#connected'))
-  const session=connected.headers.getSetCookie().find(value=>value.startsWith('__Host-session=')).split(';')[0].split('=')[1]
-  assert.ok(session)
-  assert.ok((await finish()).headers.get('location')?.endsWith('#failed'))
+  async function authorize(){
+    const invitation=secret()
+    await db.prepare('INSERT INTO oauth_states VALUES (?,unixepoch()+60)').bind('persist:'+digest(invitation)).run()
+    const start=await runtime.dispatchFetch(api+'start',{method:'POST',
+      headers:{Origin:origin,'Content-Type':'text/plain'},body:invitation})
+    assert.equal(start.status,200)
+    const target=new URL((await start.json()).url)
+    assert.ok(target.searchParams.get('redirect_uri')===api+'callback')
+    const callback=new URL(api+'callback')
+    callback.searchParams.set('state',target.searchParams.get('state'))
+    callback.searchParams.set('code',secret())
+    const finish=()=>runtime.dispatchFetch(callback.href,{redirect:'manual',headers:{
+      Cookie:start.headers.get('set-cookie').split(';')[0]}})
+    const connected=await finish()
+    assert.equal(connected.status,303)
+    assert.ok(connected.headers.get('location')?.endsWith('#connected'))
+    const session=connected.headers.getSetCookie().find(value=>value.startsWith('__Host-session=')).split(';')[0].split('=')[1]
+    assert.ok(session)
+    assert.ok((await finish()).headers.get('location')?.endsWith('#failed'))
+    return session
+  }
+  const session=await authorize()
   const headers={Origin:origin,Cookie:'__Host-session='+session,
     'X-Arena-Portrait':'1','X-Arena-Zone':'UTC','Content-Type':'application/json'}
   const read=async()=> (await runtime.dispatchFetch(api+'session',{headers})).json()
@@ -198,6 +203,30 @@ try{
   const updated=await read()
   assert.equal(updated.welcome.changes.adjusted,true)
   await mobile(runtime,headers.Cookie,'pt-PT',true)
+  const history=await read()
+  const preferences={welcome:true,summary:true,celebrate:false}
+  const choice=history.welcome
+  const change=async()=>runtime.dispatchFetch(api+'welcome',{headers,method:'POST',
+    body:JSON.stringify({action:'settings',guard:choice.guard,day:choice.day,revision:choice.revision,
+      version:choice.version,...preferences})})
+  assert.equal((await change()).status,204)
+  assert.equal((await runtime.dispatchFetch(api+'logout',{headers,method:'POST'})).status,204)
+  assert.equal((await read()).connected,false)
+  signedInBefore=true
+  const newSession=await authorize()
+  assert.ok(newSession!==session)
+  headers.Cookie='__Host-session='+newSession
+  assert.equal((await disconnect()).status,409)
+  const returning=await read()
+  assert.ok(returning.continuity!==initial.continuity)
+  headers['X-Arena-Continuity']=returning.continuity
+  await sync()
+  await sync()
+  const restored=await read()
+  assert.equal(restored.welcome.mode,'home')
+  assert.deepEqual(restored.welcome.settings,preferences)
+  assert.equal(await verify(),'unknown')
+  assert.equal((await change()).status,409)
   await db.prepare('UPDATE connections SET refresh_at=0,checked_at=unixepoch()+120').run()
   const send=async(userId,valid=true)=>{
     const body=JSON.stringify({type:'workout.created',userId,workoutId:activity.id})
@@ -226,7 +255,7 @@ try{
   await db.prepare('UPDATE connections SET events_due=0').run()
   await tick()
   assert.equal((await read()).portrait?.length,0)
-  assert.deepEqual(requests,['/api/token','/v1/workouts','/v1/workouts/events','/v1/workouts/events','/api/token','/v1/workouts/'+activity.id,'/v1/workouts/events'])
+  assert.deepEqual(requests,['/api/token','/v1/workouts','/v1/workouts/events','/v1/workouts/events','/api/token','/v1/workouts','/v1/workouts/events','/api/token','/v1/workouts/'+activity.id,'/v1/workouts/events'])
   const end=await runtime.dispatchFetch(api+'disconnect',{method:'POST',headers})
   assert.equal(end.status,204)
   assert.equal((await db.prepare('SELECT count(*) AS n FROM account_visits').first()).n,0)

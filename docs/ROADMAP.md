@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private travel candidate · reconnect and stale sessions
+
+W1/W2/W4 local. A second synthetic OAuth grant for the same owner completed a fresh history sync and went straight Home with all three persisted welcome settings restored. The previous cookie lost access. Its stale continuity proof could neither disconnect the replacement nor acknowledge another visit. A session-only certificate was unavailable on the new grant as required.
 ### Private travel candidate · phone viewport with packaged API
 
 W1–W2/W5 local integration. scripts/check-travel.mjs builds a fresh mobile client, intercepts every browser request and serves its first and return sessions through the restricted Worker with disposable D1. A 360px touch viewport completed five English intro steps and two Portuguese correction steps with a single accepted write per visit and direct Home on reload. Physical-device and hosted checks remain open.

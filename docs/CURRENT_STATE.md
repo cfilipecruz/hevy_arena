@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-test/travel-mobile-owner on 76d50a6. The first trial caught a stale pre-continuity build (409). The script now builds both sides in a temporary directory. Node 24, Chrome, Wrangler dry packaging and 19 ephemeral migrations passed. Next W4 reconnect persistence and credential invalidation between grants. W5 private access over assets and API, provider review and isolated D1 authorization pending. No remote writes.
+test/travel-reconnect on 63d23f8. scripts/check-travel.mjs passed the packaged Worker, disposable local D1 and two mobile browser contexts including replacement grant and stale disconnect. Next W5 eliminate reliance on the static preview for private assets and validate restricted mobile access before review. W4 continue pending endorsement privacy. Live migration and release still restricted, travel DB approval requested.
