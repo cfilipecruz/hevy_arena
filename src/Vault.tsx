@@ -67,7 +67,7 @@ export function Vault({awardId}:{awardId?:string}={}){
     link.click()
     window.setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
-  async function run(action:'issue'|'audit'|'verify'|'revoke'|'download'|'retain'|'publish'|'withdraw'){
+  async function run(action:'issue'|'audit'|'verify'|'revoke'|'download'|'retain'|'publish'|'withdraw'|'forgetCopy'){
     if(submitting.current)return
     submitting.current=true
     const signal=AbortSignal.timeout(20000)
@@ -79,7 +79,7 @@ export function Vault({awardId}:{awardId?:string}={}){
     const send=async(method:string)=>{
       const result=await fetch(endpoint,{signal,method:'POST',headers:{...ownerHeaders,'Content-Type':'application/json'},
         body:JSON.stringify({action:method,zone:localZone,lang,
-          ...(method==='verify'||method==='withdraw'?{code:code.trim()}:method==='retain'||method==='publish'?{code:code.trim(),consent:true}:
+          ...(method==='verify'||method==='withdraw'||method==='forgetCopy'?{code:code.trim()}:method==='retain'||method==='publish'?{code:code.trim(),consent:true}:
             method==='audit'?{}:{id:current?.id,consent:method==='issue'})})})
       if(!result.ok)throw result.status
       const value=await result.json()
@@ -87,6 +87,10 @@ export function Vault({awardId}:{awardId?:string}={}){
       if(method==='audit'&&(!Array.isArray(value.awards)||typeof value.zone!=='string'||!Number.isSafeInteger(value.expires)))throw new Error()
       if(method==='issue'&&(typeof value.code!=='string'||!/^[a-f0-9]{64}$/.test(value.code)))throw new Error()
       if(method==='revoke'&&value.revoked!==true)throw new Error()
+      if(method==='forgetCopy'){
+        if(value.status!=='copyRemoved')throw new Error()
+        return value
+      }
       if(!['issue','audit','revoke'].includes(method)&&
         !['unpublished','unknown','valid','corrected','revoked'].includes(value.status))throw new Error()
       if(value.status==='valid'&&(!value.award||!Number.isSafeInteger(value.issued)||
@@ -95,7 +99,9 @@ export function Vault({awardId}:{awardId?:string}={}){
     }
     try{
       const data=await send(action==='download'?'verify':action)
-      if(action==='verify'||action==='download'||action==='retain'||action==='publish'||action==='withdraw'){
+      if(action==='forgetCopy'){
+        record('copyRemoved')
+      }else if(action==='verify'||action==='download'||action==='retain'||action==='publish'||action==='withdraw'){
         record(data.status)
         if(data.status==='valid')publish(data.publication)
         if(data.status==='valid'&&(data.consentAvailable||data.until))offer({until:data.until})
@@ -147,7 +153,7 @@ export function Vault({awardId}:{awardId?:string}={}){
           {book.awards.map(a=><option key={a.id} value={a.id}>{name(a)}</option>)}
         </select></label>:<p>{t('noResults')}</p>}
       </>}
-      {status&&<p role="status">{status==='unpublished'?t('lookup_unpublished'):status==='valid'?label('Valid · issued to you','Válido · emitido para ti'):
+      {status&&<p role="status">{status==='copyRemoved'?t('visitForgotReceipt'):status==='unpublished'?t('lookup_unpublished'):status==='valid'?label('Valid · issued to you','Válido · emitido para ti'):
         status==='corrected'?label('Invalid after correction','Inválido após correção'):
         status==='revoked'?label('Revoked','Revogado'):label('No matching private certificate','Nenhum certificado privado encontrado')}</p>}
       {current&&<article>
@@ -174,7 +180,8 @@ export function Vault({awardId}:{awardId?:string}={}){
             <button type="button" onClick={()=>void run('publish')}>{t('inspectionPublish')}</button></>}
         </section>}
         {checking&&status==='valid'&&retention&&(retention.until?
-          <p role="status">{t('retainedReceipt',{date:date(retention.until)})}</p>:
+          <><p role="status">{t('retainedReceipt',{date:date(retention.until)})}</p>
+            <button type="button" className="link" onClick={()=>void run('forgetCopy')}>{t('visitForgetReceipt')}</button></>:
           <><p>{t('retentionScope')}</p>
             <button type="button" onClick={()=>void run('retain')}>{t('retainReceipt')}</button></>)}
         {current.issued?

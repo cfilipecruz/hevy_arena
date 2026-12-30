@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private travel candidate · receipt withdrawal
+
+W4 partial. Local-only owners can withdraw the separately retained 30-day certificate copy during pending sync or after new opt-ins are disabled. The session credential remains verifiable. Synthetic SQLite verified isolation, repeat erasure and continuity. Portuguese mobile download, withdrawal, recheck and revocation passed. Guest inspection stays independently gated.
 ### Private travel candidate · incomplete workout evidence
 
 W3 private sync. Missing exercise evidence now displays the actual unresolved workout count, offers recheck, and withholds progression until the provider supplies usable corrections. Other pending reads no longer claim completion. Synthetic SQLite and three Chrome sync paths passed. W5 read-only Cloudflare inventory confirmed only pilot storage in scope and no travel-owner binding. Public health returned 200 and revision matched upstream main. Approval still required for isolated release.

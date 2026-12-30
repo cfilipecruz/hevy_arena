@@ -84,7 +84,7 @@ vault.post('/',async c=>{
   const length=Number(c.req.header('Content-Length'))
   if(c.req.header('Content-Type')!=='application/json'||!Number.isInteger(length)||length<2||length>512)return c.body(null,400)
   const body=await c.req.json<Record<string,unknown>>().catch(()=>null)
-  if(typeof body?.zone!=='string'||!zonePattern.test(body.zone)||typeof body.action!=='string'||!['audit','issue','verify','revoke','retain','publish','withdraw'].includes(body.action))return c.body(null,400)
+  if(typeof body?.zone!=='string'||!zonePattern.test(body.zone)||typeof body.action!=='string'||!['audit','issue','verify','revoke','retain','publish','withdraw','forgetCopy'].includes(body.action))return c.body(null,400)
   const origin=new URL(c.req.url).origin
   if((body.action==='publish'||body.action==='withdraw')&&!inspectionEnabled(origin,c.env))return c.body(null,404)
   if(body.action==='publish'&&body.consent!==true)return c.body(null,403)
@@ -102,6 +102,16 @@ vault.post('/',async c=>{
     RETURNING zone,requests`).bind(accountZone??zone,session).first<{zone:string,requests:number}>()
   if(!limit)return c.body(null,401)
   if(limit.requests>20)return c.body(null,429)
+  // Withdrawal is owner-scoped even while the history is unsettled or new
+  // consents are disabled. The session credential and publication are separate.
+  if(body.action==='forgetCopy'){
+    if(!local||!await hasReceipts(c.env))return c.body(null,404)
+    if(typeof body.code!=='string'||!/^[a-f0-9]{64}$/.test(body.code))return c.body(null,400)
+    await DB.prepare(`DELETE FROM retained_receipts WHERE digest=? AND account IN
+      (SELECT account FROM connections WHERE session=? AND expires>unixepoch() AND credentials<>'')`)
+      .bind(await hash('vault:'+body.code),session).run()
+    return c.json({status:'copyRemoved'})
+  }
   if(body.action==='withdraw'){
     if(typeof body.code!=='string'||!/^[a-f0-9]{64}$/.test(body.code))return c.body(null,400)
     await DB.prepare(`UPDATE receipt_publications SET withdrawn=unixepoch(),alias=''

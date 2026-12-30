@@ -63,11 +63,15 @@ test('download verifies again, localizes the private file and never issues a sec
   await page.route('**/api/auth/hevy/vault',r=>{
     const body=r.request().postDataJSON()
     actions.push(body.action)
-    if(actions.length===4)return r.fulfill({json:{status:'revoked'}})
+    if(body.action==='forgetCopy'){
+      expect(body.code===synthetic).toBe(true)
+      return r.fulfill({json:{status:'copyRemoved'}})
+    }
+    if(actions.length===6)return r.fulfill({json:{status:'revoked'}})
     if(body.action==='retain')expect(body.consent).toBe(true)
     return r.fulfill({json:{
       status:'valid',issued:now,expires:now+3600,zone:'Europe/Lisbon',
-      consentAvailable:true,until:actions.length>1?now+2592000:undefined,
+      consentAvailable:true,until:actions.length===2?now+2592000:undefined,
       award:{id:'fixture',title:'Teste',tier:0,version:2,date:19000,days:1,
         rule:'Synthetic',value:1,goal:1,historical:true}
     }})
@@ -87,6 +91,11 @@ test('download verifies again, localizes the private file and never issues a sec
   await keep.click()
   await expect(panel).toContainText(pt.retainedReceipt.split('{{')[0]!)
   await expect(keep).toHaveCount(0)
+  await panel.getByText(pt.visitForgetReceipt).click()
+  await expect(panel).toContainText(pt.visitForgotReceipt)
+  await expect(save).toHaveCount(0)
+  await panel.locator('form button').last().click()
+  await expect(keep).toBeVisible()
   const [file]=await Promise.all([page.waitForEvent('download'),save.click()])
   expect(file.suggestedFilename()).toBe('arena-certificado.txt')
   const content=await readFile(await file.path(),'utf8')
@@ -97,7 +106,7 @@ test('download verifies again, localizes the private file and never issues a sec
   await save.click()
   await expect(panel.getByRole('status')).toContainText('Revogado')
   await expect(save).toHaveCount(0)
-  expect(actions).toEqual(['verify','retain','verify','verify'])
+  expect(actions).toEqual(['verify','retain','forgetCopy','verify','verify','verify'])
 })
 
 test('one evolving card turns continuously in place with independent stages',async({page})=>{

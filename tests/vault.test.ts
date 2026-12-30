@@ -7,6 +7,27 @@ import {evaluatePrivate,reviewReceipts} from '../worker/vault'
 import type { Bindings } from '../worker/connection'
 import {localCalendar} from '../src/trainingCalendar'
 
+
+test('retention withdrawal works during sync after opt-ins close without touching another owner',async()=>{
+  const {db,post,env}=await setup(true)
+  const {code}=await (await post({action:'issue',id:'debut',consent:true})).json()
+  await post({action:'retain',code,consent:true})
+  const forget={action:'forgetCopy',code}
+  expect(await (await post(forget,other)).json()).toEqual({status:'copyRemoved'})
+  const count=()=>db.prepare('SELECT count(*) AS n FROM retained_receipts').get()?.n
+  expect(count()).toBe(1)
+  env.ARENA_LOCAL_RETENTION='0'
+  db.exec('UPDATE connections SET events_due=0')
+  expect((await post({...forget,code:'bad'})).status).toBe(400)
+  expect(await (await post(forget)).json()).toEqual({status:'copyRemoved'})
+  expect(count()).toBe(0)
+  expect((await post(forget)).status).toBe(200)
+  db.exec('UPDATE connections SET events_due=unixepoch()+300')
+  const result=await (await post({action:'verify',code})).json()
+  expect(result.status).toBe('valid')
+  expect(result.until).toBeUndefined()
+})
+
 const origin='http://localhost:3000'
 const cookie='1'.repeat(64),other='2'.repeat(64)
 async function setup(retain=false,inspect=false){

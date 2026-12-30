@@ -144,6 +144,8 @@
   "inspectionManual": "Seleciona o código de consulta e copia-o manualmente.",
   "retentionScope": "Apenas para testes locais. Guarda o resumo do código, as provas da conquista, o fuso horário e a associação à conta durante 30 dias. Volta a ligar a mesma conta e conclui a sincronização para verificar o código original. Se revogares o certificado ou desligares a conta, a cópia é apagada.",
   "retainReceipt": "Guardar este certificado durante 30 dias",
+  "visitForgetReceipt": "Apagar a cópia de 30 dias",
+  "visitForgotReceipt": "Já não há uma cópia guardada para este código na tua conta. Ainda podes verificar o certificado atual nesta sessão.",
   "retainedReceipt": "Certificado privado guardado até {{date}}. Conserva o código original.",
   "copyReceiptCode": "Copiar código privado",
   "copiedReceiptCode": "Código privado copiado.",

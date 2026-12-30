@@ -144,6 +144,8 @@
   "inspectionManual": "Select the guest code and copy it manually.",
   "retentionScope": "Local test only. Keep the code digest, award evidence, time zone and account link for 30 days. Reconnect with the same account and finish syncing to verify the original code. Revoking the certificate or disconnecting deletes this copy.",
   "retainReceipt": "Keep this certificate for 30 days",
+  "visitForgetReceipt": "Delete the 30-day copy",
+  "visitForgotReceipt": "No retained copy remains for this code on your account. The current certificate can still be checked during this session.",
   "retainedReceipt": "Private certificate saved until {{date}}. Keep your original code.",
   "copyReceiptCode": "Copy private code",
   "copiedReceiptCode": "Private code copied.",

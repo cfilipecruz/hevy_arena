@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-fix/settled-history-status follows 40a5a2f. worker/auth.ts and src/Connection.tsx expose unresolved set evidence without fake totals. tests/status.spec.ts and tests/auth.test.ts verified recovery. TypeScript, build, served hashes and static preview on 4173 passed. W5 isolated D1, restricted edge, approved callback and release review pending. Next W4 reconnect owner evidence retention, W3 session progress on sparse imports. scripts/check-travel.mjs is isolated local only.
+feat/withdraw-private-retention on a7583fd. worker/vault.ts, src/Vault.tsx and tests/vault.test.ts and album.spec.ts cover forgetCopy. Two SQLite paths, Chrome, TypeScript, build and served hashes passed. W5 remote D1 and callback review pending. Next W4/W5 isolate candidate webhook ownership, credential correction when a different session is restored and background renewal races. No release changes. Static preview port 4173.
