@@ -5,7 +5,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const base = '/api/auth/hevy/'
-type Session = { welcome?:import("../worker/welcome").WelcomeView; zone?:string; wait_seconds?:number; preferences?:boolean; medals?:import('./earnedMedals').Evidence; vault?:boolean; connectedAt?:number; portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
+type Session = { continuity?:string; welcome?:import("../worker/welcome").WelcomeView; zone?:string; wait_seconds?:number; preferences?:boolean; medals?:import('./earnedMedals').Evidence; vault?:boolean; connectedAt?:number; portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
+
+function AccountLoading({label,announce=true}:{label:string,announce?:boolean}){
+  return <section className="accountPending" role={announce?"status":undefined}>
+    <p>{label}</p>
+    <div aria-hidden="true"><i/><i/><i/><i/></div>
+  </section>
+}
 
 export function Connection({ returning, landing }: { returning: boolean, landing: React.ReactNode }) {
   const { t, i18n } = useTranslation()
@@ -31,6 +38,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
   const [deleteProblem, setDeleteProblem] = useState(false)
   const [erased, setErased] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [retrying,retry]=useState(false)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -39,14 +47,23 @@ export function Connection({ returning, landing }: { returning: boolean, landing
     const { signal } = controller
     let timer: number
     async function update() {
+      const request=AbortSignal.any([signal,AbortSignal.timeout(20000)])
       try {
-        const response = await fetch(base + 'session', { signal, headers: { 'X-Arena-Portrait': '1', 'X-Arena-Zone':Intl.DateTimeFormat().resolvedOptions().timeZone } })
+        const response = await fetch(base + 'session', { signal:request, headers: { 'X-Arena-Portrait': '1', 'X-Arena-Zone':Intl.DateTimeFormat().resolvedOptions().timeZone } })
+        if (response.status===401||response.status===403) {
+          if(!signal.aborted)setSession(undefined)
+          throw new Error()
+        }
         if (!response.ok) throw new Error()
         const info: Session = await response.json()
         if (signal.aborted) return
         setProblem(false)
         stamp(Date.now())
         setSession(previous=>{
+          if(info.connected&&info.continuity&&info.continuity===previous?.continuity&&previous.portrait&&
+            !info.portrait&&(info.page||info.reconcile_due)&&info.expires===previous.expires){
+            return {...info,portrait:previous.portrait,medals:previous.medals,zone:previous.zone,welcome:previous.welcome}
+          }
           if (!previous?.portrait || !info.portrait || previous.expires!==info.expires) return info
           const same=previous.portrait.length===info.portrait.length &&
             previous.portrait.every((time,i)=>time===info.portrait?.[i])
@@ -61,7 +78,11 @@ export function Connection({ returning, landing }: { returning: boolean, landing
           timer = window.setTimeout(update, Math.min(60000,info.wait_seconds*1000+250))
           return
         }
-        const sync = await fetch(base + 'sync', { method: 'POST', signal })
+        const sync = await fetch(base + 'sync', { method: 'POST', signal:request })
+        if(sync.status===401||sync.status===403){
+          if(!signal.aborted)setSession(undefined)
+          throw new Error()
+        }
         if (!sync.ok || (await sync.json()).status === 'retry') throw new Error()
         if (!signal.aborted) timer = window.setTimeout(update, 1500)
       } catch {
@@ -69,6 +90,8 @@ export function Connection({ returning, landing }: { returning: boolean, landing
           setProblem(true)
           timer = window.setTimeout(update, 30000)
         }
+      }finally{
+        if(!signal.aborted)retry(false)
       }
     }
     void update()
@@ -103,22 +126,23 @@ export function Connection({ returning, landing }: { returning: boolean, landing
     return ()=>clearTimeout(expiration)
   }, [session])
   if (erased) return <p role="status">{t('deleted')} {t('revoke')}</p>
-  if (!returning && !session && !problem) return <p role="status">{t('sessionLoading')}</p>
+  if (!session && !problem) return <AccountLoading label={t('sessionLoading')}/>
   if (!returning && !session?.connected && !problem) return <>{landing}</>
-  const active=session?.connected&&session.expires*1000>Date.now()&&!session.page&&!session.reconcile_due&&!problem&&!deleting&&!deleteProblem
+  const active=session?.connected&&session.expires*1000>Date.now()&&!deleting&&!deleteProblem
+  const refreshing=!!(session?.page||session?.reconcile_due||problem)
   return <>
+    {active&&snapshot&&refreshing&&<p>{t('visitStale')}</p>}
     {active &&
-      (snapshot ? <Experience connection={{visit:session.welcome?{view:session.welcome,refresh:()=>setAttempt(n=>n+1)}:undefined,checked,total:session.total,preferences:session.preferences,zone}} historyThrough={historyThrough} vault={session.vault} key={session.expires} expiry={session.expires} result={snapshot}/> :
-        <p>{t('pending')}</p>)}
+      (snapshot ? <div className="accountContent" inert={refreshing} aria-busy={refreshing}><Experience connection={{visit:session.welcome?{view:session.welcome,refresh:()=>setAttempt(n=>n+1)}:undefined,checked,total:session.total,preferences:session.preferences,zone}} historyThrough={historyThrough} vault={session.vault} key={session.continuity??session.expires} expiry={session.expires} result={snapshot}/></div> :
+        <AccountLoading announce={false} label={t('pending')}/>)}
     <section id="account" tabIndex={-1}>
-    <details key={active&&snapshot?'compact':'full'} open={!active||!snapshot}>
+    <details key={active&&snapshot&&!refreshing?'compact':'full'} open={!active||!snapshot||refreshing}>
     <summary>{t('sessionPrivacy')}</summary>
     {session?.welcome&&<p>{t('visitNotice')}</p>}
-    {returning && !session && !problem && <p>{t('sessionLoading')}</p>}
     {session?.connected && <>
       <h2>{t('connected')}</h2>
-      {!problem&&!deleteProblem&&<p role="status">{t(session.page || session.reconcile_due ? 'syncing' : 'complete')} {new Intl.NumberFormat(i18n.language).format(session.total)}</p>}
-      {!problem&&!deleteProblem&&!!session.wait_seconds&&!!(session.page||session.reconcile_due)&&
+      {!problem&&!deleteProblem&&!deleting&&<p role="status">{t(session.page || session.reconcile_due ? 'syncing' : 'complete')} {new Intl.NumberFormat(i18n.language).format(session.total)}</p>}
+      {!problem&&!deleteProblem&&!deleting&&!!session.wait_seconds&&!!(session.page||session.reconcile_due)&&
         <p>{t('syncWait',{time:new Date(checked+session.wait_seconds*1000).toLocaleTimeString(i18n.language)})}</p>}
       <p>{t('checked')} · {new Date(checked).toLocaleTimeString(i18n.language)}</p>
       <p>{t('expiry')} {new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(session.expires * 1000)}</p>
@@ -126,10 +150,11 @@ export function Connection({ returning, landing }: { returning: boolean, landing
     {deleteProblem&&<p role="alert">{t('eraseProblem')}</p>}
     {problem && !deleteProblem && <>
       <p role="alert">{t('syncProblem')}</p>
-      <button onClick={() => { setProblem(false); setAttempt(n => n + 1) }}>{t('retry')}</button>
+      <button disabled={retrying} onClick={() => { retry(true);setAttempt(n=>n+1) }}>{t(retrying?'sessionLoading':'retry')}</button>
     </>}
     {session && !session.connected && <p>{t('revoke')}</p>}
     {session?.connected&&session.welcome&&<button disabled={deleting} onClick={logout}>{t('visitLogout')}</button>}
+    {deleting&&<p role="status">{t('visitSaving')}</p>}
     {(session?.connected || problem || deleteProblem) && <button className="danger" disabled={deleting} onClick={disconnect}>{t('disconnect')}</button>}
     </details>
     </section>

@@ -129,7 +129,7 @@ auth.get('/session', async c => {
       }
     }catch(error){if(!(error instanceof RangeError))throw error}
   }
-  return c.json({ connected: true, ...status, connectedAt:info.expires-lifetime,
+  return c.json({ connected: true, continuity:await hash("refresh:"+session), ...status, connectedAt:info.expires-lifetime,
     preferences:new URL(c.req.url).origin===local && c.env.ARENA_LOCAL_PROFILES==='1',
     vault, welcome,portrait,medals,zone:pinned?.zone })
 })

@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private travel candidate · session refresh (partial)
+
+W3.1 session loading and reconciliation checked locally. A session-specific digest permits retention of the last settled view during sync. Stale controls pause until fresh evidence arrives. Account changes, disconnect and expiry clear the view. Four status paths plus callback retry/empty/expiry passed on Chrome. Other async dialogs remain pending.
 ### Private travel candidate · welcome (partial)
 
 W1–W2 local. With ARENA_WELCOME=1 and migration 0017, settled account history drives five optional screens and up to two return cards. Owner acknowledgement survives sign-out and reconnection. Corrections and earlier imports are separated from later starts. Disconnect erases the baseline. Account settings cover replay, summaries, welcome and motion. No social feed without authorization. Worker SQLite and mobile empty-history, retry and mute paths passed. Real-device and remote persistence pending. W3 loading, W4 connected services and W5 isolated deployment remain open. Existing 430 classifications unchanged.

@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-feat/connected-welcome from d64171b. Use git log -1 for the checkpoint. worker/welcome.ts, src/Welcome.tsx, migration 0017 (local D1 only). Targeted auth, TypeScript, build and mobile browser passed. Next W3 session refresh, then asynchronous dialogs and W4. W5 requires a reviewed merge, isolated storage, authorized callback and private access. Only the existing pilot DB confirmed. No production changes. Preview 4173 serves previews/current.
+feat/session-refresh on 62180eb. Use git log -1 for this checkpoint. Session and initial sync states in src/Connection.tsx, worker/auth.ts, tests/status.spec.ts. Welcome and return backend on preceding branch need migration 0017 and ARENA_WELCOME=1 in the isolated candidate only. Next W3 cover settings, receipt and profile requests including duplicate submissions, timeouts and retry. W4 authorized private data paths follow. W5 pending reviewed merge, private test storage, restricted access and approved callback. No live migrations. Static preview 4173 serves previews/current.

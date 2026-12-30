@@ -2,6 +2,27 @@ import { test, expect } from '@playwright/test'
 import en from '../src/locales/en.json' with { type: 'json' }
 import pt from '../src/locales/pt-PT.json' with { type: 'json' }
 
+test('only the same session keeps confirmed history during reconciliation',async({page})=>{
+  await page.clock.install()
+  const expires=Math.floor(Date.now()/1000)+3600
+  let continuity='alpha'
+  let syncing=false
+  await page.route('**/api/auth/hevy/session',route=>route.fulfill({json:{
+    connected:true,continuity,expires,page:0,total:2,reconcile_due:Number(syncing),wait_seconds:60,
+    portrait:syncing?null:[1600000000000,1600100000000]
+  }}))
+  await page.goto('/#connected')
+  await expect(page.locator('.dock')).toBeVisible()
+  syncing=true
+  await page.clock.fastForward(61000)
+  await expect(page.getByText(en.visitStale)).toBeVisible()
+  await expect(page.locator('.accountContent')).toHaveAttribute('inert','')
+  await expect(page.locator('.dock')).toBeVisible()
+  continuity='beta'
+  await page.clock.fastForward(61000)
+  await expect(page.getByText(en.pending)).toBeVisible()
+  await expect(page.locator('.dock')).toHaveCount(0)
+})
 test('only approved diagnostic codes are shown', async ({ page }) => {
   await page.goto('/#failed-workouts-403')
   await expect(page.getByRole('alert')).toContainText('workouts-403')

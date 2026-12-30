@@ -96,6 +96,11 @@ main > section.compactIdentity:not(.hero) {
   .myProfile .showcase { display:grid; grid-template-columns:68px minmax(0,1fr); align-items:start }
   .myProfile .showcase>.playerPortrait { width:100% }
 
+.accountContent { display:contents }
+.accountPending { max-width:42rem; margin:4vh auto; padding:1rem }
+.accountPending div { display:grid; grid-template-columns:repeat(3,1fr); gap:.75rem }
+.accountPending i { background:currentColor; opacity:.12; height:5rem; border-radius:1rem }
+.accountPending i:first-child { grid-column:1/-1; height:clamp(10rem,30vh,20rem) }
   .tourBanner { display:block }
   .tourBanner .pin { float:right }
 }
