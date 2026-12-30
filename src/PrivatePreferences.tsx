@@ -1,3 +1,4 @@
+import {useRetention} from './useRetention'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -50,6 +51,10 @@ export function PrivatePreferences({guided,preference}:Options) {
     return ()=>controller.abort()
   },[operation,attempt])
 
+  useRetention(stored?.until,()=>{
+    setStored(null)
+    if(status!=='failed'&&status!=='loading')setStatus('ready')
+  })
   function start(next:typeof operation){
     if(status==='loading'||applying)return
     setStatus('loading')
@@ -68,6 +73,7 @@ export function PrivatePreferences({guided,preference}:Options) {
         <button className="link" onClick={()=>start('save')}>{t('savePrefs')}</button>
         {stored&&<>
           <button className="link" onClick={async()=>{
+            if(stored.until*1000<=Date.now()){setStored(null);setStatus('ready');return}
             apply(true)
             try{
               await i18n.changeLanguage(stored.language)

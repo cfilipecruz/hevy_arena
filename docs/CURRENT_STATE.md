@@ -23,3 +23,4 @@ fix/welcome-motion on 1f6cd86. git log -1 identifies this checkpoint. src/Experi
 feat/showcase-expiry follows welcome motion. Next verify owner expiry on mobile and refresh preview.
 feat/showcase-expiry follows ca44cab. Mobile EN and Portuguese expiry, tsc, build and served assets passed. Next W4 invalidate stale account choices after evidence corrections.
 fix/owner-evidence-refresh on 77cfed2. Player, Experience and showcase share eligibility. Mobile fixture, TypeScript, build and served hashes passed. Next W4 handle consent expiry during an open profile session. Restricted travel release still gated.
+fix/private-consent-deadline follows 0b03bbf. useRetention.ts, PrivatePreferences and OwnerShowcase passed both Chrome deadline cases, tsc, build and served hashes. Next W4 owner profile consent withdrawal across tabs. W5 private environment pending review.

@@ -3,6 +3,23 @@ import en from '../src/locales/en.json' with {type:'json'}
 import pt from '../src/locales/pt-PT.json' with {type:'json'}
 
 
+test('expired settings cannot be restored from an open tab',async({page})=>{
+  await page.clock.install()
+  const now=Math.floor(Date.now()/1000)
+  await page.route('**/api/auth/hevy/session',route=>route.fulfill({json:{
+    connected:true,preferences:true,zone:'UTC',page:0,total:0,reconcile_due:0,expires:now+3600,portrait:[]
+  }}))
+  await page.route('**/api/auth/hevy/profile',route=>route.fulfill({json:{language:'en',guidance:true,until:now+60}}))
+  await page.goto('/#connected')
+  await page.locator('.avatarJump').click()
+  await page.locator('.pageTabs button').last().click()
+  const panel=page.locator('.settings')
+  await expect(panel.getByText(en.applyPrefs)).toBeVisible()
+  await page.clock.fastForward(61000)
+  await expect(panel).toContainText(en.emptyPrefs)
+  await expect(panel.getByText(en.applyPrefs)).toHaveCount(0)
+})
+
 test('a corrected history clears equipment without silently re-equipping it on recovery',async({page})=>{
   await page.clock.install()
   const now=Math.floor(Date.now()/1000)
@@ -41,6 +58,7 @@ test('private showcase saves system IDs only and restores the chosen rank on mob
   await page.route('**/api/auth/hevy/session',route=>route.fulfill({json:{
     connected:true,preferences:true,zone:'UTC',page:0,total:0,reconcile_due:0,expires:now+3600,portrait:[]
   }}))
+  await page.clock.install()
   let deadline=now+1000
   const actions:string[]=[]
   await page.route('**/api/auth/hevy/profile',route=>{
@@ -67,6 +85,9 @@ test('private showcase saves system IDs only and restores the chosen rank on mob
   await title.selectOption('')
   await editor.getByText(en.visitRestore).click()
   await expect(title).toHaveValue('rookie')
+  await page.clock.fastForward(1001000)
+  await expect(editor).toContainText(en.visitNoItems)
+  await expect(editor).not.toContainText(en.visitApplied)
   deadline=now-60
   await editor.getByText(en.visitRestore).click()
   await expect(editor.getByRole('alert')).toContainText(en.visitFailed)

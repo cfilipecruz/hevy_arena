@@ -1,3 +1,4 @@
+import {useRetention} from './useRetention'
 import {useRef,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import type {Display} from './Player'
@@ -12,6 +13,10 @@ export function OwnerShowcase({display}:{display:Display}){
   const [busy,wait]=useState<Action>()
   const lock=useRef(false)
   const [retry,last]=useState<Action>()
+  useRetention(expiry,()=>{
+    expires(undefined)
+    notify('visitNoItems')
+  })
   async function submit(action:Action){
     if(lock.current)return
     lock.current=true
