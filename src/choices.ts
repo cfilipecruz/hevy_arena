@@ -1,7 +1,9 @@
+import {applyPurchase,type Inventory,type ShopAction} from './rewardBook'
 import type {Journal} from './journal'
 import {calendar} from './questPlan'
 
 export type Choices={
+  inventory?:Inventory
   reminders?:boolean
   read?:string
   discovery?:string
@@ -11,7 +13,7 @@ export type Choices={
   reactions?:Record<number,string>
   feedback?:Record<string,string>
 }
-export type Choice={kind:'reminders',enabled:boolean}|{kind:'read',key:string}|{kind:'deadline',day:number}|{kind:'discovery',code:string}|{kind:'forgetGoals'}|{kind:'event',track:boolean}|{kind:'goal',goal:number,from?:number}|{kind:'reaction',week:number,id:string}|{kind:'feedback',identity:string,id:string}
+export type Choice=ShopAction|{kind:'reminders',enabled:boolean}|{kind:'read',key:string}|{kind:'deadline',day:number}|{kind:'discovery',code:string}|{kind:'forgetGoals'}|{kind:'event',track:boolean}|{kind:'goal',goal:number,from?:number}|{kind:'reaction',week:number,id:string}|{kind:'feedback',identity:string,id:string}
 
 export function reminders(book:Journal,saved:Choices){
   const events:{key:string,text:string,day:number}[]=[]
@@ -46,12 +48,20 @@ export function restoreChoices(saved:Choices,book:Journal):Choices{
   const active=aim?.week===book.current&&aim.goal<=calendar(book).ceiling
   const source=aim?.from
   const validSource=source===undefined||Math.min(3,book.history.get(source)?.days.length??0)===aim?.goal
-  return {reminders:saved.reminders,read:saved.read,discovery:saved.discovery,feedback,reactions,following,goals,aim:active&&validSource?aim:undefined}
+  return {inventory:saved.inventory,reminders:saved.reminders,read:saved.read,discovery:saved.discovery,feedback,reactions,following,goals,aim:active&&validSource?aim:undefined}
 }
 
-export function changeChoice(saved:Choices,input:Choice,book:Journal,identity:string,code?:string){
+export function changeChoice(saved:Choices,input:Choice,book:Journal,identity:string,code?:string,shop=false){
   const next=restoreChoices(saved,book)
   switch(input.kind){
+    case 'redeem':
+    case 'wearFrame':{
+      if(!shop)return
+      const inventory=applyPurchase(book,next.inventory,input)
+      if(!inventory)return
+      next.inventory=inventory
+      break
+    }
     case 'reminders':{
       if(typeof input.enabled!=='boolean')return
       next.reminders=input.enabled

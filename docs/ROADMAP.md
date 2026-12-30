@@ -2,6 +2,8 @@
 
 13.18 partial. Profile → Settings enables private weekly notices. Quests offers feasible target dates. Selections and read status persist and corrected activity recomputes results. No push or shared updates.
 
+12.08–11, 12.13–14 and 15.18 partial. Profile → inventory has three portrait frames. Local samples use browser storage. The candidate API requires localhost and an explicit review binding. Replay counts each qualifying event once, pauses unfunded purchases on corrections, and preserves XP. Live store disabled pending review.
+
 ## Personal seasons
 
 9.04–11 and 9.15–16 partial. Private standings replay from eligible weeks, with caps, advancement, pauses, protected returns, trophy history and dated receipts. Changes rebuild results. Hosted validation and competition clearance outstanding. No public ranking.
@@ -159,7 +161,7 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 | Community events | Awaiting external authorization | P2 XL | Team and event systems | Explicit aggregation permission | Reusable individual and cooperative editions, limited collectibles, archive and preview | — | Solo scope only |
 | Social achievements | Awaiting external authorization | P2 M | Consented participation | Shared | Friendship, rivalry, rematch and team humor, revocable evidence, no spam rewards | — | No relationship evidence |
 | Feed and further community or competition formats | Postponed | P3 XL | Moderation, demand | Shared + owner | Safety review, moderation, visibility and exit controls | — | Outside competition |
-| Arena Coins and reward marketplace | Postponed | P3 XL | Justification and economy review | Owner | Separate from XP, clear value and anti-abuse before activation | — | No currency or shop |
+| Arena Coins and reward marketplace | Postponed | P3 XL | Justification and economy review | Owner | Separate from XP, clear value and anti-abuse before activation | — | Private review only. Corrected weekly credits, purchase receipts and wearable frames |
 | External rewards | Future partnership opportunity | P3 XL | Proposal in Hevy review only | Signed partners + owner | Written eligibility, fulfillment and support before any in-app mention | — | No offers |
 
 ## Illustrated first visit
@@ -197,7 +199,7 @@ Compared d90dff8 to 20eccf4. The connector, individual experience, manual Friend
 | 11–14 | Player, Experience, Profile, PrivatePreferences, migration 0010 | Connected display can be saved with owner opt-in in the gated local candidate. Sample customization is browser-local. No store or feed |
 | 15–18 | Worker routes, migrations, auth, recovery, vault and inspection tests | Local migration and isolation evidence. Cloud release, quotas and full production parity unverified |
 
-430 registered requirements including delivery and validation. Complete 200, Partial 120, Missing 22, Unverified 27, Externally Blocked 61. Implementation remains open.
+430 registered requirements including delivery and validation. Complete 200, Partial 127, Missing 15, Unverified 27, Externally Blocked 61. Implementation remains open.
 
 
 ## Acceptance register
@@ -568,13 +570,13 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 12.05 M moderation **[Missing]**
 - [ ] 12.06 M post deletion **[Missing]**
 - [ ] 12.07 M community events **[Missing]**
-- [ ] 12.08 M coins **[Missing]**
-- [ ] 12.09 M marketplace **[Missing]**
-- [ ] 12.10 M cosmetic redemption **[Missing]**
-- [ ] 12.11 M transactions **[Missing]**
+- [ ] 12.08 M coins **[Partial]**
+- [ ] 12.09 M marketplace **[Partial]**
+- [ ] 12.10 M cosmetic redemption **[Partial]**
+- [ ] 12.11 M transactions **[Partial]**
 - [ ] 12.12 P reward history **[Partial]**
-- [ ] 12.13 M independent idempotent ledger **[Missing]**
-- [ ] 12.14 M ownership **[Missing]**
+- [ ] 12.13 M independent idempotent ledger **[Partial]**
+- [ ] 12.14 M ownership **[Partial]**
 - [ ] 12.15 P no real money **[Complete]**
 - [ ] 12.16 P default off pending review **[Complete]**
 - [ ] 12.17 E Pro partnerships **[Externally Blocked]**
@@ -654,7 +656,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 15.15 M discoveries **[Partial]**
 - [ ] 15.16 P consent **[Partial]**
 - [ ] 15.17 M publications **[Partial]**
-- [ ] 15.18 M economy **[Missing]**
+- [ ] 15.18 M economy **[Partial]**
 - [ ] 15.19 P D1 fixtures deny cross-account loads and invalid equipment. Private live environment pending **[Partial]**
 - [ ] 15.20 P transactions **[Complete]**
 - [ ] 15.21 P idempotency **[Unverified]**

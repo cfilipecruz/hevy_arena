@@ -12,6 +12,7 @@ export type Bindings = {
   ARENA_TRAVEL_OWNER?:string
   ARENA_PRIVATE_VAULT?:string
   ARENA_WELCOME?:string
+  ARENA_SHOP_REVIEW?:string
   ARENA_LOCAL_INSPECTION?: string
   ARENA_LOCAL_RETENTION?: string
   ARENA_LOCAL_PROFILES?: string

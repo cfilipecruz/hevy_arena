@@ -1,3 +1,4 @@
+import {PrivateStore,type StoreProps} from './PrivateStore'
 import {OwnerShowcase} from './OwnerShowcase'
 import { PrivatePreferences } from './PrivatePreferences'
 import {stageKey,useRequirement} from './Collection'
@@ -75,7 +76,7 @@ export function preferences(){
   try {document.documentElement.classList.toggle('warm',localStorage.getItem('arena.warm')==='1')}catch{ /* tab only */ }
 }
 
-type ProfileProps={entry:string,language:(lng:string)=>void,vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
+type ProfileProps={shop?:StoreProps,entry:string,language:(lng:string)=>void,vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
   data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,visitControls?:React.ReactNode,connection?:{checked:number,total:number,preferences?:boolean,zone?:string}}
 
 function Settings(props:ProfileProps) {
@@ -177,7 +178,7 @@ export function Profile(props:ProfileProps){
       <button key={tab} onClick={()=>{set(tab);if(tab==="rankPath")note(tab)}} aria-pressed={tab===mode}>{t(tab)}</button>)}</div>
     {mode==='settings'?<Settings {...props}/>:<>
       <div className="showcase">
-        <div className="playerPortrait" role="img" aria-label={t(display.avatar?.motif??personality)}>
+        <div className="playerPortrait" style={props.shop?.state.worn?{outline:'5px '+props.shop.state.worn.edge+' '+props.shop.state.worn.color}:undefined} role="img" aria-label={t(display.avatar?.motif??personality)}>
           <Medal motif={portrait}/>
         </div>
         <div>
@@ -233,6 +234,7 @@ export function Profile(props:ProfileProps){
             {!book.earned.length&&<p>{t('emptyMedals')}</p>}
           </section>
           <div className="inventory"><h2>{t('inventory')}</h2>
+            {props.shop&&<PrivateStore {...props.shop}/>}
             <div className="rewardList">
             <div><small>{t('themes')}</small><ThemeChoice/></div>
             <div><small>{t('titleChoice')}</small>
