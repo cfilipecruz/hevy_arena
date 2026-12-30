@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-build/travel-candidate on a82aea3. Run project Node 24 scripts/check-travel.mjs with Chrome installed. Its private dry template is exclusively for this local rehearsal. 19 D1 migrations, restricted root and private assets, two synthetic sessions and schedule passed. W5 live blockers persist. W4 next fix certificate proof continuity when separately retained awards originate in different sessions, respecting original consent and erasure. Pilot unchanged, static preview 4173.
+fix/receipt-connection-boundary on f8a5b82. worker/vault.ts separates stage eligibility, owner history origin and reconnect evidence. migrations/0020_receipt_calendar_cutoff.sql is applied only in fixtures. tests/vault.test.ts covers the cross-grant proof. Worker entry rejects schema without the cutoff. TypeScript, four receipt cases, two restricted router checks and scripts/check-travel.mjs passed. Next W5 isolated history and account limits with long synthetic sync, W4 enforce erasure when prior owner grants are replaced. Scope and release gates still hold.

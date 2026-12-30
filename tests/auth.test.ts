@@ -28,6 +28,7 @@ db.exec(readFileSync('migrations/0016_feed_boundary.sql', 'utf8'))
 db.exec(readFileSync('migrations/0017_account_visits.sql','utf8'))
 db.exec(readFileSync('migrations/0018_visit_calendar.sql','utf8'))
 db.exec(readFileSync('migrations/0019_owner_showcase.sql','utf8'))
+db.exec(readFileSync('migrations/0020_receipt_calendar_cutoff.sql','utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',

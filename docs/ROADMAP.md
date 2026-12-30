@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private credentials · grant-specific history
+
+W4 partial. Credentials retain the original private connection cutoff independently of other awards on subsequent grants. New stages use the current authorization date. Private verification, audit and post-withdrawal session checks retain the correct import label, while corrections still remove invalid stages. Migration 0020 required. SQLite reconnect case and a 20-migration isolated Worker rehearsal passed.
 ### Private travel candidate · isolated packaging
 
 W5 partial. The dry package now uses scripts/travel-dry.json in a disposable stage. Worker-first delivery, private assets binding, only TRAVEL_DB with zero placeholder ID, no public previews and no invocation logs. Local packaging plus scheduled browser/Worker integration passed. No changes to the pilot config, database, callback, edge rules or release.

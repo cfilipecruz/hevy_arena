@@ -135,6 +135,33 @@ test('remembering a private code needs specific consent and a local gate',async(
   expect((await enabled.post({action:'retain',consent:true,code:'bad'})).status).toBe(400)
 })
 
+test('retained stages keep their original import label without changing a later grant',async()=>{
+  const {db,post}=await setup(true)
+  const time=Date.now()-1800000
+  db.exec('UPDATE connections SET expires=unixepoch()+80000')
+  db.prepare('UPDATE activity SET started=?').run(time)
+  const {code}=await (await post({action:'issue',id:'debut',consent:true})).json()
+  const check={action:'verify',code}
+  expect(await (await post(check)).json()).toMatchObject({status:'valid',award:{historical:false}})
+  await post({action:'retain',code,consent:true})
+  const replacement='3'.repeat(64)
+  const next=await hash(replacement)
+  db.prepare('DELETE FROM connections WHERE session=?').run(await hash(cookie))
+  db.prepare(`INSERT INTO connections(account,session,credentials,expires,refresh_at)
+    VALUES (?,?, 'sealed',unixepoch()+86400,unixepoch()+500)`).run(cookie,next)
+  db.prepare('UPDATE connections SET page=0,events_since=unixepoch(),events_due=unixepoch()+600 WHERE session=?').run(next)
+  db.prepare("INSERT INTO activity SELECT session,'correct',?,1 FROM connections WHERE session=?").run(time,next)
+  const verify=async()=>await (await post(check,replacement)).json()
+  expect(await verify()).toMatchObject({status:'valid',award:{historical:false}})
+  const audit=await (await post({action:'audit'},replacement)).json()
+  expect(audit.awards.find((award:{id:string})=>award.id==='debut').historical).toBe(false)
+  expect(audit.connectedAt*1000).toBeGreaterThan(time)
+  await post({action:'forgetCopy',code},replacement)
+  expect(await verify()).toMatchObject({status:'valid',award:{historical:false}})
+  db.prepare('DELETE FROM activity WHERE session=?').run(next)
+  expect((await verify()).status).toBe('corrected')
+})
+
 test('only the original account can restore a retained stage after an entirely new sync',async()=>{
   const {db,post}=await setup(true)
   const request={action:'issue',id:'debut',consent:true}

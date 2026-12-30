@@ -11,46 +11,53 @@ import {hasReceipts} from './profile'
 import {inspectionEnabled,publicationFor} from './publication'
 
 type Stage=Award&{version?:number,family?:string,atUnlock?:number}
-type RecordRow={digest:string,award:string,tier:number,version:number,earned:number,issued:number,evidence:string,status:string}
+type RecordRow={connected:number|null,digest:string,award:string,tier:number,version:number,earned:number,issued:number,evidence:string,status:string}
 const zonePattern=/^[A-Za-z0-9_+./-]{1,64}$/
 
 export function evaluatePrivate(times:number[],zone:string,now:number,pt:boolean,connectedAt=now){
+  return assess(times,zone,now,pt,connectedAt).evaluated
+}
+
+function assess(times:number[],zone:string,now:number,pt:boolean,connectedAt:number){
   const {data,eligible,starts}=localCalendar(times,zone,now)
-  const imported=new Set(starts.filter((_,i)=>eligible[i]!<connectedAt).map(({day})=>Date.parse(day+'T00:00:00Z')/86400000))
+  const earliest=new Map<number,number>()
+  starts.forEach((start,i)=>{
+    const date=Date.parse(start.day+'T00:00:00Z')/86400000
+    earliest.set(date,Math.min(earliest.get(date)??Infinity,eligible[i]!))
+  })
   const regular=journal(data).awards.flatMap((a:Stage)=>a.date===undefined?[]:[{
     id:a.id,motif:a.motif,family:a.family,tier:a.tier,version:a.version??1,date:a.date,value:a.atUnlock??a.goal,goal:a.goal
   }])
   const counts=new Map(data.calendar.map(({day},i)=>[day,i+1]))
-  return [...regular,...discoveries(data,pt)].map(a=>({
-    ...a,days:counts.get(a.date)??0,historical:imported.has(a.date)
+  const evaluated=[...regular,...discoveries(data,pt)].map(a=>({
+    ...a,days:counts.get(a.date)??0,historical:(earliest.get(a.date)??Infinity)<connectedAt
   }))
+  return {evaluated,earliest}
 }
 
-async function evaluateOwner(env:Bindings,session:string,zone:string,pt:boolean,durable:boolean){
+async function evaluateOwner(env:Bindings,session:string,zone:string,pt:boolean){
   const {DB}=env
   const row=await DB.prepare(`SELECT expires,evidence_revision AS revision FROM connections c
     WHERE session=? AND ${settled}`).bind(session).first<{expires:number,revision:number}>()
   if(!row)return
   const starts=await startsFor(DB,session,row.revision)
   if(!starts)return
-  const retained=durable?await DB.prepare(`SELECT connected FROM retained_receipts
-    WHERE account=(SELECT account FROM connections WHERE session=? AND expires>unixepoch())
-      AND retain_until>unixepoch() ORDER BY consented LIMIT 1`).bind(session)
-    .first<{connected:number}>():null
-  const connectedAt=retained?.connected??row.expires-lifetime
-  const evaluated=evaluatePrivate(starts,zone,Date.now(),pt,connectedAt*1000)
+  const connectedAt=row.expires-lifetime
+  const {evaluated,earliest}=assess(starts,zone,Date.now(),pt,connectedAt*1000)
   const evidence=(a:typeof evaluated[number])=>JSON.stringify([a.days,a.goal,a.value,a.historical])
   const stages=new Map(evaluated.map(a=>[String(a.id),a]))
   function match(cert:RecordRow){
     const a=stages.get(cert.award)
-    if(a&&a.tier===cert.tier&&a.version===cert.version&&a.date===cert.earned&&evidence(a)===cert.evidence)return a
+    if(!a||a.tier!==cert.tier||a.version!==cert.version||a.date!==cert.earned)return
+    const original={...a,historical:(earliest.get(a.date)??Infinity)<(cert.connected??connectedAt)*1000}
+    if(evidence(original)===cert.evidence)return original
   }
   return {row,connectedAt,evaluated,evidence,match}
 }
 
 async function correct(env:Bindings,session:string,review:NonNullable<Awaited<ReturnType<typeof evaluateOwner>>>){
   const {DB}=env
-  const list=await DB.prepare(`SELECT digest,award,tier,version,earned,evidence,issued,status FROM credentials
+  const list=await DB.prepare(`SELECT digest,award,tier,version,earned,evidence,issued,status,connected FROM credentials
     WHERE session=? AND status='valid'`).bind(session).all<RecordRow>()
   const affected=list.results.filter(cert=>!review.match(cert)).map(cert=>cert.digest)
   if(affected.length){
@@ -70,7 +77,7 @@ export async function reviewReceipts(env:Bindings,session:string){
     AND EXISTS (SELECT 1 FROM credentials WHERE session=v.session AND status='valid')`)
     .bind(session).first<{zone:string}>()
   if(!limit)return
-  const review=await evaluateOwner(env,session,limit.zone,false,true)
+  const review=await evaluateOwner(env,session,limit.zone,false)
   if(review)await correct(env,session,review)
 }
 
@@ -129,7 +136,7 @@ vault.post('/',async c=>{
   zone=limit.zone
   const durable=local&&await hasReceipts(c.env)
   if(body.action==='retain'&&!durable)return c.body(null,409)
-  const review=await evaluateOwner(c.env,session,zone,body.lang==='pt-PT',durable)
+  const review=await evaluateOwner(c.env,session,zone,body.lang==='pt-PT')
   if(!review)return c.body(null,409)
   const {row,connectedAt,evaluated,evidence,match}=review
   // Owner lookup never accepts a recipient from the client. Never disclose a foreign receipt.
@@ -148,7 +155,7 @@ vault.post('/',async c=>{
     }
     if(body.action==='retain'){
       const saved=await DB.prepare(`INSERT INTO retained_receipts(account,digest,award,tier,version,earned,issued,evidence,zone,connected)
-        SELECT c.account,r.digest,r.award,r.tier,r.version,r.earned,r.issued,r.evidence,?,?
+        SELECT c.account,r.digest,r.award,r.tier,r.version,r.earned,r.issued,r.evidence,?,COALESCE(r.connected,?)
         FROM credentials r JOIN connections c ON c.session=r.session
         WHERE r.session=? AND r.digest=? AND r.status='valid' AND EXISTS (${guard})
         ON CONFLICT(digest) DO UPDATE SET consented=unixepoch(),retain_until=unixepoch()+2592000
@@ -168,14 +175,17 @@ vault.post('/',async c=>{
     const a=evaluated.find(a=>a.id===body.id)
     if(!a||body.consent!==true)return c.body(null,403)
     const code=random()
-    const result=await DB.prepare(`INSERT OR IGNORE INTO credentials(session,digest,award,tier,version,earned,evidence)
-      SELECT ?,?,?,?,?,?,? WHERE EXISTS (${guard})`)
-      .bind(session,await hash('vault:'+code),a.id,a.tier,a.version,a.date,evidence(a),session,row.revision).run()
+    const result=await DB.prepare(`INSERT OR IGNORE INTO credentials(session,digest,award,tier,version,earned,evidence,connected)
+      SELECT ?,?,?,?,?,?,?,? WHERE EXISTS (${guard})`)
+      .bind(session,await hash('vault:'+code),a.id,a.tier,a.version,a.date,evidence(a),connectedAt,session,row.revision).run()
     if(result.meta.changes!==1)return c.body(null,409)
     return c.json({code})
   }
   const list=await correct(c.env,session,review)
   if(!list)return c.body(null,409)
-  const awards=evaluated.map(a=>({...a,issued:list.find(r=>r.award===a.id&&r.tier===a.tier)?.issued}))
+  const awards=evaluated.map(a=>{
+    const cert=list.find(r=>r.award===a.id&&r.tier===a.tier)
+    return cert?{...match(cert),issued:cert.issued}:a
+  })
   return c.json({awards,zone,expires:row.expires,connectedAt})
 })
