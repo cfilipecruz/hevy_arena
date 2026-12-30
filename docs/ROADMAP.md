@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private travel candidate · incomplete workout evidence
+
+W3 private sync. Missing exercise evidence now displays the actual unresolved workout count, offers recheck, and withholds progression until the provider supplies usable corrections. Other pending reads no longer claim completion. Synthetic SQLite and three Chrome sync paths passed. W5 read-only Cloudflare inventory confirmed only pilot storage in scope and no travel-owner binding. Public health returned 200 and revision matched upstream main. Approval still required for isolated release.
 ### Private travel candidate · signed creation and scheduled reconciliation
 
 W5 partial. The packaged Worker passed the invitation, browser binding, state replay denial, synthetic token exchange and renewal, history import, signed creation, duplicate delivery, account isolation and scheduled removal path. Provider responses were intercepted locally. No live grant, invitation, callback registration, data migration or release.

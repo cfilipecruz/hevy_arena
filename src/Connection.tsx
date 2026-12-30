@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const base = '/api/auth/hevy/'
-type Session = { continuity?:string; welcome?:import("../worker/welcome").WelcomeView; zone?:string; wait_seconds?:number; preferences?:boolean; medals?:import('./earnedMedals').Evidence; vault?:boolean; connectedAt?:number; portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
+type Session = { unresolved?:number; continuity?:string; welcome?:import("../worker/welcome").WelcomeView; zone?:string; wait_seconds?:number; preferences?:boolean; medals?:import('./earnedMedals').Evidence; vault?:boolean; connectedAt?:number; portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
 
 function AccountLoading({label,announce=true}:{label:string,announce?:boolean}){
   return <section className="accountPending" role={announce?"status":undefined}>
@@ -131,24 +131,32 @@ export function Connection({ returning, landing }: { returning: boolean, landing
   if (!session && !problem) return <AccountLoading label={t('sessionLoading')}/>
   if (!returning && !session?.connected && !problem) return <>{landing}</>
   const active=session?.connected&&session.expires*1000>Date.now()&&!deleting&&!deleteProblem
+  const checking=!!(session?.page||session?.reconcile_due||session?.portrait===null)
+  const incomplete=!!session?.unresolved&&!session.page&&!session.reconcile_due
   const refreshing=!!(session?.page||session?.reconcile_due||problem)
   return <>
     {active&&snapshot&&refreshing&&<p>{t('visitStale')}</p>}
     {active &&
       (snapshot ? <div className="accountContent" inert={refreshing} aria-busy={refreshing}><OwnerSession.Provider value={session.continuity}><Experience connection={{visit:session.welcome?{view:session.welcome,refresh:()=>setAttempt(n=>n+1)}:undefined,checked,total:session.total,preferences:session.preferences,zone}} historyThrough={historyThrough} vault={session.vault} key={session.continuity??session.expires} expiry={session.expires} result={snapshot}/></OwnerSession.Provider></div> :
-        <AccountLoading announce={false} label={t('pending')}/>)}
+        incomplete?<section className="accountPending">
+          <h2>{t('visitEvidence')}</h2>
+          <p>{t('visitEvidenceHelp')}</p>
+        </section>:<AccountLoading announce={false} label={t('pending')}/>)}
     <section id="account" tabIndex={-1}>
     <details key={active&&snapshot&&!refreshing?'compact':'full'} open={!active||!snapshot||refreshing}>
     <summary>{t('sessionPrivacy')}</summary>
     {session?.welcome&&<p>{t('visitNotice')}</p>}
     {session?.connected && <>
       <h2>{t('connected')}</h2>
-      {!problem&&!deleteProblem&&!deleting&&<p role="status">{t(session.page || session.reconcile_due ? 'syncing' : 'complete')} {new Intl.NumberFormat(i18n.language).format(session.total)}</p>}
+      {!problem&&!deleteProblem&&!deleting&&<p role="status">{incomplete?t('visitIncomplete',{count:session.unresolved}):<>
+        {t(checking?'syncing':'complete')} {new Intl.NumberFormat(i18n.language).format(session.total)}</>}</p>}
       {!problem&&!deleteProblem&&!deleting&&!!session.wait_seconds&&!!(session.page||session.reconcile_due)&&
         <p>{t('syncWait',{time:new Date(checked+session.wait_seconds*1000).toLocaleTimeString(i18n.language)})}</p>}
       <p>{t('checked')} · {new Date(checked).toLocaleTimeString(i18n.language)}</p>
       <p>{t('expiry')} {new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(session.expires * 1000)}</p>
     </>}
+    {incomplete&&!problem&&!deleteProblem&&!deleting&&
+      <button disabled={retrying} onClick={()=>{retry(true);setAttempt(n=>n+1)}}>{t(retrying?'sessionLoading':'visitRecheck')}</button>}
     {deleteProblem&&<p role="alert">{t('eraseProblem')}</p>}
     {problem && !deleteProblem && <>
       <p role="alert">{t('syncProblem')}</p>

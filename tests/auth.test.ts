@@ -1200,6 +1200,7 @@ test('only a complete private portrait returns eligible starts and reconciles ef
   expect(await (await plain()).json()).toMatchObject({portrait:null})
   db.exec('UPDATE activity SET eligible=NULL')
   expect(await portrait()).toBeNull()
+  expect(await (await call('session')).json()).toMatchObject({unresolved:2})
   await call('disconnect')
   expect(await portrait()).toBeUndefined()
 })

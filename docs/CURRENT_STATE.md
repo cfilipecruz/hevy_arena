@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-test/travel-signed-sync follows a617d93. Run project Node 24 scripts/check-travel.mjs with a local client build. Isolated D1 grants start via the Worker. Outgoing requests terminate in a synthetic provider fixture, and three local scheduler ticks rotate, ingest and reconcile. Live Hevy, timing, rollback between deployed versions and phone access still need reviewed activation. Next W5 verify matched callback and rollback prerequisites against authorized remote metadata. W4 next private credential lifecycle after reconnect. Existing pilot unchanged.
+fix/settled-history-status follows 40a5a2f. worker/auth.ts and src/Connection.tsx expose unresolved set evidence without fake totals. tests/status.spec.ts and tests/auth.test.ts verified recovery. TypeScript, build, served hashes and static preview on 4173 passed. W5 isolated D1, restricted edge, approved callback and release review pending. Next W4 reconnect owner evidence retention, W3 session progress on sparse imports. scripts/check-travel.mjs is isolated local only.

@@ -2,6 +2,22 @@ import { test, expect } from '@playwright/test'
 import en from '../src/locales/en.json' with { type: 'json' }
 import pt from '../src/locales/pt-PT.json' with { type: 'json' }
 
+
+test('unverified workout details withhold progression until a corrected read',async({page})=>{
+  let pending=true
+  await page.route('**/api/auth/hevy/session',route=>route.fulfill({json:{
+    connected:true,total:2,page:0,reconcile_due:0,expires:Math.floor(Date.now()/1000)+3600,
+    unresolved:pending?2:0,portrait:pending?null:[1610000000000]
+  }}))
+  await page.goto('/#connected')
+  await expect(page.getByRole('status')).toHaveText(en.visitIncomplete_other.replace('{{count}}','2'))
+  await expect(page.getByText(en.visitEvidenceHelp)).toBeVisible()
+  await expect(page.locator('.dock,.accountContent,.accountPending i')).toHaveCount(0)
+  pending=false
+  await page.getByText(en.visitRecheck).click()
+  await expect(page.locator('.dock')).toBeVisible()
+  await expect(page.getByText(en.visitEvidenceHelp)).toHaveCount(0)
+})
 test('only the same session keeps confirmed history during reconciliation',async({page})=>{
   await page.clock.install()
   const expires=Math.floor(Date.now()/1000)+3600

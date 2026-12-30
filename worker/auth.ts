@@ -118,6 +118,10 @@ auth.get('/session', async c => {
           WHEN next_event IS NOT NULL THEN min(events_due,next_event)-unixepoch()
           WHEN events_started<>0 THEN events_due-unixepoch() ELSE 0 END) AS wait_seconds,
       (SELECT count(*) FROM activity WHERE session=c.session) AS total,
+      CASE WHEN c.page=0 AND c.events_started=0 AND c.events_due>unixepoch()
+        AND c.next_event IS NULL AND c.busy_until<=unixepoch()
+        THEN (SELECT count(*) FROM activity WHERE session=c.session AND eligible IS NULL)
+        ELSE 0 END AS unresolved,
       CASE WHEN ?=1 AND ${settled} THEN evidence_revision END AS revision
       FROM (SELECT *, (SELECT min(due) FROM workout_events WHERE session=connections.session) AS next_event
         FROM connections WHERE session=? AND expires>unixepoch() AND (credentials<>'' OR busy_until>unixepoch())) c`
