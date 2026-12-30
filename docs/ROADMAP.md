@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private candidate · owner boundary
+
+W5 partial. worker/travel.ts independently gates API and scheduled jobs. It rejects the pilot DB binding, an absent or disabled owner marker, unrecognized origins, account mismatch and incomplete migrations. Provider grants for other owners cannot replace sessions. Synthetic SQLite and local packaging passed. No invitation, remote deployment or migration performed.
 ### Private travel candidate · motion and replay
 
 W1–W2. Keyboard focus follows the current heading and returns to the destination after dismissal. Replaying a tour cannot overwrite the latest activity acknowledgment. Account motion preference suppresses medal, sticker, discovery, round and team celebrations. Mobile local Chrome at 320px verified disabled motion, focus and replay without an extra save.

@@ -9,7 +9,7 @@ import { vault } from './vault'
 import { localCalendar, trainingClock } from '../src/trainingCalendar'
 
 export const auth = new Hono<{ Bindings: Bindings & {ARENA_PRIVATE_VAULT?:string} }>()
-const production = 'https://hevy-arena.fromfilipecruz.workers.dev'
+export const production = 'https://hevy-arena.fromfilipecruz.workers.dev'
 const local = 'http://localhost:3000'
 const callback = '/api/auth/hevy/callback'
 const valid = /^[a-f0-9]{64}$/

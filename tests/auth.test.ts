@@ -1,9 +1,10 @@
+import travel from '../worker/travel'
 import { DatabaseSync } from 'node:sqlite'
 import { createHash, createHmac } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { afterEach, expect, test, vi } from 'vitest'
 import app from '../worker'
-import { maintain, type Bindings } from '../worker/connection'
+import { establish, maintain, type Bindings } from '../worker/connection'
 
 const origin = 'https://hevy-arena.fromfilipecruz.workers.dev'
 const base = origin + '/api/auth/hevy'
@@ -78,6 +79,37 @@ async function begin() {
     app.request(base + '/callback?state=' + url.searchParams.get('state') + '&' + query,
       { headers: { Cookie: browser } }, env)
 }
+
+test('restricted travel entry denies the pilot binding and gates grants and cron by owner',async()=>{
+  const {DB,...secrets}=env
+  const owner=createHash('sha256').update('hevy:'+grant.user_id).digest('hex')
+  const config={...secrets,TRAVEL_DB:DB,ARENA_TRAVEL_OWNER:owner}
+  const probe=(bindings:typeof config)=>travel.fetch(new Request(origin+'/api/health'),bindings,undefined)
+  expect((await probe(config)).status).toBe(404)
+  db.exec(readFileSync('scripts/travel-owner.sql','utf8'))
+  try{
+    db.prepare('INSERT INTO travel_owner VALUES(1,?,0)').run(owner)
+    expect((await probe(config)).status).toBe(404)
+    await expect(travel.scheduled({},config)).rejects.toThrow()
+    db.exec('UPDATE travel_owner SET enabled=1')
+    expect((await probe({...config,ARENA_TRAVEL_OWNER:'bad'})).status).toBe(404)
+    const mixed={...config,DB}
+    expect((await probe(mixed as unknown as typeof config)).status).toBe(404)
+    expect((await probe(config)).status).toBe(200)
+    const privateEnv={...env,ARENA_TRAVEL_OWNER:owner}
+    expect(await establish(privateEnv,grant,'e'.repeat(64))).toBe(true)
+    const original=db.prepare('SELECT session FROM connections').get()
+    expect(await establish(privateEnv,{...grant,user_id:'uninvited'},'f'.repeat(64))).toBe(false)
+    expect(db.prepare('SELECT session FROM connections').all()).toEqual([original])
+    db.exec("UPDATE connections SET expires=0,account='foreign'")
+    expect((await probe(config)).status).toBe(404)
+    await expect(travel.scheduled({},config)).rejects.toThrow()
+    expect(db.prepare('SELECT session FROM connections').get()).toEqual(original)
+    db.prepare('UPDATE connections SET account=?').run(owner)
+    await travel.scheduled({},config)
+    expect(db.prepare('SELECT session FROM connections').get()).toBeUndefined()
+  }finally{db.exec('DROP TABLE travel_owner')}
+})
 
 test('invalid invites, foreign origins, wrong browsers and expired states fail closed', async () => {
   const mock = vi.fn()

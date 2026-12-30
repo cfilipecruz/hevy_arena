@@ -8,6 +8,8 @@ export { hash, now, lifetime } from './identity'
 import type { D1Database } from '@cloudflare/workers-types'
 
 export type Bindings = {
+  ARENA_TRAVEL_OWNER?:string
+  ARENA_PRIVATE_VAULT?:string
   ARENA_WELCOME?:string
   ARENA_LOCAL_INSPECTION?: string
   ARENA_LOCAL_RETENTION?: string
@@ -76,6 +78,9 @@ export async function establish(env: Bindings, data: unknown, cookie: string) {
   if (!tokens(data) || !('user_id' in data) || typeof data.user_id !== 'string' || !data.user_id) return false
   const session = await hash(cookie)
   const account = await hash('hevy:' + data.user_id)
+  // A one-use invitation may be opened with a different provider account.
+  // Check before sealing credentials or replacing any previous connection.
+  if(env.ARENA_TRAVEL_OWNER!==undefined&&env.ARENA_TRAVEL_OWNER!==account)return false
   const encrypted = await seal(env, session, data)
   // Reauthorization replaces the previous session and cascades its private history.
   await env.DB.batch([
