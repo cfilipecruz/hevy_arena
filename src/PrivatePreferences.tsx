@@ -1,3 +1,4 @@
+import {ownerChanged,useOwnerChanges} from './profileChanges'
 import {useRetention} from './useRetention'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -39,6 +40,7 @@ export function PrivatePreferences({guided,preference}:Options) {
       try{
         if(operation==='save') await request('save',signal,{language,guidance:guided})
         if(operation==='forget') await request('forget',signal)
+        if(operation!=='read')ownerChanged()
         const value=await request('read',signal)
         if(controller.signal.aborted)return
         if(signal.aborted||operation==='forget'&&value!==null||operation==='save'&&
@@ -51,6 +53,12 @@ export function PrivatePreferences({guided,preference}:Options) {
     return ()=>controller.abort()
   },[operation,attempt])
 
+  useOwnerChanges(()=>{
+    setStored(null)
+    setStatus('loading')
+    setOperation('read')
+    setAttempt(n=>n+1)
+  })
   useRetention(stored?.until,()=>{
     setStored(null)
     if(status!=='failed'&&status!=='loading')setStatus('ready')
@@ -76,7 +84,14 @@ export function PrivatePreferences({guided,preference}:Options) {
             if(stored.until*1000<=Date.now()){setStored(null);setStatus('ready');return}
             apply(true)
             try{
-              await i18n.changeLanguage(stored.language)
+              const fresh=await request('read',AbortSignal.timeout(15000))
+              if(!fresh){setStored(null);setStatus('ready');return}
+              if(fresh.language!==stored.language||fresh.guidance!==stored.guidance||fresh.until!==stored.until){
+                setStored(fresh)
+                setStatus('ready')
+                return
+              }
+              await i18n.changeLanguage(fresh.language)
               preference(stored.guidance)
               setStatus('appliedPrefs')
             }catch{setStatus('failed')}

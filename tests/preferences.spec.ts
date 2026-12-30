@@ -3,6 +3,43 @@ import en from '../src/locales/en.json' with {type:'json'}
 import pt from '../src/locales/pt-PT.json' with {type:'json'}
 
 
+test('owner withdrawal clears other tabs and rechecks before applying',async({page,context})=>{
+  const sibling=await context.newPage()
+  let saved=true
+  const now=Math.floor(Date.now()/1000)
+  await context.route('**/api/auth/hevy/session',route=>route.fulfill({json:{
+    connected:true,preferences:true,zone:'UTC',page:0,total:0,reconcile_due:0,expires:now+3600,portrait:[]
+  }}))
+  await context.route('**/api/auth/hevy/profile',route=>{
+    if(route.request().postDataJSON().action==='forget'){
+      saved=false
+      return route.fulfill({status:204})
+    }
+    return route.fulfill({contentType:'application/json',body:JSON.stringify(saved?{language:'en',guidance:true,until:now+600}:null)})
+  })
+  await page.goto('/#connected')
+  await page.locator('.avatarJump').click()
+  await page.locator('.pageTabs button').last().click()
+  const panel=page.locator('.settings')
+  await expect(panel.getByText(en.applyPrefs)).toBeVisible()
+  await sibling.goto('/#connected')
+  await sibling.locator('.avatarJump').click()
+  await sibling.locator('.pageTabs button').last().click()
+  await sibling.locator('.settings').getByText(en.removePrefs).click()
+  await expect(sibling.locator('.settings')).toContainText(en.removedPrefs)
+  await expect(panel).toContainText(en.emptyPrefs)
+  await expect(panel.getByText(en.applyPrefs)).toHaveCount(0)
+  saved=true
+  await page.reload()
+  await page.locator('.avatarJump').click()
+  await page.locator('.pageTabs button').last().click()
+  await expect(panel.getByText(en.applyPrefs)).toBeVisible()
+  saved=false
+  await panel.getByText(en.applyPrefs).click()
+  await expect(panel).toContainText(en.emptyPrefs)
+  await expect(panel).not.toContainText(en.appliedPrefs)
+})
+
 test('expired settings cannot be restored from an open tab',async({page})=>{
   await page.clock.install()
   const now=Math.floor(Date.now()/1000)

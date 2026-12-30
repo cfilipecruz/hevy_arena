@@ -1,3 +1,4 @@
+import {useOwnerChanges} from './profileChanges'
 import {useRetention} from './useRetention'
 import {useRef,useState} from 'react'
 import {useTranslation} from 'react-i18next'
@@ -13,12 +14,20 @@ export function OwnerShowcase({display}:{display:Display}){
   const [busy,wait]=useState<Action>()
   const lock=useRef(false)
   const [retry,last]=useState<Action>()
+  const revision=useRef(0)
+  useOwnerChanges(()=>{
+    revision.current++
+    expires(undefined)
+    notify(undefined)
+    last(undefined)
+  })
   useRetention(expiry,()=>{
     expires(undefined)
     notify('visitNoItems')
   })
   async function submit(action:Action){
     if(lock.current)return
+    const generation=revision.current
     lock.current=true
     wait(action)
     notify(undefined)
@@ -29,6 +38,7 @@ export function OwnerShowcase({display}:{display:Display}){
       const response=await fetch('/api/auth/hevy/profile',{method:'POST',
         signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json'},
         body:JSON.stringify(payload)})
+      if(generation!==revision.current)return
       if(response.status===403){notify('visitOptIn');return}
       if(response.status===404&&action==='loadDisplay'){notify('visitNoItems');return}
       if(response.status===409){notify('visitPending');last(action);return}
@@ -39,6 +49,7 @@ export function OwnerShowcase({display}:{display:Display}){
       }
       if(response.status!==200)throw new Error()
       const {equipped,corrected,until}=await response.json()
+      if(generation!==revision.current)return
       if(!Array.isArray(equipped)||equipped.length!==5||
         !equipped.every(value=>typeof value==='string')||typeof corrected!=='boolean')throw new Error()
       if(!Number.isSafeInteger(until)||until*1000<=Date.now())throw new Error()
@@ -50,7 +61,7 @@ export function OwnerShowcase({display}:{display:Display}){
         notify(corrected?'visitCleaned':'visitApplied')
       }
       expires(until)
-    }catch{notify('visitFailed');last(action==='saveDisplay'?'loadDisplay':action)}
+    }catch{if(generation!==revision.current)return;notify('visitFailed');last(action==='saveDisplay'?'loadDisplay':action)}
     finally{lock.current=false;wait(undefined)}
   }
   return <fieldset disabled={!!busy} className="customize">

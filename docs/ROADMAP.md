@@ -690,3 +690,4 @@ W4 gated showcase now displays the server retention date on save and restore. Br
 W4 expiry verified at 360px in both languages with synthetic responses. Expired restores reject and expose one retry.
 W4 / 11.01 connected selections now revalidate against current awards and level on refresh. The synthetic browser case confirms correction and recovery without automatic re-equipping.
 W4 open-tab expiry passed with synthetic settings and showcase deadlines. Resume and visibility changes recheck the account deadline.
+W4 profile withdrawal invalidates cached preference and showcase receipts across tabs. Restore rereads current owner consent. Two synthetic browser flows passed.
