@@ -9,13 +9,14 @@ test('private showcase saves system IDs only and restores the chosen rank on mob
   await page.route('**/api/auth/hevy/session',route=>route.fulfill({json:{
     connected:true,preferences:true,zone:'UTC',page:0,total:0,reconcile_due:0,expires:now+3600,portrait:[]
   }}))
+  let deadline=now+1000
   const actions:string[]=[]
   await page.route('**/api/auth/hevy/profile',route=>{
     const body=route.request().postDataJSON()
     actions.push(body.action)
     if(body.action==='clearDisplay')return route.fulfill({status:204})
     if(body.action==='saveDisplay')expect(body).toEqual({action:'saveDisplay',consent:true,equipped:['rookie','','','','']})
-    return route.fulfill({json:{equipped:['rookie','','','',''],corrected:false,until:now+1000}})
+    return route.fulfill({json:{equipped:['rookie','','','',''],corrected:false,until:deadline}})
   })
   await page.goto('/#connected')
   await page.locator('.avatarJump').click()
@@ -26,12 +27,21 @@ test('private showcase saves system IDs only and restores the chosen rank on mob
   await title.selectOption('rookie')
   await editor.getByText(en.visitEquip).click()
   await expect(editor).toContainText(en.savedPrefs)
+  const expiration=(locale:string)=>new Intl.DateTimeFormat(locale,{dateStyle:'medium'}).format(deadline*1000)
+  await expect(editor).toContainText(en.preferenceExpiry.replace('{{date}}',expiration('en')))
+  await page.locator('header select').selectOption('pt-PT')
+  await expect(editor).toContainText(pt.preferenceExpiry.replace('{{date}}',expiration('pt-PT')))
+  await page.locator('header select').selectOption('en')
   await title.selectOption('')
   await editor.getByText(en.visitRestore).click()
   await expect(title).toHaveValue('rookie')
+  deadline=now-60
+  await editor.getByText(en.visitRestore).click()
+  await expect(editor.getByRole('alert')).toContainText(en.visitFailed)
+  await expect(editor.getByText(en.visitRestore)).toHaveCount(1)
   await editor.getByText(en.visitClear).click()
   await expect(editor).toContainText(en.removedPrefs)
-  expect(actions).toEqual(['saveDisplay','loadDisplay','clearDisplay'])
+  expect(actions).toEqual(['saveDisplay','loadDisplay','loadDisplay','clearDisplay'])
 })
 
 test('a stale preference read cannot confirm a write or duplicate it on retry',async({page})=>{

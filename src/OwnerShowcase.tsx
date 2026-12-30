@@ -37,7 +37,6 @@ export function OwnerShowcase({display}:{display:Display}){
       if(!Array.isArray(equipped)||equipped.length!==5||
         !equipped.every(value=>typeof value==='string')||typeof corrected!=='boolean')throw new Error()
       if(!Number.isSafeInteger(until)||until*1000<=Date.now())throw new Error()
-      expires(until)
       if(action==='saveDisplay'){
         if(JSON.stringify(equipped)!==JSON.stringify(payload.equipped))throw new Error()
         notify('savedPrefs')
@@ -45,6 +44,7 @@ export function OwnerShowcase({display}:{display:Display}){
         display.restore(equipped)
         notify(corrected?'visitCleaned':'visitApplied')
       }
+      expires(until)
     }catch{notify('visitFailed');last(action==='saveDisplay'?'loadDisplay':action)}
     finally{lock.current=false;wait(undefined)}
   }
@@ -57,6 +57,6 @@ export function OwnerShowcase({display}:{display:Display}){
     {busy&&<p role="status">{t(busy==='saveDisplay'?'visitSaving':busy==='clearDisplay'?'visitRemoving':'sessionLoading')}</p>}
     {status&&<p role={retry||status==='visitOptIn'?'alert':'status'}>{t(status)}</p>}
     {expiry&&<p>{t('preferenceExpiry',{date:new Intl.DateTimeFormat(i18n.language,{dateStyle:'medium'}).format(expiry*1000)})}</p>}
-    {retry&&<button onClick={()=>void submit(retry)}>{t(retry==='loadDisplay'?'visitRestore':'retry')}</button>}
+    {retry&&retry!=='loadDisplay'&&<button onClick={()=>void submit(retry)}>{t('retry')}</button>}
   </fieldset>
 }

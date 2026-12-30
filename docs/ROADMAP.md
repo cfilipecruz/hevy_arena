@@ -687,3 +687,4 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 18.05 M independent final verification **[Missing]**
 - [ ] 18.06 E reviewed release **[Externally Blocked]**
 W4 gated showcase now displays the server retention date on save and restore. Browser confirmation pending.
+W4 expiry verified at 360px in both languages with synthetic responses. Expired restores reject and expose one retry.
