@@ -1,4 +1,5 @@
-// Run after the client build. Never inherit remote bindings or issue a live grant.
+// Build the client and the isolated Worker together. Never inherit remote bindings or issue a live grant.
+import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
 import {createHash,randomBytes,createHmac} from 'node:crypto'
 import {readFileSync,readdirSync,mkdtempSync,rmSync} from 'node:fs'
@@ -47,8 +48,58 @@ async function provider(request){
   ]})
   return new Response(null,{status:503})
 }
+// Phone viewport, built client and the bundled Worker. Everything, including
+// the registered hostname, terminates inside this synthetic browser fixture.
+async function mobile(worker,sessionCookie,language,returning){
+  const chrome=await chromium.launch({channel:'chrome'})
+  try{
+    const browser=await chrome.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,
+      locale:language,timeZone:'UTC',serviceWorkers:'block',reducedMotion:'reduce'})
+    const page=await browser.newPage()
+    page.setDefaultTimeout(7500)
+    const messages=JSON.parse(readFileSync('src/locales/'+language+'.json','utf8'))
+    const cookie=sessionCookie.split('=')
+    await browser.addCookies([{name:cookie[0],value:cookie[1],url:origin+'/',secure:true,httpOnly:true,sameSite:'Lax'}])
+    let writes=0
+    await browser.route('**/*',async route=>{
+      const req=route.request()
+      const url=new URL(req.url())
+      if(url.origin!==origin||url.search)return route.abort()
+      if(url.pathname.startsWith('/api/')){
+        if(!['session','welcome'].some(action=>url.href===api+action))return route.abort()
+        const response=await worker.dispatchFetch(req.url(),{
+          method:req.method(),headers:await req.allHeaders(),body:req.postDataBuffer()??undefined})
+        if(req.method()==='POST'&&response.status===204)writes++
+        return route.fulfill({status:response.status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},
+          body:Buffer.from(await response.arrayBuffer())})
+      }
+      const file=url.pathname==='/'?'index.html':url.pathname.slice(1)
+      if(!/^([a-z0-9_-]+\/)*[a-z0-9_-]+\.(html|js|css|svg|woff2|webp|png)$/i.test(file))return route.abort()
+      return route.fulfill({path:resolve(stage,'assets',file)})
+    })
+    await page.goto(origin+'/#connected')
+    await page.locator('header select').selectOption(language)
+    const panel=page.locator('section.ceremony')
+    const pages=returning?2:5
+    for(let n=1;n<=pages;n++){
+      await panel.getByText(n+' / '+pages,{exact:false}).first().waitFor()
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+      if(n===pages)break
+      await panel.getByRole('button',{name:messages.visitContinue}).click()
+    }
+    if(returning)await panel.getByText(messages.visitAdjusted).waitFor()
+    await panel.getByRole('button',{name:messages.enter}).click()
+    await page.locator('.dock').waitFor()
+    await page.reload()
+    await page.locator('.dock').waitFor()
+    assert.equal(writes,1)
+  }finally{await chrome.close()}
+}
 let runtime
 try{
+  const client=spawnSync(process.execPath,['node_modules/vite/bin/vite.js','build','--outDir',resolve(stage,'assets')],
+    {stdio:'ignore'})
+  assert.equal(client.status,0,'local client bundle failed')
   const bundle=spawnSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','worker/travel.ts',
     '--dry-run','--outdir',stage],{env:{...process.env,WRANGLER_SEND_METRICS:'false'},stdio:'ignore'})
   assert.equal(bundle.status,0,'candidate dry build failed')
@@ -121,7 +172,7 @@ try{
   const {guard,day,revision,version}=initial.welcome
   const ack=()=>runtime.dispatchFetch(api+'welcome',{headers,method:'POST',
     body:JSON.stringify({action:'ack',guard,day,revision,version})})
-  assert.equal((await ack()).status,204)
+  await mobile(runtime,headers.Cookie,'en',false)
   assert.equal((await ack()).status,409)
   assert.equal((await read()).welcome.mode,'home')
   const receipt=async(fields,cookie=headers.Cookie)=>{
@@ -146,6 +197,7 @@ try{
   assert.equal(await verify(),'corrected')
   const updated=await read()
   assert.equal(updated.welcome.changes.adjusted,true)
+  await mobile(runtime,headers.Cookie,'pt-PT',true)
   await db.prepare('UPDATE connections SET refresh_at=0,checked_at=unixepoch()+120').run()
   const send=async(userId,valid=true)=>{
     const body=JSON.stringify({type:'workout.created',userId,workoutId:activity.id})

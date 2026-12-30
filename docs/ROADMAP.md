@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private travel candidate · phone viewport with packaged API
+
+W1–W2/W5 local integration. scripts/check-travel.mjs builds a fresh mobile client, intercepts every browser request and serves its first and return sessions through the restricted Worker with disposable D1. A 360px touch viewport completed five English intro steps and two Portuguese correction steps with a single accepted write per visit and direct Home on reload. Physical-device and hosted checks remain open.
 ### Private travel candidate · receipt withdrawal
 
 W4 partial. Local-only owners can withdraw the separately retained 30-day certificate copy during pending sync or after new opt-ins are disabled. The session credential remains verifiable. Synthetic SQLite verified isolation, repeat erasure and continuity. Portuguese mobile download, withdrawal, recheck and revocation passed. Guest inspection stays independently gated.

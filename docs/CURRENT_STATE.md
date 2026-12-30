@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-feat/withdraw-private-retention on a7583fd. worker/vault.ts, src/Vault.tsx and tests/vault.test.ts and album.spec.ts cover forgetCopy. Two SQLite paths, Chrome, TypeScript, build and served hashes passed. W5 remote D1 and callback review pending. Next W4/W5 isolate candidate webhook ownership, credential correction when a different session is restored and background renewal races. No release changes. Static preview port 4173.
+test/travel-mobile-owner on 76d50a6. The first trial caught a stale pre-continuity build (409). The script now builds both sides in a temporary directory. Node 24, Chrome, Wrangler dry packaging and 19 ephemeral migrations passed. Next W4 reconnect persistence and credential invalidation between grants. W5 private access over assets and API, provider review and isolated D1 authorization pending. No remote writes.
