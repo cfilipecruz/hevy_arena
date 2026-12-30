@@ -376,9 +376,10 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       <button className="link" onClick={()=>guide('off')}>{t('dismiss')}</button>
     </aside>}
     {page==='seasons'?<div className="tourPage"><h1 {...heading}>{t('seasons')}</h1>
-      <SeasonTour book={book} privatePlay={!personal||!!connection?.visit} expanded weekly={()=>go('missions',undefined,'events')}/>
+      <SeasonTour book={book} progress={durable?{wearing:choices.trophy,target:choices.seasonTarget?.weeks,
+        plan:weeks=>selectChoice({kind:'seasonAim',weeks}),pin:key=>selectChoice({kind:'trophy',key}),saving:durable.saving}:undefined} privatePlay={!personal||!!connection?.visit} expanded weekly={()=>go('missions',undefined,'events')}/>
     </div>:page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
-      <Profile shop={reviewStore?{state:rewards(book,choices.inventory),select:selectChoice,busy:!!durable?.saving}:undefined} key={entry} entry={entry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>visit?visit.replay():go('intro')} friends={mode=>go('friends',mode)} personal={personal} visitControls={visit?<>{visit.controls}{reminderControls}</>:undefined} live={!!expiry}/>
+      <Profile trophy={choices.trophy} seasons={()=>go('seasons')} shop={reviewStore?{state:rewards(book,choices.inventory),select:selectChoice,busy:!!durable?.saving}:undefined} key={entry} entry={entry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>visit?visit.replay():go('intro')} friends={mode=>go('friends',mode)} personal={personal} visitControls={visit?<>{visit.controls}{reminderControls}</>:undefined} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection awardId={awardId} vault={!!expiry&&vault} historyThrough={historyThrough} first={step==='pin'} book={book} display={display}/>
     </section> : page==='missions' ? <section className="quests">

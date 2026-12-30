@@ -3,6 +3,18 @@ export const quarter=(day:number)=>{
   return date.getUTCFullYear()*4+Math.floor(date.getUTCMonth()/3)
 }
 
+
+export type SeasonRecord=ReturnType<typeof privateSeasons>[number]
+
+export function placement(row:SeasonRecord,rows:SeasonRecord[]){
+  const active=rows.filter(other=>other.points>0)
+  return {place:1+active.filter(other=>other.points>row.points).length,
+    tied:active.filter(other=>other.points===row.points).length,total:active.length}
+}
+
+export function seasonalRecords(book:{history:Map<number,{days:number[]}>,current:number}){
+  return privateSeasons([...book.history].filter(([,week])=>week.days.length>0).map(([monday])=>monday),book.current)
+}
 export const divisions=['bronze','silver','gold','legendary'] as const
 
 // One record per eligible Monday from the settled journal. Replay all periods

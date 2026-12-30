@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-#20 includes #21. Production review pending. #22 keeps 26 weekly goals. #23 compares recent start times. feat/private-discovery-evidence adds deadlines and private weekly notices. Local Chromium, SQLite and build passed. Keep 0021 and provider features gated. feat/private-cosmetic-ledger adds a local-only private catalog. Redemption, reload, correction, erasure gates and type checks passed. Next: seasonal state.
+#20 includes #21. Production review pending. #22 keeps 26 weekly goals. #23 compares recent start times. feat/private-discovery-evidence adds deadlines and private weekly notices. Local Chromium, SQLite and build passed. Keep 0021 and provider features gated. feat/private-cosmetic-ledger adds a local-only private catalog. Redemption, reload, correction, erasure gates and type checks passed. #24 private review rewards. feat/private-season-trophies restores seasonal goals, ties and trophy display. Type check, corrections and mobile flow passed. Next: manual social awards.
