@@ -1,4 +1,4 @@
-import {visitFor,saveVisit} from './welcome'
+import {visitFor,saveVisit,visitZone} from './welcome'
 import {confirmed} from './medalEvidence'
 import { settled, startsFor } from './evidence'
 import { profile } from './profile'
@@ -118,7 +118,8 @@ auth.get('/session', async c => {
   const vault=new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1'
   const pinned=portrait&&vault ? await c.env.DB.prepare('SELECT zone FROM vault_limits WHERE session=?')
     .bind(session).first<{zone:string}>() : null
-  const zone=pinned?.zone??c.req.header('X-Arena-Zone')
+  const knownZone=pinned?.zone??(portrait?await visitZone(c.env,session):undefined)
+  const zone=knownZone??c.req.header('X-Arena-Zone')
   let welcome,medals
   if(portrait&&zone&&/^[A-Za-z0-9_+./-]{1,64}$/.test(zone)){
     try{
@@ -131,7 +132,7 @@ auth.get('/session', async c => {
   }
   return c.json({ connected: true, continuity:await hash("refresh:"+session), ...status, connectedAt:info.expires-lifetime,
     preferences:new URL(c.req.url).origin===local && c.env.ARENA_LOCAL_PROFILES==='1',
-    vault, welcome,portrait,medals,zone:pinned?.zone })
+    vault, welcome,portrait,medals,zone:knownZone })
 })
 
 auth.post('/welcome',async c=>{
@@ -146,7 +147,7 @@ auth.post('/welcome',async c=>{
   const session=await hash(cookie)
   const vault=new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1'
   const pinned=vault?await c.env.DB.prepare('SELECT zone FROM vault_limits WHERE session=?').bind(session).first<{zone:string}>():null
-  const zone=pinned?.zone??c.req.header('X-Arena-Zone')
+  const zone=pinned?.zone??await visitZone(c.env,session)??c.req.header('X-Arena-Zone')
   if(!zone||!/^[A-Za-z0-9_+./-]{1,64}$/.test(zone))return c.body(null,400)
   try{trainingClock(zone)}catch{return c.body(null,400)}
   return c.body(null,await saveVisit(c.env,session,body,zone))

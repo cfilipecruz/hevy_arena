@@ -24,6 +24,7 @@ db.exec(readFileSync('migrations/0014_import_mode.sql', 'utf8'))
 db.exec(readFileSync('migrations/0015_import_boundary.sql', 'utf8'))
 db.exec(readFileSync('migrations/0016_feed_boundary.sql', 'utf8'))
 db.exec(readFileSync('migrations/0017_account_visits.sql','utf8'))
+db.exec(readFileSync('migrations/0018_visit_calendar.sql','utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -115,8 +116,8 @@ async function connect(bindings = env) {
   const call = (action: string, from = origin) => app.request(base + '/' + action, {
     method: action === 'session' ? 'GET' : 'POST', headers: { Cookie: cookie, Origin: from, 'X-Arena-Portrait': '1' },
   }, bindings)
-  const visit=(body?:object)=>app.request(base+'/'+(body?'welcome':'session'),{
-    method:body?'POST':'GET',headers:{Cookie:cookie,Origin:origin,'X-Arena-Portrait':'1','X-Arena-Zone':'UTC','Content-Type':'application/json'},
+  const visit=(body?:object,zone="UTC")=>app.request(base+'/'+(body?'welcome':'session'),{
+    method:body?'POST':'GET',headers:{Cookie:cookie,Origin:origin,'X-Arena-Portrait':'1','X-Arena-Zone':zone,'Content-Type':'application/json'},
     body:JSON.stringify(body)
   },bindings)
   return { mock, call, visit, plain: () => app.request(base+'/session',{headers:{Cookie:cookie}},env) }
@@ -1298,13 +1299,15 @@ test('welcome is settled, guarded across devices and erased on disconnect',async
   expect((await (await visit()).json()).connected).toBe(false)
   const other=await connect(flags)
   settle()
-  const current=(await (await other.visit()).json()).welcome
+  const abroad=await (await other.visit(undefined,'Pacific/Auckland')).json()
+  expect(abroad.zone).toBe('UTC')
+  const current=abroad.welcome
   expect(current.mode).toBe('home')
   expect((await other.visit({...ack(current),guard:first.guard})).status).toBe(409)
   expect((await other.visit({...ack(current),action:'settings',summary:false,welcome:true,celebrate:false})).status).toBe(204)
   expect((await other.visit({...ack(current),action:'settings',summary:false,welcome:true,celebrate:false})).status).toBe(409)
   const corrected=(await (await other.visit()).json()).welcome
-  expect((await other.visit(ack(corrected))).status).toBe(204)
+  expect((await other.visit(ack(corrected),'Pacific/Auckland')).status).toBe(204)
   db.exec("UPDATE account_visits SET acknowledged=1500000000000; INSERT INTO activity SELECT session,'new',1600000000000,1 FROM connections")
   const change=(await (await other.visit()).json()).welcome
   expect(change.changes).toMatchObject({recent:1,adjusted:false})

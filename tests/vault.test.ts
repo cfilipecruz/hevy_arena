@@ -83,6 +83,18 @@ test('anonymous receipt access requires a local synthetic account and affirmativ
   db.exec('DELETE FROM connections')
   expect(db.prepare('SELECT * FROM receipt_publications').all()).toHaveLength(0)
 })
+test('private audit honors the acknowledged account calendar across devices and isolates owners',async()=>{
+  const {db,env,post,session}=await setup()
+  env.ARENA_WELCOME='1'
+  db.prepare(`INSERT INTO account_visits(account,version,acknowledged,welcome,summary,celebrate,zone)
+    VALUES(?,1,0,1,1,1,'Europe/Lisbon')`).run(cookie)
+  const before=await (await session('Pacific/Auckland')).json()
+  expect(before.zone).toBe('Europe/Lisbon')
+  expect(await (await post({zone:'Pacific/Auckland'})).json()).toMatchObject({zone:before.zone})
+  expect(await (await post({zone:'Pacific/Auckland'},other)).json()).toMatchObject({zone:'Pacific/Auckland'})
+  expect((await (await session('America/New_York')).json()).zone).toBe(before.zone)
+})
+
 
 test('a guest lookup fails closed on correction and limits requests without tracking visitors',async()=>{
   const {db,post,check}=await setup(false,true)

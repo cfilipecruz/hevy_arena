@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-feat/private-request-states based on ab2c81f. See git log -1 for the checkpoint. W3 settings and certificate requests, deadlines and private inbox recovery implemented. TypeScript, build and ten targeted Chrome cases passed with synthetic fixtures. 8787 health returned 403, so the inbox failure test used intercepted local build assets only. Next W4 verify private account integration and fix missing real-data paths. W5 prepare isolated activation, review and rollback. Existing pilot only, no remote writes. Migration 0017 and ARENA_WELCOME=1 required in the candidate. Static preview port 4173.
+feat/travel-calendar on 4a47ab4. Use git log -1 for the checkpoint. worker/welcome.ts, worker/auth.ts, worker/vault.ts. Applied 0018 to local fixture only. Auth and two audit checks, TypeScript, build and served hashes passed. Next W4 handle a missing or expired return baseline and settled-revision races. W5 private access, independent D1 and callback clearance pending. ARENA_WELCOME=1 needs 0017–18 in candidate only. Existing 430 counts stand. Preview 4173 is static.

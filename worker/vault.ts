@@ -1,3 +1,4 @@
+import {visitZone} from './welcome'
 import {Hono} from 'hono'
 import {getCookie} from 'hono/cookie'
 import type { Bindings } from './connection'
@@ -93,11 +94,12 @@ vault.post('/',async c=>{
   try{zone=new Intl.DateTimeFormat('en',{timeZone:body.zone}).resolvedOptions().timeZone}catch{return c.body(null,400)}
   const session=await hash(cookie)
   const {DB}=c.env
+  const accountZone=await visitZone(c.env,session)
   const limit=await DB.prepare(`INSERT INTO vault_limits(session,zone,minute,requests)
     SELECT session,?,unixepoch()/60,1 FROM connections WHERE session=? AND expires>unixepoch()
     ON CONFLICT(session) DO UPDATE SET minute=excluded.minute,
       requests=CASE WHEN minute=excluded.minute THEN requests+1 ELSE 1 END
-    RETURNING zone,requests`).bind(zone,session).first<{zone:string,requests:number}>()
+    RETURNING zone,requests`).bind(accountZone??zone,session).first<{zone:string,requests:number}>()
   if(!limit)return c.body(null,401)
   if(limit.requests>20)return c.body(null,429)
   if(body.action==='withdraw'){

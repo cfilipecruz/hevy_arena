@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private travel candidate · calendar continuity
+
+W4 / 2.16 / 13.19 partial. Migration 0018 preserves the training zone on welcome acknowledgement. Private audit and later connections inherit that owner’s calendar. Existing issued evidence retains its original calendar. Synthetic device change, account separation and local D1 migration passed. Remote reconciliation and calendar preference editing remain open.
 ### Private travel candidate · write and retry states
 
 W3.2 local. Preferences confirm writes with a validated reread and offer read-only retry. Certificate operations reject incomplete responses. Inbox failure requires a new read before registration. Connection, preference, receipt, lookup, welcome and local social requests have bounded waits. Browser checks used intercepted fixtures. Existing provider and visibility gates apply. W3 still needs slow-service and live integration checks.

@@ -13,6 +13,17 @@ type Visit={guard:string;version:number;revision:number;day:number;mode:'first'|
   changes?:{recent:number;adjusted:boolean;xp:number;level:number;rank:boolean;identity:boolean;
     discoveries:number;medals:number;quests:number;rewards:number;seasons:number}}
 
+// A certificate already issued in this session keeps its original calendar.
+// A new session inherits the last acknowledged account zone, even on another device.
+export async function visitZone(env:Bindings,session:string){
+  if(env.ARENA_WELCOME!=='1')return
+  const stored=await env.DB.prepare(`SELECT v.zone FROM account_visits v
+    JOIN connections c ON c.account=v.account
+    WHERE c.session=? AND c.expires>unixepoch() AND c.credentials<>''`)
+    .bind(session).first<{zone:string|null}>()
+  return stored?.zone??undefined
+}
+
 export async function visitFor(db:Bindings['DB'],session:string,revision:number,zone:string,
   calendar:ReturnType<typeof localCalendar>,proof:ReturnType<typeof confirmed>){
   const saved=await db.prepare(`SELECT version,acknowledged,welcome,summary,celebrate,snapshot FROM account_visits
@@ -85,13 +96,13 @@ export async function saveVisit(env:Bindings,session:string,body:Record<string,u
   const mute=body.action==='mute'
   // The baseline is server-derived. A replay or a second tab cannot overwrite
   // a newer acknowledgment, nor can a save cross a sync revision.
-  const result=await DB.prepare(`INSERT INTO account_visits(account,version,acknowledged,welcome,summary,celebrate,snapshot)
-    SELECT account,1,?,?,?,?,? FROM connections c WHERE session=? AND evidence_revision=? AND ${settled}
+  const result=await DB.prepare(`INSERT INTO account_visits(account,version,acknowledged,welcome,summary,celebrate,snapshot,zone)
+    SELECT account,1,?,?,?,?,?,? FROM connections c WHERE session=? AND evidence_revision=? AND ${settled}
       AND (?=0 OR EXISTS(SELECT 1 FROM account_visits WHERE account=c.account AND version=?))
     ON CONFLICT(account) DO UPDATE SET version=account_visits.version+1,acknowledged=excluded.acknowledged,
-      welcome=excluded.welcome,summary=excluded.summary,celebrate=excluded.celebrate,snapshot=excluded.snapshot
+      welcome=excluded.welcome,summary=excluded.summary,celebrate=excluded.celebrate,snapshot=excluded.snapshot,zone=excluded.zone
       WHERE account_visits.version=? RETURNING version`)
     .bind(now,Number(!mute&&next.welcome),Number(!mute&&next.summary),Number(next.celebrate),
-      JSON.stringify(stats),session,revision,body.version,body.version,body.version).first()
+      JSON.stringify(stats),zone,session,revision,body.version,body.version,body.version).first()
   return result?204:409
 }

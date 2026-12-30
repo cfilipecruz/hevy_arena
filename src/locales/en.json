@@ -1,6 +1,6 @@
 {
   "visitSettings": "Welcome and activity",
-  "visit_welcome": "Show my welcome screen",
+  "visit_eelcome": "Show my welcome screen",
   "visit_summary": "Show my activity summary",
   "visit_celebrate": "Animate celebrations",
   "visitContinue": "Continue",
