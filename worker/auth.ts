@@ -22,6 +22,7 @@ auth.use('*', async (c, next) => {
   }
   if (origin !== production && origin !== local) return c.json({ error: 'not_found' }, 404)
   if (c.req.method === 'POST' && c.req.header('Origin') !== origin) return c.body(null, 403)
+  if(c.env?.ARENA_SYNC_PILOT==='1'&&/\/(welcome|profile|vault|logout)\/?$/.test(c.req.path))return c.body(null,404)
   // Another tab can replace the HttpOnly cookie while a private dialog is open.
   // Bind operations to the same connection that supplied the displayed evidence.
   if(c.req.method==='POST'&&!c.req.path.endsWith('/start')){
@@ -111,6 +112,7 @@ auth.get('/session', async c => {
   const cookie = getCookie(c, sessionName(new URL(c.req.url).origin === production)) ?? ''
   if (!valid.test(cookie)) return c.json({ connected: false })
   const session = await hash(cookie)
+  const pilot=c.env.ARENA_SYNC_PILOT==='1'
   const info = await c.env.DB.prepare(
     `SELECT page,expires,(events_due<=unixepoch() OR events_started<>0 OR next_event IS NOT NULL) AS reconcile_due,
       max(0,checked_at-unixepoch(),busy_until-unixepoch(),
@@ -125,9 +127,11 @@ auth.get('/session', async c => {
       CASE WHEN ?=1 AND ${settled} THEN evidence_revision END AS revision
       FROM (SELECT *, (SELECT min(due) FROM workout_events WHERE session=connections.session) AS next_event
         FROM connections WHERE session=? AND expires>unixepoch() AND (credentials<>'' OR busy_until>unixepoch())) c`
-  ).bind(c.req.header('X-Arena-Portrait') === '1' ? 1 : 0, session).first<{ revision: number | null; page: number; total: number; expires: number; reconcile_due: number }>()
+  ).bind(!pilot&&c.req.header('X-Arena-Portrait') === '1' ? 1 : 0, session).first<{ revision: number | null; page: number; total: number; expires: number; reconcile_due: number }>()
   if (!info) return c.json({ connected: false })
   const { revision, ...status } = info
+  if(pilot)return c.json({connected:true,pilot:true,...status,portrait:null,vault:false,preferences:false,
+    continuity:await hash("refresh:"+session)})
   const vault=new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1'
   const pinned=revision!==null&&vault ? await c.env.DB.prepare('SELECT zone FROM vault_limits WHERE session=?')
     .bind(session).first<{zone:string}>() : null

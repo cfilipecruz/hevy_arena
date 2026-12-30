@@ -70,7 +70,7 @@ test('a failed account erase rolls back every private dependency and a retry is 
   db.exec(`INSERT INTO activity SELECT session,'workout',1234,1 FROM connections;
     INSERT INTO activity_changes SELECT session,'pending',NULL,NULL FROM connections;
     INSERT INTO workout_events(session,workout,encrypted_id) SELECT session,'pending','fixture' FROM connections;
-    INSERT INTO import_audits SELECT session,1 FROM connections;
+    INSERT INTO import_audits(session,expected) SELECT session,1 FROM connections;
     INSERT INTO import_starts SELECT session,'workout',1234,0 FROM connections;
     INSERT INTO private_profiles(account,language,guidance) SELECT account,'en',1 FROM connections;
     INSERT INTO vault_limits SELECT session,'UTC',0,0 FROM connections;

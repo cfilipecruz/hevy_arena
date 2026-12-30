@@ -8,6 +8,7 @@ export { hash, now, lifetime } from './identity'
 import type { D1Database } from '@cloudflare/workers-types'
 
 export type Bindings = {
+  ARENA_SYNC_PILOT?:string
   ARENA_TRAVEL_OWNER?:string
   ARENA_PRIVATE_VAULT?:string
   ARENA_WELCOME?:string

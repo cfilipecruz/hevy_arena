@@ -1197,6 +1197,20 @@ test('portrait spans pages without leaking IDs or combining different history re
   }
 })
 
+test('reviewed pilot reports sync without releasing training evidence or gated operations',async()=>{
+  const {call,visit,receipt}=await connect({...env,ARENA_SYNC_PILOT:'1',ARENA_WELCOME:'1',ARENA_PRIVATE_VAULT:'1'})
+  db.exec(`UPDATE connections SET page=0,events_since=unixepoch(),events_due=unixepoch()+600;
+    INSERT INTO activity SELECT session,'review',1600000000000,1 FROM connections`)
+  const response=await (await visit()).json()
+  expect(response).toMatchObject({pilot:true,connected:true,total:1,portrait:null,vault:false,preferences:false})
+  expect(response.welcome).toBeUndefined()
+  expect(response.medals).toBeUndefined()
+  expect((await visit({action:'ack'})).status).toBe(404)
+  expect((await receipt({action:'audit'})).status).toBe(404)
+  expect((await call('logout')).status).toBe(404)
+  expect((await call('disconnect')).status).toBe(204)
+})
+
 test('only a complete private portrait returns eligible starts and reconciles effort edits', async () => {
   const { call, mock, plain } = await connect()
   const record = (reps:number) => ({...workout,exercises:[{sets:[{type:'normal',reps}]}]})

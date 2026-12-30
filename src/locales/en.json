@@ -1,6 +1,6 @@
 {
   "visitSettings": "Welcome and activity",
-  "visit_eelcome": "Show my welcome screen",
+  "visit_welcome": "Show my welcome screen",
   "visit_summary": "Show my activity summary",
   "visit_celebrate": "Animate celebrations",
   "visitContinue": "Continue",
@@ -35,6 +35,7 @@
   "visitPending": "Wait for sync to finish and confirm your training time zone.",
   "visitStorage": "Cannot read contacts on this device. Try opening them again before creating an invitation.",
   "visitExpired": "Your earlier summary expired. Only newer workout starts can be counted.",
+  "pilotScope": "Private connection test. Only your sync status and workout count are available until Hevy approves personalized results.",
   "visitEvidence": "History needs review",
   "visitEvidenceHelp": "Some entries are missing set details. Check those workouts in Hevy. Arena will check for corrections automatically.",
   "visitIncomplete_one": "{{count}} workout needs verification",

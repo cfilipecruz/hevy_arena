@@ -35,6 +35,7 @@
   "visitPending": "Espera pela sincronização e confirma o fuso horário de treino.",
   "visitStorage": "Não foi possível ler os contactos neste dispositivo. Tenta abri-los novamente antes de criares um convite.",
   "visitExpired": "O resumo anterior expirou. Só é possível contar os treinos iniciados desde então.",
+  "pilotScope": "Teste de ligação privado. Até a Hevy aprovar os resultados personalizados, só tens acesso ao estado da sincronização e ao número de treinos.",
   "visitEvidence": "Histórico por confirmar",
   "visitEvidenceHelp": "Faltam dados das séries de alguns treinos. Verifica esses treinos no Hevy. A Arena procura correções automaticamente.",
   "visitIncomplete_one": "Falta confirmar {{count}} treino",
