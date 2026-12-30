@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private travel candidate · connected evidence chain
+
+W4 synthetic integration passed through the Worker router and migrated SQLite. A one-use authorization fixture imported qualifying activity, waited for reconciliation, acknowledged the private visit, issued and verified an owner receipt, rejected publication, corrected the receipt and XP after removal, and erased owner rows. W5 Worker dry run passed. No provider, online access or production evidence inferred.
 ### Private travel candidate · older returns
 
 W2 expiry recovery local. After 30 days or snapshot removal, count only eligible starts after the last acknowledgment. Explicitly label the missing comparison and omit reward deltas. Earlier corrections alone keep Home. Guard saves against changes in eligible evidence and expiration. SQLite and Chrome passed. Existing pilot health and HTML responded 200, revision matched origin/main.

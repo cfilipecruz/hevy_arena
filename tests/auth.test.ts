@@ -120,7 +120,12 @@ async function connect(bindings = env) {
     method:body?'POST':'GET',headers:{Cookie:cookie,Origin:origin,'X-Arena-Portrait':'1','X-Arena-Zone':zone,'Content-Type':'application/json'},
     body:JSON.stringify(body)
   },bindings)
-  return { mock, call, visit, plain: () => app.request(base+'/session',{headers:{Cookie:cookie}},env) }
+  const receipt=(fields:object)=> {
+    const body=JSON.stringify({zone:'UTC',...fields})
+    return app.request(base+'/vault',{method:'POST',headers:{Cookie:cookie,Origin:origin,
+      'Content-Length':String(body.length),'Content-Type':'application/json'},body},bindings)
+  }
+  return { mock, call, visit, receipt, plain: () => app.request(base+'/session',{headers:{Cookie:cookie}},env) }
 }
 
 test('encrypted connection, isolated pagination, deduplication and cascading deletion', async () => {
@@ -1276,6 +1281,41 @@ test('a failed final write rolls back the deletion and leaves the checkpoint unc
   } finally { db.exec('DROP TRIGGER reject_update') }
 })
 
+
+test('private travel flow uses imported evidence for welcome, credentials, corrections and erasure',async()=>{
+  const flags={...env,ARENA_WELCOME:'1',ARENA_PRIVATE_VAULT:'1'}
+  const {mock,call,visit,receipt}=await connect(flags)
+  const entry={...workout,start_time:'2022-01-03T08:30:00Z',exercises:[{sets:[{type:'normal',reps:8}]}]}
+  const sync=async(response:Response)=>{
+    db.exec('UPDATE connections SET checked_at=0')
+    mock.mockResolvedValueOnce(response)
+    expect((await (await call('sync')).json()).status).toBe('complete')
+  }
+  await sync(Response.json({workouts:[entry]}))
+  expect((await (await visit()).json()).welcome).toBeUndefined()
+  expect((await receipt({action:'audit'})).status).toBe(409)
+  await sync(changes([]))
+  const settled=await (await visit()).json()
+  expect(settled.portrait).toEqual([Date.parse(entry.start_time)])
+  const {version,guard,day,revision}=settled.welcome
+  expect((await visit({action:'ack',version,guard,day,revision})).status).toBe(204)
+  const issued=await receipt({action:'issue',id:'debut',consent:true})
+  expect(issued.status).toBe(200)
+  const {code}=await issued.json()
+  const check=async()=> (await (await receipt({action:'verify',code})).json()).status
+  expect(await check()).toBe('valid')
+  expect((await receipt({action:'publish',code,consent:true})).status).toBe(404)
+  db.exec('UPDATE connections SET events_due=0')
+  await sync(changes([removed]))
+  const correction=await (await visit()).json()
+  expect(correction.portrait).toEqual([])
+  expect(correction.welcome.changes).toMatchObject({recent:0,adjusted:true,xp:-100})
+  expect(await check()).toBe('corrected')
+  await call('disconnect')
+  for(const name of ['account_visits','credentials','activity','vault_limits']){
+    expect(db.prepare('SELECT count(*) AS n FROM '+name).get()?.n).toBe(0)
+  }
+})
 
 test('welcome is settled, guarded across devices and erased on disconnect',async()=>{
   const flags={...env,ARENA_WELCOME:'1'}
