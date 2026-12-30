@@ -341,7 +341,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       <button className="link" onClick={()=>guide('off')}>{t('dismiss')}</button>
     </aside>}
     {page==='seasons'?<div className="tourPage"><h1 {...heading}>{t('seasons')}</h1>
-      <SeasonTour book={book} expanded weekly={()=>go('missions',undefined,'events')}/>
+      <SeasonTour book={book} privatePlay={!personal||!!connection?.visit} expanded weekly={()=>go('missions',undefined,'events')}/>
     </div>:page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
       <Profile key={entry} entry={entry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>visit?visit.replay():go('intro')} friends={mode=>go('friends',mode)} personal={personal} visitControls={visit?.controls} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>

@@ -7,7 +7,7 @@ The cumulative submission candidate extends upstream main. The [inventory](ROADM
 | Implemented and production-validated | Restricted pilot import, creation and deletion events and expiry per pilot records. |
 | Implemented but awaiting live validation | Token refresh, scheduled event reconciliation, edits, eligibility, private progression, medal replay, weekly events, historical comparisons and bilingual onboarding. |
 | Partially implemented | Session identity and private vault, time-based discoveries, automatic goals, card archive, visit-only customization, local Friends and seasonal stamps. |
-| Missing | Durable reconnect entitlements, individual division rollover, moderated feed and coin transactions. |
+| Missing | Durable reconnect entitlements, moderated feed and coin transactions. |
 | Implemented but authorization-gated | Local D1 inbox and cooperative rounds, owner credentials and private medal evidence. |
 | Externally dependent | Exercise processing, public verification, sharing, linked social scoring, rankings, provider discovery, partner benefits and independent judge access. |
 
@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-feat/interactive-owner-journey from PR #19. The live sync pilot has 20 migrations. The private candidate requires 0021 and provider approval before activation. Demo storage is per example and browser. Weekly goal, activity summary, story and reaction tested on mobile. Resume with account quest history and discovery evidence.
+Personal seasons and #20 integrated for review. Mobile summaries, reactions, goals and archive checked. Continue with saved quest history. Pilot remains sync-only. Provider review and migration 0021 required for owner gameplay.
