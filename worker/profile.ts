@@ -51,6 +51,10 @@ export async function hasProfiles(env: Bindings) {
   return !!table
 }
 
+export async function hasVisits(env:Bindings){
+  return !!await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").bind('account_visits').first()
+}
+
 export async function hasReceipts(env: Bindings) {
   const found = await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").bind('retained_receipts').first()
   return !!found
@@ -76,6 +80,9 @@ export async function removeConnection(env: Bindings, session: string, lease?:nu
     ...(lease===undefined?[]:[
       DB.prepare('UPDATE connections SET expires=0 WHERE '+live).bind(session,lease),
     ]),
+    ...(await hasVisits(env)?[
+      DB.prepare('DELETE FROM account_visits WHERE account IN ('+owner+')').bind(...args),
+    ]:[]),
     ...(await hasReceipts(env) ? [
       DB.prepare('DELETE FROM retained_receipts WHERE account IN ('+owner+')').bind(...args),
     ] : []),

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const base = '/api/auth/hevy/'
-type Session = { zone?:string; wait_seconds?:number; preferences?:boolean; medals?:import('./earnedMedals').Evidence; vault?:boolean; connectedAt?:number; portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
+type Session = { welcome?:import("../worker/welcome").WelcomeView; zone?:string; wait_seconds?:number; preferences?:boolean; medals?:import('./earnedMedals').Evidence; vault?:boolean; connectedAt?:number; portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
 
 export function Connection({ returning, landing }: { returning: boolean, landing: React.ReactNode }) {
   const { t, i18n } = useTranslation()
@@ -75,6 +75,16 @@ export function Connection({ returning, landing }: { returning: boolean, landing
     return () => { controller.abort(); clearTimeout(timer) }
   }, [attempt, deleting, erased, deleteProblem])
 
+  async function logout(){
+    setDeleteProblem(false)
+    setDeleting(true)
+    try{
+      const response=await fetch(base+'logout',{method:'POST'})
+      if(response.status!==204)throw new Error()
+      location.replace('/')
+    }catch{setProblem(true);setDeleting(false)}
+  }
+
   async function disconnect() {
     if (!window.confirm(t('confirmDelete'))) return
     setDeleteProblem(false)
@@ -98,11 +108,12 @@ export function Connection({ returning, landing }: { returning: boolean, landing
   const active=session?.connected&&session.expires*1000>Date.now()&&!session.page&&!session.reconcile_due&&!problem&&!deleting&&!deleteProblem
   return <>
     {active &&
-      (snapshot ? <Experience connection={{checked,total:session.total,preferences:session.preferences,zone}} historyThrough={historyThrough} vault={session.vault} key={session.expires} expiry={session.expires} result={snapshot}/> :
+      (snapshot ? <Experience connection={{visit:session.welcome?{view:session.welcome,refresh:()=>setAttempt(n=>n+1)}:undefined,checked,total:session.total,preferences:session.preferences,zone}} historyThrough={historyThrough} vault={session.vault} key={session.expires} expiry={session.expires} result={snapshot}/> :
         <p>{t('pending')}</p>)}
     <section id="account" tabIndex={-1}>
     <details key={active&&snapshot?'compact':'full'} open={!active||!snapshot}>
     <summary>{t('sessionPrivacy')}</summary>
+    {session?.welcome&&<p>{t('visitNotice')}</p>}
     {returning && !session && !problem && <p>{t('sessionLoading')}</p>}
     {session?.connected && <>
       <h2>{t('connected')}</h2>
@@ -118,6 +129,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
       <button onClick={() => { setProblem(false); setAttempt(n => n + 1) }}>{t('retry')}</button>
     </>}
     {session && !session.connected && <p>{t('revoke')}</p>}
+    {session?.connected&&session.welcome&&<button disabled={deleting} onClick={logout}>{t('visitLogout')}</button>}
     {(session?.connected || problem || deleteProblem) && <button className="danger" disabled={deleting} onClick={disconnect}>{t('disconnect')}</button>}
     </details>
     </section>

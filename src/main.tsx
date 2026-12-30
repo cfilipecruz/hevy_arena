@@ -113,6 +113,7 @@ function Status() {
       {ticket && !failed && <section>
         <h2>{t('test')}</h2>
         <p>{t('privacy')}</p>
+        <p>{t('visitNotice')}</p>
         <button disabled={busy} onClick={connect}>{busy ? t('waiting') : t('connect')}</button>
       </section>}
       {fragment === 'declined' && <h2>{t('declined')}</h2>}

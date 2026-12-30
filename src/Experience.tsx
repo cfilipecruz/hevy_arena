@@ -1,3 +1,4 @@
+import {Welcome,useVisit,type VisitAccess} from './Welcome'
 import {createPortal} from 'react-dom'
 import {useExampleMedals,type Evidence} from './earnedMedals'
 import {EarnedArt} from './Medal'
@@ -10,7 +11,7 @@ import { Profile, RankHint, Story } from './Profile'
 import { Weeks, missionKey, type QuestEntry } from './Weeks'
 import { Collection } from './Collection'
 import {calendar} from './questPlan'
-import { formatted,journal } from './journal'
+import {eventFor, formatted,journal } from './journal'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next'
 import {useDisplay,personalities as icons,XP} from './Player'
@@ -45,7 +46,7 @@ function Navigation({page,visit}:{page:Destination,visit:(page:Destination)=>voi
     </button>)}</nav>
 }
 
-type Access={historyThrough?:number,vault?:boolean,connection?:{checked:number,total:number,preferences?:boolean,zone?:string}}
+type Access={historyThrough?:number,vault?:boolean,connection?:{visit?:VisitAccess,checked:number,total:number,preferences?:boolean,zone?:string}}
 export function Experience({result,expiry,connection,historyThrough,vault}:Access&{result:Result,expiry?:number}) {
   return <InboxScope><Journey connection={connection} vault={vault} historyThrough={historyThrough}
     personal data={result} expiry={expiry}/></InboxScope>
@@ -100,7 +101,9 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   const [questEntry,openQuest]=useState<QuestEntry>()
   const [entry,setEntry]=useState('yourStory')
   const [awardId,inspect]=useState<string>()
+  const visit=useVisit(connection?.visit)
   const [page,setPage] = useState<Page>(()=>{
+    if(connection?.visit)return 'home'
     const query=new URLSearchParams(location.search)
     if(!personal&&query.has('demo')&&query.has('medals'))return 'collection'
     if(personal && tips.includes("direct"))return "home"
@@ -201,6 +204,28 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     <b>{ready?fact:next}</b>
     <p>{ready?quip:t('eligible')}</p>
   </>
+  if(visit&&visit.mode!=='home'){
+    const identityCard={art:medal,copy:identity}
+    const upcoming=book.upcoming[0]
+    const mission=missions.find(m=>m.progress<m.target)
+    return <EarnedArt.Provider value={proof?.art??{}}>
+      <Welcome key={visit.mode+visit.view.guard} visit={visit} identity={identityCard} intro={[
+        {art:<Medal motif="bag"/>,copy:<><h1>{t('yourStory')}</h1>{summary}<p>{t('eligible')}</p></>},
+        identityCard,
+        {art:<Medal motif="rise"/>,copy:<><h1>{t(data.rank)}</h1>
+          <b>{t('current',{level:data.level})} · {n(data.xp)} XP</b>
+          <p>{t('until',{xp:n(data.next-data.xp),level:data.level+1})}</p></>},
+        {art:latest?<Medal motif={artwork.get(latest.id)??latest.motif} tier={latest.tier}/>:<Medal motif="bag" locked/>,
+          copy:<><h1>{t('badgeLabel')} · {n(medals.length)}</h1>
+            {latest?<><b>{medalLanguage.t(latest.motif)}</b><p>{formatted(latest.date!,i18n.language)}</p></>:<p>{t('emptyMedals')}</p>}
+            <p>{t('delta_rewards')} · {n([...book.history.keys()].filter(start=>eventFor(book,start).hits!==undefined).length)}</p></>},
+        {art:upcoming?<Medal motif={artwork.get(upcoming.id)??upcoming.motif} tier={upcoming.tier} locked/>:<Medal motif="bag"/>,
+          copy:<><h1>{t('nextUnlock')}</h1>
+            {upcoming&&<p>{medalLanguage.t(upcoming.motif)} · {medalLanguage.t(upcoming.motif+'Info',{count:upcoming.goal})}</p>}
+            <b>{t('missions')} · {mission?t(mission.id)+' '+mission.progress+'/'+mission.target:t('weekWon')}</b></>}
+      ]}/>
+    </EarnedArt.Provider>
+  }
   if(page==='intro' && ready) return <section className="hero ceremony">
     <div className="art cast"><Medal motif="bag"/><Medal motif="rise" tier={0}/><Medal motif="daylight"/></div>
     <div className="copy"><small>{t('guideLabel')}</small>
@@ -249,7 +274,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     {page==='seasons'?<div className="tourPage"><h1 {...heading}>{t('seasons')}</h1>
       <SeasonTour book={book} expanded weekly={()=>go('missions',undefined,'events')}/>
     </div>:page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
-      <Profile key={entry} entry={entry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
+      <Profile key={entry} entry={entry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection?{...connection,visitSettings:visit?.controls}:undefined} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection awardId={awardId} vault={!!expiry&&vault} historyThrough={historyThrough} first={step==='pin'} book={book} display={display}/>
     </section> : page==='missions' ? <section className="quests">

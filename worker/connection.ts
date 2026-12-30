@@ -1,6 +1,6 @@
 import { eligibility } from './eligibility'
 import {pauseInvalid,pauseReads,providerDelay,readWorkout,workoutBody} from './providerDelay'
-import { hasProfiles, hasReceipts, removeConnection } from './profile'
+import { hasVisits, hasProfiles, hasReceipts, removeConnection } from './profile'
 import { reviewReceipts } from './vault'
 import { reconcile, type Cursor } from './reconcile'
 import { hash, now, lifetime } from './identity'
@@ -8,6 +8,7 @@ export { hash, now, lifetime } from './identity'
 import type { D1Database } from '@cloudflare/workers-types'
 
 export type Bindings = {
+  ARENA_WELCOME?:string
   ARENA_LOCAL_INSPECTION?: string
   ARENA_LOCAL_RETENTION?: string
   ARENA_LOCAL_PROFILES?: string
@@ -393,6 +394,9 @@ export async function sync(env: Bindings, session: string, scheduled = false) {
 
 export async function maintain(env: Bindings) {
   await env.DB.batch([
+    ...(await hasVisits(env)?[
+      env.DB.prepare("UPDATE account_visits SET snapshot=NULL WHERE snapshot IS NOT NULL AND acknowledged<(unixepoch()-2592000)*1000"),
+    ]:[]),
     ...(await hasReceipts(env) ? [
       env.DB.prepare("DELETE FROM retained_receipts WHERE retain_until<=unixepoch() OR account IN (SELECT account FROM connections WHERE credentials='' AND busy_until<=unixepoch())"),
     ] : []),

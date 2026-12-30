@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private travel candidate · welcome (partial)
+
+W1–W2 local. With ARENA_WELCOME=1 and migration 0017, settled account history drives five optional screens and up to two return cards. Owner acknowledgement survives sign-out and reconnection. Corrections and earlier imports are separated from later starts. Disconnect erases the baseline. Account settings cover replay, summaries, welcome and motion. No social feed without authorization. Worker SQLite and mobile empty-history, retry and mute paths passed. Real-device and remote persistence pending. W3 loading, W4 connected services and W5 isolated deployment remain open. Existing 430 classifications unchanged.
 Hevy records your workouts. Arena discovers what kind of gym person you've become.
 
 Personality creates curiosity. Progression creates commitment. Rewards encourage return. Night Press stays mobile first, private by default, bilingual and free to operate. This file supersedes earlier scope lists and schedules. Other documents are implementation notes or dated evidence. Update the relevant rows with every change. Completed means implemented and checked in the candidate. Production is still the invitation-only sync pilot.

@@ -1,0 +1,97 @@
+import {hash} from './identity'
+import {localCalendar} from '../src/trainingCalendar'
+import {eventFor,journal} from '../src/journal'
+import {confirmed} from './medalEvidence'
+import {settled,startsFor} from './evidence'
+import type { Bindings } from './connection'
+
+type Settings={welcome:boolean;summary:boolean;celebrate:boolean}
+type Stored={version:number;acknowledged:number;welcome:number;summary:number;celebrate:number;snapshot:string|null}
+type Totals={sessions:number;xp:number;level:number;rank:string;identity:string;medals:number;
+  discoveries:number;quests:number;rewards:number;seasons:number;signature:string}
+type Visit={guard:string;version:number;revision:number;day:number;mode:'first'|'return'|'home';settings:Settings;
+  changes?:{recent:number;adjusted:boolean;xp:number;level:number;rank:boolean;identity:boolean;
+    discoveries:number;medals:number;quests:number;rewards:number;seasons:number}}
+
+export async function visitFor(db:Bindings['DB'],session:string,revision:number,zone:string,
+  calendar:ReturnType<typeof localCalendar>,proof:ReturnType<typeof confirmed>){
+  const saved=await db.prepare(`SELECT version,acknowledged,welcome,summary,celebrate,snapshot FROM account_visits
+    WHERE account=(SELECT account FROM connections WHERE session=? AND expires>unixepoch())`)
+    .bind(session).first<Stored>()
+  const settings:Settings=saved?{welcome:!!saved.welcome,summary:!!saved.summary,celebrate:!!saved.celebrate}:
+    {welcome:true,summary:true,celebrate:true}
+  const {data,eligible}=calendar
+  const book=journal(data,proof.earned)
+  let quests=0,rewards=0
+  const seasons=new Map<number,Set<string>>()
+  for(const [week,record] of book.history){
+    quests+=Math.min(3,record.days.length)
+    const event=eventFor(book,week)
+    if(event.hits===undefined)continue
+    rewards++
+    const date=new Date(week*86400000)
+    const season=date.getUTCFullYear()*4+Math.floor(date.getUTCMonth()/3)
+    const designs=seasons.get(season)??new Set<string>()
+    designs.add(event.key)
+    seasons.set(season,designs)
+  }
+  const fingerprint=(values:number[])=>hash(JSON.stringify([zone,values]))
+  const stats:Totals={
+    sessions:eligible.length,xp:data.xp,level:data.level,rank:data.rank,identity:data.sample>=4?data.personality:"forming",
+    medals:book.earned.length,discoveries:data.achievements.length,quests,rewards,
+    seasons:[...seasons.values()].filter(set=>set.size>=3).length,
+    signature:await fingerprint(eligible)
+  }
+  const previous:Totals|undefined=saved?.snapshot?JSON.parse(saved.snapshot):undefined
+  const view:Visit={guard:await hash(`visit:${session}:${revision}:${zone}`),version:saved?.version??0,revision,day:data.today,mode:saved?'home':'first',settings}
+  if(saved&&previous&&previous.signature!==stats.signature){
+    const old=eligible.filter(ms=>ms<=saved.acknowledged)
+    const recent=eligible.length-old.length
+    const adjusted=await fingerprint(old)!==previous.signature
+    if(settings.welcome||settings.summary){
+      view.mode='return'
+      view.changes={recent,adjusted,xp:stats.xp-previous.xp,level:stats.level-previous.level,
+        rank:stats.rank!==previous.rank,identity:stats.identity!==previous.identity,
+        discoveries:stats.discoveries-previous.discoveries,medals:stats.medals-previous.medals,quests:stats.quests-previous.quests,
+        rewards:stats.rewards-previous.rewards,seasons:stats.seasons-previous.seasons}
+    }
+  }
+  return {view,stats}
+}
+
+export type WelcomeView=Visit
+
+export async function saveVisit(env:Bindings,session:string,body:Record<string,unknown>,zone:string){
+  const {DB}=env
+  if(!['ack','settings','mute'].includes(String(body.action))||typeof body.action!=='string'||
+    !Number.isSafeInteger(body.version)||!Number.isSafeInteger(body.revision)||!Number.isSafeInteger(body.day))return 400
+  const settings=body.action==='settings'
+  if(Object.keys(body).length!==(settings?8:5)||settings&&
+    [body.welcome,body.summary,body.celebrate].some(value=>typeof value!=='boolean'))return 400
+  const revision=Number(body.revision)
+  const starts=await startsFor(DB,session,revision)
+  if(!starts)return 409
+  const now=Date.now()
+  const calendar=localCalendar(starts,zone,now)
+  const {view,stats}=await visitFor(DB,session,revision,zone,calendar,confirmed(calendar.data))
+  if(body.guard!==view.guard||body.day!==view.day||body.version!==view.version||settings&&!view.version)return 409
+  if(settings){
+    const changed=await DB.prepare(`UPDATE account_visits SET version=version+1,welcome=?,summary=?,celebrate=?
+      WHERE version=? AND account=(SELECT account FROM connections c WHERE session=? AND evidence_revision=? AND ${settled})
+      RETURNING version`).bind(Number(body.welcome),Number(body.summary),Number(body.celebrate),body.version,session,revision).first()
+    return changed?204:409
+  }
+  const next=view.settings
+  const mute=body.action==='mute'
+  // The baseline is server-derived. A replay or a second tab cannot overwrite
+  // a newer acknowledgment, nor can a save cross a sync revision.
+  const result=await DB.prepare(`INSERT INTO account_visits(account,version,acknowledged,welcome,summary,celebrate,snapshot)
+    SELECT account,1,?,?,?,?,? FROM connections c WHERE session=? AND evidence_revision=? AND ${settled}
+      AND (?=0 OR EXISTS(SELECT 1 FROM account_visits WHERE account=c.account AND version=?))
+    ON CONFLICT(account) DO UPDATE SET version=account_visits.version+1,acknowledged=excluded.acknowledged,
+      welcome=excluded.welcome,summary=excluded.summary,celebrate=excluded.celebrate,snapshot=excluded.snapshot
+      WHERE account_visits.version=? RETURNING version`)
+    .bind(now,Number(!mute&&next.welcome),Number(!mute&&next.summary),Number(next.celebrate),
+      JSON.stringify(stats),session,revision,body.version,body.version,body.version).first()
+  return result?204:409
+}

@@ -23,6 +23,7 @@ db.exec(readFileSync('migrations/0013_creation_replay.sql', 'utf8'))
 db.exec(readFileSync('migrations/0014_import_mode.sql', 'utf8'))
 db.exec(readFileSync('migrations/0015_import_boundary.sql', 'utf8'))
 db.exec(readFileSync('migrations/0016_feed_boundary.sql', 'utf8'))
+db.exec(readFileSync('migrations/0017_account_visits.sql','utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -54,7 +55,7 @@ const env = {
 } as unknown as Bindings
 afterEach(() => {
   vi.unstubAllGlobals()
-  db.exec('DELETE FROM oauth_states; DELETE FROM connections; DELETE FROM private_profiles; DELETE FROM retained_receipts')
+  db.exec('DELETE FROM oauth_states; DELETE FROM connections; DELETE FROM private_profiles; DELETE FROM retained_receipts; DELETE FROM account_visits')
 })
 function start(from = origin) {
   return app.request(base + '/start', {
@@ -114,7 +115,11 @@ async function connect(bindings = env) {
   const call = (action: string, from = origin) => app.request(base + '/' + action, {
     method: action === 'session' ? 'GET' : 'POST', headers: { Cookie: cookie, Origin: from, 'X-Arena-Portrait': '1' },
   }, bindings)
-  return { mock, call, plain: () => app.request(base+'/session',{headers:{Cookie:cookie}},env) }
+  const visit=(body?:object)=>app.request(base+'/'+(body?'welcome':'session'),{
+    method:body?'POST':'GET',headers:{Cookie:cookie,Origin:origin,'X-Arena-Portrait':'1','X-Arena-Zone':'UTC','Content-Type':'application/json'},
+    body:JSON.stringify(body)
+  },bindings)
+  return { mock, call, visit, plain: () => app.request(base+'/session',{headers:{Cookie:cookie}},env) }
 }
 
 test('encrypted connection, isolated pagination, deduplication and cascading deletion', async () => {
@@ -1268,4 +1273,43 @@ test('a failed final write rolls back the deletion and leaves the checkpoint unc
     expect(db.prepare('SELECT events_since FROM connections').get()).toMatchObject({ events_since: 0 })
     expect(db.prepare('SELECT * FROM activity').all()).toHaveLength(1)
   } finally { db.exec('DROP TRIGGER reject_update') }
+})
+
+
+test('welcome is settled, guarded across devices and erased on disconnect',async()=>{
+  const flags={...env,ARENA_WELCOME:'1'}
+  const {call,visit}=await connect(flags)
+  expect((await (await visit()).json()).welcome).toBeUndefined()
+  const settle=()=>db.exec('UPDATE connections SET page=0,events_since=unixepoch(),events_due=unixepoch()+600')
+  settle()
+  const read=async()=> (await (await visit()).json()).welcome
+  const ack=({version,revision,day,guard}:Awaited<ReturnType<typeof read>>)=>({version,revision,day,guard,action:'ack'})
+  const first=await read()
+  expect(first.mode).toBe('first')
+  expect((await visit(ack(first))).status).toBe(204)
+  expect((await visit(ack(first))).status).toBe(409)
+  expect((await read()).mode).toBe('home')
+  db.exec("INSERT INTO activity SELECT session,'old',1600000000000,1 FROM connections")
+  const backfill=await read()
+  expect(backfill.changes).toMatchObject({recent:0,adjusted:true,xp:100})
+  db.exec('DELETE FROM activity')
+  expect((await visit(ack(backfill))).status).toBe(409)
+  expect((await call('logout')).status).toBe(204)
+  expect((await (await visit()).json()).connected).toBe(false)
+  const other=await connect(flags)
+  settle()
+  const current=(await (await other.visit()).json()).welcome
+  expect(current.mode).toBe('home')
+  expect((await other.visit({...ack(current),guard:first.guard})).status).toBe(409)
+  expect((await other.visit({...ack(current),action:'settings',summary:false,welcome:true,celebrate:false})).status).toBe(204)
+  expect((await other.visit({...ack(current),action:'settings',summary:false,welcome:true,celebrate:false})).status).toBe(409)
+  const corrected=(await (await other.visit()).json()).welcome
+  expect((await other.visit(ack(corrected))).status).toBe(204)
+  db.exec("UPDATE account_visits SET acknowledged=1500000000000; INSERT INTO activity SELECT session,'new',1600000000000,1 FROM connections")
+  const change=(await (await other.visit()).json()).welcome
+  expect(change.changes).toMatchObject({recent:1,adjusted:false})
+  expect(change.settings).toEqual({welcome:true,summary:false,celebrate:false})
+  expect((await other.visit({...ack(change),action:'mute'})).status).toBe(204)
+  await other.call('disconnect')
+  expect(db.prepare('SELECT * FROM account_visits').get()).toBeUndefined()
 })
