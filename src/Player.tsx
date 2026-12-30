@@ -6,7 +6,8 @@ import {ledger} from './Ledger'
 import {useRequirement,album,metals,stageKey} from './Collection'
 
 export const personalities:Record<string,Motif>={daylight:'daylight',dawn:'dawn',night:'night',weekend:'calendar',freestyle:'bolt'}
-export const ranks=[['rookie',1],['regular',4],['veteran',8],['icon',13]] as const
+import {ranks} from './showcase'
+export {ranks} from './showcase'
 
 export function XP({value,gain=false}:{value:number,gain?:boolean}){
   const {i18n}=useTranslation()
@@ -73,7 +74,13 @@ export function useDisplay(book:Journal,example?:string){
     next[to]=slots[slot]
     save(pin,next)
   }
-  return {alias,setAlias,portraits,avatar,setAvatar,pin,wear:(id:string)=>save(id,slots),cards,slots,choices,place,move}
+  const selection=[pin,avatar?.id??'',...slots.map(item=>item?.key??'')]
+  function restore(ids:string[]){
+    if(key||ids.length!==5)return
+    changeAvatar(ids[1]!)
+    set([ids[0]!,...ids.slice(2)])
+  }
+  return {selection,restore,alias,setAlias,portraits,avatar,setAvatar,pin,wear:(id:string)=>save(id,slots),cards,slots,choices,place,move}
 }
 export type Display=ReturnType<typeof useDisplay>
 

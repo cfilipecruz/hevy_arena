@@ -1,7 +1,9 @@
+import {album,stageKey} from './showcase'
+export {album,stageKey} from './showcase'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {Medal} from './Medal'
-import {illustratedBy,formatted,stamp,type Award,type Journal} from './journal'
+import {formatted,stamp,type Award,type Journal} from './journal'
 import type {Display as ProfileDisplay} from './Player'
 import {Vault} from './Vault'
 import './album.css'
@@ -15,40 +17,9 @@ type Display={awardId?:string,vault?:boolean,historyThrough?:number,book:Journal
 const numerals=['I','II','III','IV']
 // One-off discoveries keep their original certificate. Subsequent active
 // weeks use the same month, season and year milestones as the rhythm path.
-function sustain(original:Award,weeks:number[],repeat=false){
-  const later=weeks.filter(day=>original.date!==undefined&&day>original.date)
-  return [0,4,12,52].map((goal,tier)=>{
-    if(!tier)return {...original,tier}
-    const date=later[goal-1]
-    return {...original,tier,repeat,goal,value:Math.min(goal,later.length),date}
-  })
-}
-export function album(book:Journal){
-  const cards=new Map<string,Award[]>()
-  for(const award of book.awards){
-    const path=illustratedBy(award)
-    const tier=path?.indexOf(award.id)??-1
-    const a=tier<0?award:{...award,tier}
-    const key=path?.[0]??a.family??a.id
-    if(!cards.has(key))cards.set(key,[])
-    cards.get(key)!.push(a)
-  }
-  const weeks=[...book.history.values()].map(w=>w.days[0]!)
-  return [...cards.values()].map(entries=>{
-    const visits=book.repeatsByMedal.get(entries[0]!.id)
-    const stages=entries.length===1
-      ?sustain(entries[0]!,visits?[...visits.values()]:weeks,!!visits)
-      :entries
-    stages.sort((a,b)=>a.tier-b.tier)
-    const current=stages.filter(a=>a.date!==undefined).at(-1)
-    const next=stages.find(a=>a.date===undefined)
-    return {stages,current,next,base:current??stages[0]!}
-  })
-}
 type Card=ReturnType<typeof album>[number]
 type Stage=Card['stages'][number]
 type Choice=ProfileDisplay['choices'][number]
-export const stageKey=(a:Stage)=>'repeat' in a?a.id+'@'+a.tier:a.id
 
 export function useRequirement(){
   const {t}=useTranslation()

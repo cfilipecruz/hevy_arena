@@ -1,3 +1,4 @@
+import {OwnerShowcase} from './OwnerShowcase'
 import { PrivatePreferences } from './PrivatePreferences'
 import {stageKey,useRequirement} from './Collection'
 import {useInbox,sharedAvailable} from './Inbox'
@@ -204,6 +205,7 @@ export function Profile(props:ProfileProps){
               </select>
             </label>
             <Customize {...props}/>
+            {live&&props.personal&&props.connection?.preferences&&<OwnerShowcase display={display}/>}
           </details>
         </div>
       </div>

@@ -25,6 +25,7 @@ db.exec(readFileSync('migrations/0015_import_boundary.sql', 'utf8'))
 db.exec(readFileSync('migrations/0016_feed_boundary.sql', 'utf8'))
 db.exec(readFileSync('migrations/0017_account_visits.sql','utf8'))
 db.exec(readFileSync('migrations/0018_visit_calendar.sql','utf8'))
+db.exec(readFileSync('migrations/0019_owner_showcase.sql','utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -555,6 +556,31 @@ async function localOwner(id: string) {
     }, bindings)
   }
 }
+
+test('owner display validates earned stages and clears corrected choices on reconnection',async()=>{
+  const a=await localOwner('a')
+  const b=await localOwner('b')
+  const outfit={action:'saveDisplay',consent:true,equipped:['rookie','debut','debut','','']}
+  const load={action:'loadDisplay'}
+  expect((await a(outfit)).status).toBe(403)
+  await a(settings)
+  await b(settings)
+  expect((await a(outfit)).status).toBe(409)
+  db.exec(`UPDATE connections SET page=0,events_since=unixepoch(),events_due=unixepoch()+600;
+    INSERT INTO vault_limits(session,zone,minute,requests) SELECT session,'UTC',0,0 FROM connections;
+    INSERT INTO activity SELECT session,'award',1600000000000,1 FROM connections WHERE account='a'`)
+  expect((await a({...outfit,consent:false})).status).toBe(400)
+  expect((await a({...outfit,equipped:['icon','','','','']})).status).toBe(400)
+  expect((await a({...outfit,equipped:['rookie','','debut','debut','']})).status).toBe(400)
+  expect((await a(outfit)).status).toBe(200)
+  expect((await b(outfit)).status).toBe(400)
+  expect((await b(load)).status).toBe(404)
+  expect(await (await a(load)).json()).toMatchObject({equipped:outfit.equipped,corrected:false})
+  db.exec('DELETE FROM activity')
+  expect(await (await a(load)).json()).toMatchObject({equipped:['rookie','','','',''],corrected:true})
+  expect((await a({action:'clearDisplay'})).status).toBe(204)
+  expect((await a(load)).status).toBe(404)
+})
 
 test('preferences require a live owner, consent, local gate and a closed schema', async () => {
   const first = await localOwner('a')

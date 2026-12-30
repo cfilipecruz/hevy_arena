@@ -1,3 +1,4 @@
+import {showcase} from './showcase'
 import { Hono } from 'hono'
 import { getCookie } from 'hono/cookie'
 import type { Bindings } from './connection'
@@ -19,6 +20,17 @@ profile.post('/', async c => {
   const { DB } = c.env
   const session = await hash(cookie)
   const owner = "SELECT account FROM connections WHERE session=? AND expires>unixepoch() AND credentials<>''"
+  if(body.action==='saveDisplay'||body.action==='loadDisplay'){
+    const save=body.action==='saveDisplay'
+    if(Object.keys(body).length!==(save?3:1)||save&&(body.consent!==true||!Array.isArray(body.equipped)))return c.body(null,400)
+    const result=await showcase(c.env,session,body.equipped)
+    return typeof result==='number'?c.body(null,result):c.json(result)
+  }
+  if(body.action==='clearDisplay'){
+    if(Object.keys(body).length!==1)return c.body(null,400)
+    await DB.prepare(`UPDATE private_profiles SET showcase=NULL WHERE account IN (${owner})`).bind(session).run()
+    return c.body(null,204)
+  }
   if (body.action === 'save') {
     if (Object.keys(body).length !== 4 || body.consent !== true || typeof body.guidance !== 'boolean' ||
         (body.language !== 'en' && body.language !== 'pt-PT')) return c.body(null, 400)
@@ -26,6 +38,7 @@ profile.post('/', async c => {
       SELECT account,?,? FROM connections WHERE session=? AND expires>unixepoch() AND credentials<>''
       ON CONFLICT(account) DO UPDATE SET language=excluded.language,guidance=excluded.guidance,
         consented=excluded.consented,retain_until=excluded.retain_until,
+        showcase=CASE WHEN retain_until<=unixepoch() THEN NULL ELSE showcase END,
         handle=CASE WHEN retain_until<=unixepoch() THEN excluded.handle ELSE handle END
       RETURNING retain_until`).bind(body.language, Number(body.guidance), session).first()
     return saved ? c.body(null, 204) : c.body(null, 401)
