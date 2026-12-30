@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-test/isolated-travel-worker on c220ab5. Run project Node 24 scripts/check-travel.mjs after building the client. This runs Wrangler dry packaging and local Miniflare only. Next W4 bind owner mutations to session continuity for cross-tab account replacement. W5 requires approved release review, private access over assets and API, separate authorized TRAVEL_DB, existing approved provider callback and webhook, reviewed rollback and CPU sampling. No remote activation. Candidate restricted. Local static preview 4173.
+fix/owner-session-continuity on 495a541. worker/auth.ts checks connection scope, src/ownerSession.ts provides the header, scripts/check-travel.mjs verifies denial on the isolated Worker. TypeScript, four Chrome cases, build, static asset hashes and D1 rehearsal passed. Next W5 signed update and scheduled reconciliation rehearsal using local-only fixtures. Existing restricted origin and callback remain pinned. Live approval, isolated D1 and CPU review pending.

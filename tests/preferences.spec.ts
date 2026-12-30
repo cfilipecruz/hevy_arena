@@ -6,11 +6,13 @@ import pt from '../src/locales/pt-PT.json' with {type:'json'}
 test('owner withdrawal clears other tabs and rechecks before applying',async({page,context})=>{
   const sibling=await context.newPage()
   let saved=true
+  const continuity='a'.repeat(64)
   const now=Math.floor(Date.now()/1000)
   await context.route('**/api/auth/hevy/session',route=>route.fulfill({json:{
-    connected:true,preferences:true,zone:'UTC',page:0,total:0,reconcile_due:0,expires:now+3600,portrait:[]
+    connected:true,continuity,preferences:true,zone:'UTC',page:0,total:0,reconcile_due:0,expires:now+3600,portrait:[]
   }}))
   await context.route('**/api/auth/hevy/profile',route=>{
+    expect(route.request().headers()['x-arena-continuity']).toBe(continuity)
     if(route.request().postDataJSON().action==='forget'){
       saved=false
       return route.fulfill({status:204})

@@ -1,3 +1,4 @@
+import {useOwnerHeaders} from './ownerSession'
 import {useRef,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {formatted} from './journal'
@@ -11,6 +12,7 @@ const endpoint='/api/auth/hevy/vault'
 
 export function Vault({awardId}:{awardId?:string}={}){
   const {t,i18n}=useTranslation()
+  const ownerHeaders=useOwnerHeaders()
   const lang=i18n.language
   const label=(en:string,pt:string)=>lang==='pt-PT'?pt:en
   const [book,setBook]=useState<Audit>()
@@ -75,7 +77,7 @@ export function Vault({awardId}:{awardId?:string}={}){
     offer(undefined)
     if(['issue','audit','revoke'].includes(action))type('')
     const send=async(method:string)=>{
-      const result=await fetch(endpoint,{signal,method:'POST',headers:{'Content-Type':'application/json'},
+      const result=await fetch(endpoint,{signal,method:'POST',headers:{...ownerHeaders,'Content-Type':'application/json'},
         body:JSON.stringify({action:method,zone:localZone,lang,
           ...(method==='verify'||method==='withdraw'?{code:code.trim()}:method==='retain'||method==='publish'?{code:code.trim(),consent:true}:
             method==='audit'?{}:{id:current?.id,consent:method==='issue'})})})

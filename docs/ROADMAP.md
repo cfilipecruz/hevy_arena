@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private travel candidate · cross-tab session continuity
+
+W4/W5 partial. Restricted Worker requires the connection continuity value on owner POSTs. Stale profile, vault, sync, welcome, logout and disconnect requests return 409 before changing another tab’s connection. Local candidate rehearsal with 19 migrations and expiry checks passed. Chrome owner consent, private showcase, welcome and disconnect passed with fixtures.
 ### Private candidate · isolated Worker rehearsal
 
 W5 partial. scripts/check-travel.mjs passed in a disposable local Worker with outbound requests denied. All 19 D1 migrations, disabled access, synthetic private session, duplicate acknowledgment, owner-only credential issue and verification, refusal of publication, pause and recovery, history correction and disconnect erasure checked. Remote authorization, smartphone network and live provider checks outstanding.

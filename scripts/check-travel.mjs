@@ -45,6 +45,16 @@ try{
   const read=async()=> (await runtime.dispatchFetch(api+'session',{headers})).json()
   await db.prepare("INSERT INTO activity SELECT session,'old',1600000000000,1 FROM connections").run()
   const initial=await read()
+  const disconnect=()=>runtime.dispatchFetch(api+'disconnect',{method:'POST',headers})
+  assert.equal((await disconnect()).status,409)
+  headers['X-Arena-Continuity']=secret()
+  assert.equal((await disconnect()).status,409)
+  headers['X-Arena-Continuity']=initial.continuity
+  for(const action of ['profile','sync','vault','welcome','logout','disconnect']){
+    const stale=await runtime.dispatchFetch(api+action,{method:'POST',
+      headers:{...headers,'X-Arena-Continuity':secret()}})
+    assert.equal(stale.status,409)
+  }
   assert.equal(initial.connected,true)
   assert.equal(initial.welcome?.mode,'first')
   const {guard,day,revision,version}=initial.welcome
@@ -63,7 +73,7 @@ try{
   const verify=async()=> (await (await receipt({action:'verify',code})).json()).status
   assert.equal(await verify(),'valid')
   assert.equal((await receipt({action:'publish',code,consent:true})).status,404)
-  assert.equal((await receipt({action:'verify',code},headers.Cookie.split('=')[0]+'='+secret())).status,401)
+  assert.equal((await receipt({action:'verify',code},headers.Cookie.split('=')[0]+'='+secret())).status,409)
   const other=await runtime.dispatchFetch(api+'session',{headers:{...headers,Cookie:'__Host-session='+secret()}})
   assert.equal((await other.json()).connected,false)
   await db.prepare('UPDATE travel_owner SET enabled=0').run()

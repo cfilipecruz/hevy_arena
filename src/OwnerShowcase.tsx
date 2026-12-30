@@ -1,3 +1,4 @@
+import {useOwnerHeaders} from './ownerSession'
 import {useOwnerChanges} from './profileChanges'
 import {useRetention} from './useRetention'
 import {useRef,useState} from 'react'
@@ -9,6 +10,7 @@ type Status='savedPrefs'|'visitApplied'|'visitCleaned'|'removedPrefs'|'visitNoIt
 
 export function OwnerShowcase({display}:{display:Display}){
   const {t,i18n}=useTranslation()
+  const ownerHeaders=useOwnerHeaders()
   const [expiry,expires]=useState<number>()
   const [status,notify]=useState<Status>()
   const [busy,wait]=useState<Action>()
@@ -36,7 +38,7 @@ export function OwnerShowcase({display}:{display:Display}){
     try{
       const payload=action==='saveDisplay'?{action,consent:true,equipped:display.selection}:{action}
       const response=await fetch('/api/auth/hevy/profile',{method:'POST',
-        signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json'},
+        signal:AbortSignal.timeout(15000),headers:{...ownerHeaders,'Content-Type':'application/json'},
         body:JSON.stringify(payload)})
       if(generation!==revision.current)return
       if(response.status===403){notify('visitOptIn');return}

@@ -22,6 +22,16 @@ auth.use('*', async (c, next) => {
   }
   if (origin !== production && origin !== local) return c.json({ error: 'not_found' }, 404)
   if (c.req.method === 'POST' && c.req.header('Origin') !== origin) return c.body(null, 403)
+  // Another tab can replace the HttpOnly cookie while a private dialog is open.
+  // Bind operations to the same connection that supplied the displayed evidence.
+  if(c.req.method==='POST'&&!c.req.path.endsWith('/start')){
+    const continuity=c.req.header('X-Arena-Continuity')
+    if(c.env?.ARENA_TRAVEL_OWNER!==undefined||continuity!==undefined){
+      const cookie=getCookie(c,sessionName(origin===production))??''
+      if(!/^[a-f0-9]{64}$/.test(cookie))return c.body(null,401)
+      if(!continuity||continuity!==await hash('refresh:'+await hash(cookie)))return c.body(null,409)
+    }
+  }
   if (c.req.path.endsWith('/disconnect') && c.env?.DB) return next()
   if (!c.env?.ARENA_TOKEN_KEY || !c.env?.HEVY_CLIENT_ID || !c.env.HEVY_CLIENT_SECRET || !c.env.DB) {
     return c.json({ error: 'unavailable' }, 503)

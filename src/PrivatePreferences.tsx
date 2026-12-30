@@ -1,3 +1,4 @@
+import {useOwnerHeaders} from './ownerSession'
 import {ownerChanged,useOwnerChanges} from './profileChanges'
 import {useRetention} from './useRetention'
 import { useEffect, useState } from 'react'
@@ -6,9 +7,9 @@ import { useTranslation } from 'react-i18next'
 type Choice = {language:'en'|'pt-PT'; guidance:boolean; until:number}
 type Options = { guided:boolean; preference:(value:boolean)=>void }
 
-async function request(action:'read'|'forget'|'save', signal:AbortSignal, choice?: Pick<Choice,'language'|'guidance'>) {
+async function request(ownerHeaders:Record<string,string>,action:'read'|'forget'|'save', signal:AbortSignal, choice?: Pick<Choice,'language'|'guidance'>) {
   const response = await fetch('/api/auth/hevy/profile', {
-    method:'POST', headers:{'Content-Type':'application/json'}, signal,
+    method:'POST', headers:{...ownerHeaders,'Content-Type':'application/json'}, signal,
     body:JSON.stringify(choice ? {action,consent:true,...choice} : {action}),
   })
   if(action!=='read'){
@@ -27,6 +28,7 @@ async function request(action:'read'|'forget'|'save', signal:AbortSignal, choice
 
 export function PrivatePreferences({guided,preference}:Options) {
   const {t,i18n}=useTranslation()
+  const ownerHeaders=useOwnerHeaders()
   const [stored,setStored]=useState<Choice|null>()
   const [operation,setOperation]=useState<'read'|'save'|'forget'>('read')
   const [status,setStatus]=useState<'loading'|'ready'|'savedPrefs'|'removedPrefs'|'failed'|'appliedPrefs'>('loading')
@@ -38,10 +40,10 @@ export function PrivatePreferences({guided,preference}:Options) {
     const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])
     async function run(){
       try{
-        if(operation==='save') await request('save',signal,{language,guidance:guided})
-        if(operation==='forget') await request('forget',signal)
+        if(operation==='save') await request(ownerHeaders,'save',signal,{language,guidance:guided})
+        if(operation==='forget') await request(ownerHeaders,'forget',signal)
         if(operation!=='read')ownerChanged()
-        const value=await request('read',signal)
+        const value=await request(ownerHeaders,'read',signal)
         if(controller.signal.aborted)return
         if(signal.aborted||operation==='forget'&&value!==null||operation==='save'&&
           (value?.language!==language||value.guidance!==guided))throw new Error()
@@ -84,7 +86,7 @@ export function PrivatePreferences({guided,preference}:Options) {
             if(stored.until*1000<=Date.now()){setStored(null);setStatus('ready');return}
             apply(true)
             try{
-              const fresh=await request('read',AbortSignal.timeout(15000))
+              const fresh=await request(ownerHeaders,'read',AbortSignal.timeout(15000))
               if(!fresh){setStored(null);setStatus('ready');return}
               if(fresh.language!==stored.language||fresh.guidance!==stored.guidance||fresh.until!==stored.until){
                 setStored(fresh)

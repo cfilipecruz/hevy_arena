@@ -1,3 +1,4 @@
+import {useOwnerHeaders} from './ownerSession'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { WelcomeView } from '../worker/welcome'
@@ -12,6 +13,7 @@ export function useVisit(access?:VisitAccess){
   const [status,report]=useState<'idle'|'saving'|'failed'|'saved'>('idle')
   const busy=useRef(false)
   const {t}=useTranslation()
+  const ownerHeaders=useOwnerHeaders()
   const server=access?.view
   const view=saved&&server&&saved.version>server.version?saved:server
   useEffect(()=>{
@@ -32,7 +34,7 @@ export function useVisit(access?:VisitAccess){
     report('saving')
     try{
       const response=await fetch('/api/auth/hevy/'+'welcome',{method:'POST',signal:AbortSignal.timeout(15000),
-        headers:{'Content-Type':'application/json','X-Arena-Zone':Intl.DateTimeFormat().resolvedOptions().timeZone},
+        headers:{...ownerHeaders,'Content-Type':'application/json','X-Arena-Zone':Intl.DateTimeFormat().resolvedOptions().timeZone},
         body:JSON.stringify({action,guard,day,revision,version,...options})})
       if(response.status!==204){
         throw new Error()

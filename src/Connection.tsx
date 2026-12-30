@@ -1,3 +1,4 @@
+import {OwnerSession,continuityHeader} from './ownerSession'
 import { Experience } from './Experience'
 import { portrait } from './portrait'
 import { localCalendar, trainingClock } from './trainingCalendar'
@@ -78,7 +79,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
           timer = window.setTimeout(update, Math.min(60000,info.wait_seconds*1000+250))
           return
         }
-        const sync = await fetch(base + 'sync', { method: 'POST', signal:request })
+        const sync = await fetch(base + 'sync', { method: 'POST',headers:continuityHeader(info.continuity), signal:request })
         if(sync.status===401||sync.status===403){
           if(!signal.aborted)setSession(undefined)
           throw new Error()
@@ -103,7 +104,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
     setDeleteProblem(false)
     setDeleting(true)
     try{
-      const response=await fetch(base+'logout',{method:'POST',signal:AbortSignal.timeout(15000)})
+      const response=await fetch(base+'logout',{method:'POST',headers:continuityHeader(session?.continuity),signal:AbortSignal.timeout(15000)})
       if(response.status!==204)throw new Error()
       location.replace('/')
     }catch{setProblem(true);setDeleting(false)}
@@ -114,7 +115,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
     setDeleteProblem(false)
     setDeleting(true)
     try {
-      const result = await fetch(base + 'disconnect', { method: 'POST',signal:AbortSignal.timeout(15000) })
+      const result = await fetch(base + 'disconnect', { method: 'POST',headers:continuityHeader(session?.continuity),signal:AbortSignal.timeout(15000) })
       if (result.status !== 204) throw new Error()
       setErased(true)
     } catch { setDeleteProblem(true) }
@@ -134,7 +135,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
   return <>
     {active&&snapshot&&refreshing&&<p>{t('visitStale')}</p>}
     {active &&
-      (snapshot ? <div className="accountContent" inert={refreshing} aria-busy={refreshing}><Experience connection={{visit:session.welcome?{view:session.welcome,refresh:()=>setAttempt(n=>n+1)}:undefined,checked,total:session.total,preferences:session.preferences,zone}} historyThrough={historyThrough} vault={session.vault} key={session.continuity??session.expires} expiry={session.expires} result={snapshot}/></div> :
+      (snapshot ? <div className="accountContent" inert={refreshing} aria-busy={refreshing}><OwnerSession.Provider value={session.continuity}><Experience connection={{visit:session.welcome?{view:session.welcome,refresh:()=>setAttempt(n=>n+1)}:undefined,checked,total:session.total,preferences:session.preferences,zone}} historyThrough={historyThrough} vault={session.vault} key={session.continuity??session.expires} expiry={session.expires} result={snapshot}/></OwnerSession.Provider></div> :
         <AccountLoading announce={false} label={t('pending')}/>)}
     <section id="account" tabIndex={-1}>
     <details key={active&&snapshot&&!refreshing?'compact':'full'} open={!active||!snapshot||refreshing}>
