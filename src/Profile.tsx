@@ -76,7 +76,7 @@ export function preferences(){
 }
 
 type ProfileProps={entry:string,language:(lng:string)=>void,vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
-  data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,connection?:{visitSettings?:React.ReactNode,checked:number,total:number,preferences?:boolean,zone?:string}}
+  data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,visitControls?:React.ReactNode,connection?:{checked:number,total:number,preferences?:boolean,zone?:string}}
 
 function Settings(props:ProfileProps) {
   const {t,i18n}=useTranslation()
@@ -110,7 +110,7 @@ function Settings(props:ProfileProps) {
       <label><input type="checkbox" aria-label={t("guidance")} checked={guided} onChange={e=>preference(e.target.checked)}/>
         <span>{t("guidance")}<em>{t('guideNote')}</em></span></label>
 
-      {connection?.visitSettings??(data.days>=4&&<button className="link" onClick={replay}>{t('again')} ↻</button>)}
+      {props.visitControls??(data.days>=4&&<button className="link" onClick={replay}>{t('again')} ↻</button>)}
       <p>{t('calendarPolicy',{zone:connection?.zone??Intl.DateTimeFormat().resolvedOptions().timeZone})}</p>
     </section>
     <section>

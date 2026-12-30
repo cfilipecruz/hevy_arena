@@ -37,7 +37,7 @@ export function comparison(book:Journal,span:2|4|8,back:number,end=book.current)
 
 export type QuestEntry='goal'|'events'|'weeklyCard'
 
-export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{initialQuest?:QuestEntry,trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
+export function Weeks({persistent,initialQuest,book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{persistent:boolean,initialQuest?:QuestEntry,trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
   const {t,i18n}=useTranslation()
   const {aim,choose,following,follow}=tracking
   const practice=trial?.state?.rounds??[]
@@ -62,6 +62,7 @@ export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp
     set(key);link(false);open(undefined);reveal()
     if(extras.includes(key))note(key)
   }
+  const [scene,turn]=useState(0)
   const [mode,set]=useState(initialQuest==='events'?'events':initialQuest==='weeklyCard'?'weeklyCard':'nowWeek')
   const [span,resize]=useState<2|4|8>(4)
   const [linked,link]=useState(false)
@@ -76,6 +77,14 @@ export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp
   const start=mode==='ahead'?book.current+7:mode==='past'?current?.start??book.current:book.current
   const basis=plan(book,start)
   const extra=echo(book,start)
+  const chapter=current&&[
+    <div key="days"><h3>{t('days')}</h3>{current.days.map(day=><p key={day}>{date(day)}</p>)}</div>,
+    <div key="xp"><h3>{t('identity')} · {t(current.identity)}</h3>
+      <XP value={current.xp} gain/><p>{current.total.toLocaleString(i18n.language)} XP · {t('weekTotal')}</p></div>,
+    <div key="rewards"><h3>{t('badgeLabel')} · {current.awards.length}</h3>
+      {current.awards.map(award=><p key={award.id}>{t(award.motif)}</p>)}
+      <p>{t('missionCount')} · {Math.min(3,current.days.length)}</p></div>
+  ]
   const previous=current?entries[entries.indexOf(current)+1]:undefined
   const goals=[1,2,3]
   const week=calendar(book)
@@ -103,6 +112,13 @@ export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp
         <button key={key} aria-pressed={tab===key} onClick={()=>visit(key)}>{t(key==='nowWeek'?'forYou':key==='archive'?'history':key)}</button>)}
     </div>
     {mode==='nowWeek'&&<>
+      {week.basis.count<week.ceiling&&<label>{t('weeklyDifficulty')}
+        <select value={aim??0} onChange={event=>choose(Number(event.target.value)||undefined)}>
+          <option value={0}>{t('recommendedGoal')} · {t('questDays',{count:week.target})}</option>
+          {goals.filter(goal=>goal>week.basis.count&&goal<=week.ceiling).map(goal=>
+            <option key={goal} value={goal}>{t('questDays',{count:goal})} · {scores[goal-1]} XP</option>)}
+        </select>
+      </label>}
       <Featured showRules={initialQuest==='goal'} {...tracking} book={book} goal={target} title={t(missionKey(start,target))} recap={recap}
         why={basis.weeks?t('basis',basis):t('begin')}/>
     </>}
@@ -146,6 +162,15 @@ export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp
     </>:mode==='weeklyCard'?current?<article key={current.start} className="paper">
       {linked&&<div><button onClick={()=>{link(false);set('versus');reveal()}}>← {t('backCompare')}</button></div>}
       <small>ARENA / {range(current.start)}</small>
+      <details onToggle={e=>{if(!e.currentTarget.open)turn(0)}}>
+        <summary>{t('weekStory')}</summary>
+        <div aria-live="polite">{chapter?.[scene]}</div>
+        <div className="pills">
+          <button disabled={!scene} onClick={()=>turn(scene-1)}>{t('visitBack')}</button>
+          <span>{scene+1} / 3</span>
+          <button onClick={()=>turn((scene+1)%3)}>{t(scene===2?'again':'visitContinue')}</button>
+        </div>
+      </details>
       <h2>{t(current.days.length===1?'single':current.days.length===2?'doubleWeek':'fullWeek')}</h2>
       {seal&&<details className="syncSeal"><summary>✦ {t('matchSeal')}</summary><p>{t('matchDetail')}</p></details>}
       {echo(book,current.start).hit!==undefined && <b>★ {t('echoWon')}</b>}
@@ -170,7 +195,7 @@ export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp
       <div className="pills" role="group" aria-label={t('reactions')}>
         {['applause','grit','surprise'].map(id=><button key={id} aria-pressed={reactions[current.start]===id}
           onClick={()=>react(current.start,reactions[current.start]===id?'':id)}>{t(id)}</button>)}
-      </div><small>{t('privateReaction')}</small>
+      </div><small>{t(persistent?'savedReaction':'privateReaction')}</small>
     </article>:<p>{t('noArchive')}</p>:mode==='past'&&!current?<p>{t('noPast')}</p>:<>
       <section className="weekPlan">
       <div className="weekLabel"><h2>{mode==='nowWeek'?t('road'):range(start)}</h2><b>{t('questsStatus',{count:Math.min(basis.count,3)})}</b></div>

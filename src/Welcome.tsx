@@ -1,46 +1,58 @@
+import type {Choices,Choice} from './choices'
 import {useOwnerHeaders} from './ownerSession'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { WelcomeView } from '../worker/welcome'
 
-export type VisitAccess={view:WelcomeView;refresh:()=>void}
+export type VisitAccess={view:WelcomeView;refresh:()=>void;demoKey?:string}
 type Preferences=WelcomeView['settings']
 type Card={art:ReactNode;copy:ReactNode}
 
 export function useVisit(access?:VisitAccess){
   const [mode,show]=useState<WelcomeView['mode']|'replay'>(access?.view.mode??'home')
+  const [delta,compare]=useState<WelcomeView['changes']>()
   const [saved,remember]=useState<WelcomeView>()
   const [status,report]=useState<'idle'|'saving'|'failed'|'saved'>('idle')
   const busy=useRef(false)
   const {t}=useTranslation()
   const ownerHeaders=useOwnerHeaders()
   const server=access?.view
-  const view=saved&&server&&saved.version>server.version?saved:server
+  const current=saved&&server&&saved.version>server.version?saved:server
   useEffect(()=>{
-    if(server?.mode==='home'&&(mode==='return'||mode==='first'&&!saved&&server.version>0))show('home')
-  },[server?.mode,server?.version,mode,saved])
-  if(!view||!access)return
+    if(!access?.demoKey&&server?.mode==='home'&&(mode==='return'||mode==='first'&&!saved&&server.version>0))show('home')
+  },[server?.mode,server?.version,mode,saved,access?.demoKey])
+  if(!current||!access)return
+  const view=delta?{...current,changes:delta}:current
   const {guard,day,revision,version,settings}=view
   function finish(mute:boolean){
+    if(mode==='return'&&access?.demoKey&&!mute){
+      compare(undefined)
+      show('home')
+      return
+    }
     if(mode==='replay'){
       show('home')
       return
     }
     void save(mute?'mute':'ack')
   }
-  async function save(action:'ack'|'mute'|'settings',options?:Preferences){
+  async function save(action:'ack'|'mute'|'settings'|'choice',options?:Preferences,choice?:Choice,choices?:Choices){
     if(busy.current)return
     busy.current=true
     report('saving')
     try{
-      const response=await fetch('/api/auth/hevy/'+'welcome',{method:'POST',signal:AbortSignal.timeout(15000),
-        headers:{...ownerHeaders,'Content-Type':'application/json','X-Arena-Zone':Intl.DateTimeFormat().resolvedOptions().timeZone},
-        body:JSON.stringify({action,guard,day,revision,version,...options})})
-      if(response.status!==204){
-        throw new Error()
-      }
       const updated=options??(action==='mute'?{...settings,welcome:false,summary:false}:settings)
-      remember({...view!,version:version+1,mode:'home',settings:updated})
+      const next:WelcomeView={...view!,version:version+1,mode:'home',settings:updated,choices:choices??view!.choices}
+      if(access!.demoKey){
+        localStorage.setItem(access!.demoKey,JSON.stringify({settings:updated,choices:next.choices,version:next.version}))
+      }else{
+        const response=await fetch('/api/auth/hevy/welcome',{method:'POST',signal:AbortSignal.timeout(15000),
+          headers:{...ownerHeaders,'Content-Type':'application/json','X-Arena-Zone':Intl.DateTimeFormat().resolvedOptions().timeZone},
+          body:JSON.stringify({action,guard,day,revision,version,...options,choice})})
+        if(response.status!==204)throw new Error()
+      }
+      remember(next)
+      compare(undefined)
       report('saved')
       show('home')
       access!.refresh()
@@ -58,7 +70,13 @@ export function useVisit(access?:VisitAccess){
     {feedback}
     <button className="link" onClick={()=>{report('idle');show('replay')}}>{t('again')} ↻</button>
   </fieldset>
-  return {view,mode,controls,saving,feedback,finish}
+  function workout(change:NonNullable<WelcomeView['changes']>){
+    if(access?.demoKey&&(settings.summary||settings.welcome)){
+      compare(change)
+      show('return')
+    }
+  }
+  return {workout,saveChoice:(choice:Choice,choices:Choices)=>save('choice',undefined,choice,choices),replay:()=>show('replay'),view,mode,controls,saving,feedback,finish}
 }
 
 export function Welcome({visit,intro,identity}:{
