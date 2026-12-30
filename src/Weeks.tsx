@@ -37,7 +37,7 @@ export function comparison(book:Journal,span:2|4|8,back:number,end=book.current)
 
 export type QuestEntry='goal'|'events'|'weeklyCard'
 
-export function Weeks({persistent,initialQuest,book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{persistent:boolean,initialQuest?:QuestEntry,trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
+export function Weeks({savedGoals,forgetGoals,persistent,initialQuest,book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{savedGoals:Record<number,number>,forgetGoals:()=>void,persistent:boolean,initialQuest?:QuestEntry,trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
   const {t,i18n}=useTranslation()
   const {aim,choose,following,follow}=tracking
   const practice=trial?.state?.rounds??[]
@@ -113,7 +113,7 @@ export function Weeks({persistent,initialQuest,book,reactions,react,guided,seen,
     </div>
     {mode==='nowWeek'&&<>
       {week.basis.count<week.ceiling&&<label>{t('weeklyDifficulty')}
-        <select value={aim??0} onChange={event=>choose(Number(event.target.value)||undefined)}>
+        <select value={aim&&aim>week.basis.count?aim:0} onChange={event=>choose(Number(event.target.value)||undefined)}>
           <option value={0}>{t('recommendedGoal')} · {t('questDays',{count:week.target})}</option>
           {goals.filter(goal=>goal>week.basis.count&&goal<=week.ceiling).map(goal=>
             <option key={goal} value={goal}>{t('questDays',{count:goal})} · {scores[goal-1]} XP</option>)}
@@ -137,6 +137,26 @@ export function Weeks({persistent,initialQuest,book,reactions,react,guided,seen,
       <Network key={jump} embedded entry={jump} initial=""/></>:mode==='archive'?<>
       <BoardInbox jump={visit} archive/>
       {!!ended&&<button className="teamReturn" onClick={()=>visit('friends')}><Medal motif="link"/>{t('practiceTag')} · {t('roundHistory')} · {ended} →</button>}
+      <details className="recapGoals">
+        <summary>{t('goalLog')} · {Object.keys(savedGoals).length}</summary>
+        <p>{t('goalLogHint')}</p>
+        {!Object.keys(savedGoals).length?<p>{t('noSavedGoals')}</p>:<>
+          {Object.entries(savedGoals).sort(([a],[b])=>Number(b)-Number(a)).map(([key,goal])=>{
+            const monday=Number(key)
+            const record=book.history.get(monday)
+            const count=record?.days.length??0
+            return <article key={key}>
+              <small>{range(monday)}</small>
+              <h3>{t(missionKey(monday,goal))}</h3>
+              <p>{t(count>=goal?'done':'ended')} · {Math.min(count,goal)} / {goal}</p>
+              {record&&<button className="link" onClick={()=>recap(monday)}>{t('weeklyCard')}</button>}
+              {goal>week.basis.count&&goal<=week.ceiling&&
+                <button onClick={()=>{choose(goal);visit('nowWeek')}}>{t('repeatTarget')}</button>}
+            </article>
+          })}
+          <button className="link" onClick={forgetGoals}>{t('forgetGoals')}</button>
+        </>}
+      </details>
       <Archive {...board}/>
     </>:mode==='friends'?<FriendQuests teamUp={teamUp} trial={trial}/>:mode==='events'?<Events book={book} following={following} follow={follow} recap={recap}/>:mode==='versus'?<>
       <PastRace ceiling={week.ceiling} book={book} visit={visit} choose={choose}/>

@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-Personal seasons and #20 integrated for review. Mobile summaries, reactions, goals and archive checked. Continue with saved quest history. Pilot remains sync-only. Provider review and migration 0021 required for owner gameplay.
+PR #21 merged into #20 at 23759d07f47a. Production approval pending. Quest history follows on feat/weekly-goal-history. Synthetic mobile repeat and erasure plus Worker SQLite rollover passed. Continue discovery evidence. Hevy activation and migration 0021 remain gated.

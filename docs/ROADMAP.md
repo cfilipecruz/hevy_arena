@@ -7,7 +7,7 @@
 
 ## Interactive visits and weekly choices
 
-3.29, 7.07, 7.17, 8.05 and 15.07 partial. Browser-local samples and gated owner choices cover feedback, feasible difficulty, weekly targets, rematches, event tracking and story reactions. Worker migration 0021 remains private. Saved goal history, full discovery records and hosted account checks remain open. No change to XP or provider scope.
+3.29, 7.07, 7.17, 8.05 and 15.07 partial. Browser-local samples and gated owner choices cover feedback, feasible difficulty, weekly targets, rematches, event tracking and story reactions. Worker migration 0021 remains private. Quests → History now restores up to 26 weeks of selected goals. Corrections recalculate results. Feasible repeat and private erasure passed locally. Full discovery records and hosted checks remain open. No change to XP or provider scope.
 ## Goal delivery · current review
 
 26 commits after the repeated-page fix through 243f050 changed 47 implementation, migration, test and rehearsal files. No product edits in the working tree at inspection. The acceptance register is authoritative. Two completions bring the local total to 200/430 (46.51%). Candidate completion and live clearance are separate. No extra denominator for the W1–W5 overlay.
@@ -432,7 +432,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 7.14 P completion **[Complete]**
 - [ ] 7.15 P rewards **[Partial]**
 - [ ] 7.16 P history **[Complete]**
-- [ ] 7.17 M saved goals **[Partial]**
+- [ ] 7.17 M saved goals, rollover, repeat and erasure in the candidate. Live storage gated **[Partial]**
 - [ ] 7.18 M solo rematches **[Partial]**
 - [ ] 7.19 P calendar **[Complete]**
 - [ ] 7.20 P day detail **[Complete]**

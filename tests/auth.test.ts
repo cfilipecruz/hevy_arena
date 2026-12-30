@@ -1393,7 +1393,15 @@ test('private travel flow uses imported evidence for welcome, credentials, corre
   const choice={kind:'goal',goal:1}
   expect((await visit({...write,choice})).status).toBe(204)
   expect((await visit({...write,choice})).status).toBe(409)
-  expect((await (await visit()).json()).welcome.choices.aim.goal).toBe(1)
+  const restored=(await (await visit()).json()).welcome
+  expect(restored.choices.aim.goal).toBe(1)
+  const priorWeek=restored.choices.aim.week-7
+  db.prepare("UPDATE account_visits SET choices=json_set(choices,'$.aim.week',?)").run(priorWeek)
+  const archive=(await (await visit()).json()).welcome.choices
+  expect(archive.aim).toBeUndefined()
+  expect(archive.goals[priorWeek]).toBe(1)
+  expect((await visit({...write,version:restored.version,choice:{kind:'forgetGoals'}})).status).toBe(204)
+  expect((await (await visit()).json()).welcome.choices.goals).toEqual({})
   const issued=await receipt({action:'issue',id:'debut',consent:true})
   expect(issued.status).toBe(200)
   const {code}=await issued.json()
