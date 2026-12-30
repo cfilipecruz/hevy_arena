@@ -35,8 +35,7 @@ type Card=ReturnType<typeof album>[number]
 type Stage=Card['stages'][number]
 export const stageKey=(a:Stage)=>'repeat' in a?a.id+'@'+a.tier:a.id
 
-export function eligibleDisplay(book:Journal,level:number){
-  const cards=album(book)
+export function eligibleDisplay(book:Journal,level:number,cards=album(book)){
   const titles=new Set<string>(ranks.filter(([,minimum])=>level>=minimum).map(([id])=>id))
   for(const entry of book.earned)titles.add(entry.id)
   const avatars=new Set<string>()

@@ -3,6 +3,38 @@ import en from '../src/locales/en.json' with {type:'json'}
 import pt from '../src/locales/pt-PT.json' with {type:'json'}
 
 
+test('a corrected history clears equipment without silently re-equipping it on recovery',async({page})=>{
+  await page.clock.install()
+  const now=Math.floor(Date.now()/1000)
+  const earned=Array.from({length:12},(_,i)=>(now-(i+1)*604800)*1000)
+  let portrait=earned
+  await page.route('**/api/auth/hevy/session',route=>route.fulfill({json:{
+    connected:true,preferences:true,zone:'UTC',page:0,total:portrait.length,reconcile_due:0,expires:now+3600,portrait
+  }}))
+  await page.goto('/#connected')
+  await page.getByText(en.skip,{exact:true}).click()
+  await page.locator('.avatarJump').click()
+  const editor=page.locator('.wardrobe')
+  await editor.locator('summary').click()
+  const title=editor.getByLabel(en.titleChoice)
+  const avatar=editor.getByLabel(en.avatarChoice)
+  await title.selectOption({index:2})
+  await avatar.selectOption({index:1})
+  await editor.locator('.customize select').nth(1).selectOption({index:1})
+  await expect(page.locator('.podium details')).toHaveCount(1)
+  portrait=[]
+  await page.clock.fastForward(61000)
+  await expect(title).toHaveValue('')
+  await expect(avatar).toHaveValue('')
+  await expect(page.locator('.podium details')).toHaveCount(0)
+  portrait=earned
+  await page.clock.fastForward(61000)
+  await expect(avatar.locator('option').nth(1)).toBeAttached()
+  await expect(title).toHaveValue('')
+  await expect(avatar).toHaveValue('')
+  await expect(page.locator('.podium details')).toHaveCount(0)
+})
+
 test('private showcase saves system IDs only and restores the chosen rank on mobile',async({page})=>{
   await page.setViewportSize({width:360,height:800})
   const now=Math.floor(Date.now()/1000)

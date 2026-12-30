@@ -186,7 +186,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     return copy
   },[proof,i18n,i18n.language])
   const [reactions,save]=useState<Record<number,string>>({})
-  const display=useDisplay(book,example)
+  const display=useDisplay(book,data.level,example)
   const n = (value:number)=>value.toLocaleString(i18n.language)
   const medals=book.collected
   const latest=medals[0]

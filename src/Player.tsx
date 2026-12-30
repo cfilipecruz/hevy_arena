@@ -6,7 +6,7 @@ import {ledger} from './Ledger'
 import {useRequirement,album,metals,stageKey} from './Collection'
 
 export const personalities:Record<string,Motif>={daylight:'daylight',dawn:'dawn',night:'night',weekend:'calendar',freestyle:'bolt'}
-import {ranks} from './showcase'
+import {eligibleDisplay,ranks} from './showcase'
 export {ranks} from './showcase'
 
 export function XP({value,gain=false}:{value:number,gain?:boolean}){
@@ -15,7 +15,7 @@ export function XP({value,gain=false}:{value:number,gain?:boolean}){
 }
 
 // Never persist an account's choices or reconstruct a private training profile on a shared device.
-export function useDisplay(book:Journal,example?:string){
+export function useDisplay(book:Journal,level:number,example?:string){
   const key=example?'arena.showcase.'+example:undefined
   const [values,set]=useState<string[]>(()=>{
     if(key)try{
@@ -41,6 +41,16 @@ export function useDisplay(book:Journal,example?:string){
   const [avatarId,changeAvatar]=useState(()=>{
     try{return key?localStorage.getItem(key+'.avatar')??'':''}catch{return ''}
   })
+  // Recheck on the render that publishes corrected evidence. Clear the stored
+  // selections too, so a later unlock cannot silently equip them again.
+  const validate=useMemo(()=>eligibleDisplay(book,level,cards),[book,level,cards])
+  const safe=validate([values[0]??'',avatarId,...values.slice(1)])
+  const pin=key?values[0]??'':safe[0]!
+  if(!key){
+    if(avatarId!==safe[1])changeAvatar(safe[1]!)
+    const next=[pin,...safe.slice(2)]
+    if(next.some((value,i)=>value!==(values[i]??'')))set(next)
+  }
   const avatar=portraits.find(art=>art.id===avatarId)
   function setAvatar(id:string){
     if(id&&!portraits.some(art=>art.id===id))return
@@ -54,7 +64,6 @@ export function useDisplay(book:Journal,example?:string){
     used.add(choice.root)
     return choice
   })
-  const pin=values[0]??''
   function save(title:string,items:typeof slots){
     const next=[title,...items.map(s=>s?.key??'')]
     set(next)
@@ -77,6 +86,7 @@ export function useDisplay(book:Journal,example?:string){
   const selection=[pin,avatar?.id??'',...slots.map(item=>item?.key??'')]
   function restore(ids:string[]){
     if(key||ids.length!==5)return
+    ids=validate(ids)
     changeAvatar(ids[1]!)
     set([ids[0]!,...ids.slice(2)])
   }
