@@ -23,7 +23,7 @@ async function candidate(env:Restricted):Promise<Bindings|undefined>{
   const allowed=await env.TRAVEL_DB.prepare(`SELECT 1 FROM travel_owner
     WHERE singleton=1 AND account=? AND enabled=1
     AND NOT EXISTS(SELECT 1 FROM connections WHERE account<>?)
-    AND EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='account_visits')
+    AND EXISTS(SELECT 1 FROM pragma_table_info('account_visits') WHERE name='choices')
     AND EXISTS(SELECT 1 FROM pragma_table_info('credentials') WHERE name='connected')
     AND EXISTS(SELECT 1 FROM pragma_table_info('private_profiles') WHERE name='showcase')`)
     .bind(env.ARENA_TRAVEL_OWNER,env.ARENA_TRAVEL_OWNER).first()

@@ -1,3 +1,5 @@
+import {totals,changes} from './visitTotals'
+import {changeChoice,restoreChoices,type Choices,type Choice} from './choices'
 import {Welcome,useVisit,type VisitAccess} from './Welcome'
 import {createPortal} from 'react-dom'
 import {useExampleMedals,type Evidence} from './earnedMedals'
@@ -67,7 +69,14 @@ export function Demo() {
 
 function Journey({data:base,example,connection,expiry,personal,historyThrough,vault}:Access&{example?:string,data:Result&{medals?:Evidence},expiry?:number,personal:boolean}) {
   const { t, i18n } = useTranslation()
-  const [practice,simulate]=useState<number>()
+  const rehearsalKey=personal||!example?undefined:'arena.replay.'+example
+  const [practice,simulate]=useState<number|undefined>(()=>{
+    if(!rehearsalKey)return
+    try{
+      const value=localStorage.getItem(rehearsalKey)
+      if(value&&/^[0-3]$/.test(value))return Number(value)
+    }catch{ /* Storage may be disabled. */ }
+  })
   const data=useMemo(()=>personal||practice===undefined?base:rehearse(base,practice),[personal,base,practice])
   const {personality:id, sample:size, matches, days, weeks, missions} = data
   const ready = size>=4
@@ -101,11 +110,22 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   const [questEntry,openQuest]=useState<QuestEntry>()
   const [entry,setEntry]=useState('yourStory')
   const [awardId,inspect]=useState<string>()
-  const visit=useVisit(connection?.visit)
+  const [demoVisit]=useState<VisitAccess|undefined>(()=>{
+    if(personal||!example)return
+    const demoKey='arena.sample.visit.'+example
+    try{
+      const cached=JSON.parse(localStorage.getItem(demoKey)??'null')
+      return {demoKey,refresh:()=>{},view:{guard:example,version:cached?.version??0,day:data.today,revision:0,
+        mode:cached||new URLSearchParams(location.search).has('medals')?'home':'first',
+        settings:cached?.settings??{welcome:true,summary:true,celebrate:true},choices:cached?.choices??{}}}
+    }catch{return}
+  })
+  const visit=useVisit(personal?connection?.visit:demoVisit)
   const [page,setPage] = useState<Page>(()=>{
     if(connection?.visit)return 'home'
     const query=new URLSearchParams(location.search)
     if(!personal&&query.has('demo')&&query.has('medals'))return 'collection'
+    if(demoVisit)return 'home'
     if(personal && tips.includes("direct"))return "home"
     try { if(expiry && sessionStorage.getItem('arena.seen')===String(expiry)) return 'home' } catch { /* optional */ }
     return 'intro'
@@ -129,10 +149,28 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   },[visit?.view.settings.celebrate])
   const [privacy,openPrivacy]=useState<'manual'|'shared'>()
   const friendsFocus = useRef<HTMLDivElement>(null)
-  const [picked,pick]=useState<{week:number,goal:number,from?:number}>()
+  const [temporary,setTemporary]=useState<Choices>(()=>{
+    if(rehearsalKey&&practice!==undefined){
+      try{return JSON.parse(localStorage.getItem(rehearsalKey+'.choices')??'{}')??{}}catch{return {}}
+    }
+    return {}
+  })
+  const [storageFailed,storageError]=useState(false)
+  useEffect(()=>{
+    if(!rehearsalKey)return
+    try{
+      if(practice===undefined){
+        localStorage.removeItem(rehearsalKey)
+        localStorage.removeItem(rehearsalKey+'.choices')
+      }else{
+        localStorage.setItem(rehearsalKey,String(practice))
+        localStorage.setItem(rehearsalKey+'.choices',JSON.stringify(temporary))
+      }
+      storageError(false)
+    }catch{storageError(true)}
+  },[practice,rehearsalKey,temporary])
   const [day,markDay]=useState<number>()
   const [trial,updateTrial]=useState<Practice>()
-  const [following,follow]=useState<number>()
   useEffect(()=>{
     // Only the destination is stored. History never contains an identity or training evidence.
     function restore(event:PopStateEvent){
@@ -185,7 +223,21 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     copy.addResources('pt-PT','translation',proof['pt-PT'])
     return copy
   },[proof,i18n,i18n.language])
-  const [reactions,save]=useState<Record<number,string>>({})
+  const durable=practice===undefined?visit:undefined
+  const choices=restoreChoices(durable?.view.choices??temporary,book)
+  const {aim:picked,following,reactions={},feedback={}}=choices
+  function selectChoice(choice:Choice){
+    const changed=changeChoice(choices,choice,book,id)
+    if(!changed)return
+    if(durable)void durable.saveChoice(choice,changed)
+    else setTemporary(changed)
+  }
+  const observation=ready&&<fieldset disabled={visit?.saving}>
+    <legend>{t('fitQuestion')}</legend>
+    <div className="pills">{['fits','miss'].map(answer=><button key={answer} aria-pressed={feedback[id]===answer}
+      onClick={()=>selectChoice({kind:'feedback',identity:id,id:feedback[id]===answer?'':answer})}>{t(answer)}</button>)}</div>
+    {feedback[id]==='miss'&&<p>{t('fitExplain')}</p>}
+  </fieldset>
   const display=useDisplay(book,data.level,example)
   const n = (value:number)=>value.toLocaleString(i18n.language)
   const medals=book.collected
@@ -279,6 +331,8 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       <Medal motif={display.avatar?.motif??icons[data.personality]??'bag'}/><span>{display.alias.trim()||t('profile')}</span>
     </button>,header)}
     <Navigation page={page==='intro'||page==='reveal'?'home':page} visit={key=>{inspect(undefined);guide('off');go(key)}}/>
+    {storageFailed&&<p role="alert">{t('visitFailed')}</p>}
+    {page!=='profile'&&practice===undefined&&visit?.feedback}
     {step!=='off'&&<aside className="coach">
       <div><small>{t(step==='points'?'rank':step==='pin'?'collection':'weekly')}</small>
       <p>{t(step==='points'?'guideXP':step==='pin'?'guideMission':'guideEnd')}</p></div>
@@ -289,24 +343,31 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     {page==='seasons'?<div className="tourPage"><h1 {...heading}>{t('seasons')}</h1>
       <SeasonTour book={book} privatePlay={!personal||!!connection?.visit} expanded weekly={()=>go('missions',undefined,'events')}/>
     </div>:page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
-      <Profile key={entry} entry={entry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection?{...connection,visitSettings:visit?.controls}:undefined} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
+      <Profile key={entry} entry={entry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>visit?visit.replay():go('intro')} friends={mode=>go('friends',mode)} personal={personal} visitControls={visit?.controls} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection awardId={awardId} vault={!!expiry&&vault} historyThrough={historyThrough} first={step==='pin'} book={book} display={display}/>
     </section> : page==='missions' ? <section className="quests">
       <div className="boardTop">
         <h1 {...heading}>{t('missions')}</h1>
         {!personal&&<div className="demoTools">
-          {practice!==undefined&&practice<3&&<button onClick={()=>simulate(practice+1)}>{t('demoDay')} +</button>}
-          <button className="link" onClick={()=>{pick(undefined);markDay(undefined);follow(undefined);simulate(practice===undefined?0:undefined)}}>{t(practice===undefined?'demoWeek':'demoExit')} ↻</button>
+          {practice!==undefined&&practice<3&&<button onClick={()=>{
+            const next=rehearse(base,practice+1)
+            visit?.workout(changes(totals(next,journal(next)),totals(data,journal(data)),1,false))
+            simulate(practice+1)
+          }}>{t('demoDay')} +</button>}
+          <button className="link" onClick={()=>{setTemporary({});markDay(undefined);simulate(practice===undefined?0:undefined)}}>{t(practice===undefined?'demoWeek':'demoExit')} ↻</button>
         </div>}
       </div>
-      <Weeks initialQuest={questEntry} selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={follow} choose={(goal,from)=>pick(goal?{week:book.current,goal,from}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
+      <fieldset disabled={visit?.saving} style={{border:0,padding:0,margin:0,minWidth:0}}>
+      <Weeks persistent={!!durable||!!rehearsalKey&&!storageFailed} initialQuest={questEntry} selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={start=>selectChoice({kind:'event',track:start!==undefined})} choose={(goal,from)=>selectChoice({kind:'goal',goal:goal??0,from})} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>selectChoice({kind:'reaction',week:start,id})}/>
+      </fieldset>
     </section> : <>
       <section className="compactIdentity">
         <div className="art">{medal}</div>
         <div className="copy"><h1 className={title.split(' ').some(word=>word.length>10)?'long':''} {...heading}>{title}</h1>
           <p>{ready?quip:next}</p>
           {ready && <details><summary>{t('proof')}</summary><b>{fact}</b>{evidence}</details>}
+          {feedback[id]?<details><summary>{t('fitQuestion')} · {t(feedback[id]!)}</summary>{observation}</details>:observation}
 
         </div>
       </section>

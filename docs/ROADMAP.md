@@ -4,11 +4,15 @@
 
 9.04–11 and 9.15–16 partial. Private standings replay from eligible weeks, with caps, advancement, pauses, protected returns, trophy history and dated receipts. Changes rebuild results. Hosted validation and competition clearance outstanding. No public ranking.
 
+
+## Interactive visits and weekly choices
+
+3.29, 7.07, 7.17, 8.05 and 15.07 partial. Browser-local samples and gated owner choices cover feedback, feasible difficulty, weekly targets, rematches, event tracking and story reactions. Worker migration 0021 remains private. Saved goal history, full discovery records and hosted account checks remain open. No change to XP or provider scope.
 ## Goal delivery · current review
 
 26 commits after the repeated-page fix through 243f050 changed 47 implementation, migration, test and rehearsal files. No product edits in the working tree at inspection. The acceptance register is authoritative. Two completions bring the local total to 200/430 (46.51%). Candidate completion and live clearance are separate. No extra denominator for the W1–W5 overlay.
 
-- W1/W2 local end to end. Migration 0017–18, worker/welcome.ts, src/Welcome.tsx, profile replay, five introduction steps, return changes, device-independent settings and corrected history. The demo has its own existing tour.
+- W1/W2 local end to end. Migration 0017–18, worker/welcome.ts, src/Welcome.tsx, profile replay, five introduction steps, return changes, device-independent settings and corrected history. The sample profiles also use these cards.
 - W3 partial. Pending eligibility, counts, retry, same-session refresh and owner dialogs are connected. Unchecked async surfaces remain open.
 - W4 partial. 11.22 and 11.24 completed locally using worker/showcase.ts, src/Player.tsx, tests/auth.test.ts and tests/preferences.spec.ts. 15.13 moves from Missing to Partial. 2.22, 15.19, 15.23 and 16.03 move from Unverified to Partial. Receipt history remains attached to its own grant. Achievements, quests and XP already existed and get no duplicate credit.
 - W5 partial. Cloudflare shows an empty, isolated travel D1 distinct from the existing pilot. No remote migrations, owner marker, binding switch or release. Worker pilot health and root responded 200 on upstream main. Candidate browser, D1 and OAuth evidence is synthetic. Review and provider clearance remain required.
@@ -184,14 +188,14 @@ Compared d90dff8 to 20eccf4. The connector, individual experience, manual Friend
 |---|---|---|
 | 1, 18 | Git history, acceptance IDs, tests and D1_RECOVERY.md | Independent final verification and approved release outstanding |
 | 2 | Worker auth, connection, webhook, reconcile, evidence and migrations 0001–0005, 0008–0009 | Connected provider starts and eligibility plus explicit examples. Count audit requires a flag. Real history and resource validation pending |
-| 3–4 | lab/progression, journal, discoveries, medalEvidence, Profile | Private eligible starts or examples. Exercise evidence and feedback unavailable |
+| 3–4 | lab/progression, journal, discoveries, medalEvidence, Profile | Private eligible starts or examples. Discovery feedback saved privately in candidate. Exercise evidence gated |
 | 5 | vault, publication, inspectReceipt, Vault, GuestQR, InspectReceipt, migrations 0006, 0011–0012 | Owner code, status, download and local consented retention. Anonymous lookup is loopback-only for fixture owners. No external release |
 | 6–9 | journal, questPlan, QuestBoard, Weeks, Events | Actual or fictional histories yield capped XP, goals, cards and solo seasons. Demo rehearsal is scripted. No competitive standings |
 | 10 | Friends, team, social Worker, migration 0007 | Manual exchange and separate local D1 participants. Practice activity is independent of Hevy |
 | 11–14 | Player, Experience, Profile, PrivatePreferences, migration 0010 | Connected display can be saved with owner opt-in in the gated local candidate. Sample customization is browser-local. No store or feed |
 | 15–18 | Worker routes, migrations, auth, recovery, vault and inspection tests | Local migration and isolation evidence. Cloud release, quotas and full production parity unverified |
 
-430 registered requirements including delivery and validation. Complete 200, Partial 113, Missing 29, Unverified 27, Externally Blocked 61. Implementation remains open.
+430 registered requirements including delivery and validation. Complete 200, Partial 118, Missing 24, Unverified 27, Externally Blocked 61. Implementation remains open.
 
 
 ## Acceptance register
@@ -315,7 +319,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 3.26 P avoid causal and health claims **[Unverified]**
 - [ ] 3.27 P reveal **[Complete]**
 - [ ] 3.28 P inspect evidence **[Complete]**
-- [ ] 3.29 M feedback **[Missing]**
+- [ ] 3.29 M feedback **[Partial]**
 - [ ] 3.30 P related links **[Partial]**
 - [ ] 3.31 P repeat suppression **[Partial]**
 
@@ -418,7 +422,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 7.04 P active **[Complete]**
 - [ ] 7.05 P completed **[Complete]**
 - [ ] 7.06 M selection **[Partial]**
-- [ ] 7.07 M difficulty **[Missing]**
+- [ ] 7.07 M difficulty **[Partial]**
 - [ ] 7.08 M personal objectives **[Partial]**
 - [ ] 7.09 P past self **[Complete]**
 - [ ] 7.10 P matched periods **[Complete]**
@@ -428,7 +432,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 7.14 P completion **[Complete]**
 - [ ] 7.15 P rewards **[Partial]**
 - [ ] 7.16 P history **[Complete]**
-- [ ] 7.17 M saved goals **[Missing]**
+- [ ] 7.17 M saved goals **[Partial]**
 - [ ] 7.18 M solo rematches **[Partial]**
 - [ ] 7.19 P calendar **[Complete]**
 - [ ] 7.20 P day detail **[Complete]**
@@ -441,7 +445,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 8.02 P contextual humor **[Complete]**
 - [ ] 8.03 P achievements **[Complete]**
 - [ ] 8.04 P discoveries **[Complete]**
-- [ ] 8.05 M stories **[Missing]**
+- [ ] 8.05 M stories **[Partial]**
 - [ ] 8.06 P milestones **[Complete]**
 - [ ] 8.07 P progression **[Complete]**
 - [ ] 8.08 P archive **[Complete]**
@@ -637,7 +641,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 15.04 P progression **[Partial]**
 - [ ] 15.05 P registry **[Partial]**
 - [ ] 15.06 P certificates **[Partial]**
-- [ ] 15.07 M quest state **[Missing]**
+- [ ] 15.07 M quest state **[Partial]**
 - [ ] 15.08 M seasonal state **[Missing]**
 - [ ] 15.09 G social identity **[Partial]**
 - [ ] 15.10 G relationships **[Partial]**

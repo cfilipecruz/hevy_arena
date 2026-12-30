@@ -29,6 +29,7 @@ db.exec(readFileSync('migrations/0017_account_visits.sql','utf8'))
 db.exec(readFileSync('migrations/0018_visit_calendar.sql','utf8'))
 db.exec(readFileSync('migrations/0019_owner_showcase.sql','utf8'))
 db.exec(readFileSync('migrations/0020_receipt_calendar_cutoff.sql','utf8'))
+db.exec(readFileSync('migrations/0021_private_choices.sql','utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -1386,6 +1387,13 @@ test('private travel flow uses imported evidence for welcome, credentials, corre
   expect(settled.portrait).toEqual([Date.parse(entry.start_time)])
   const {version,guard,day,revision}=settled.welcome
   expect((await visit({action:'ack',version,guard,day,revision})).status).toBe(204)
+  const write={action:'choice',version:version+1,guard:(await (await visit()).json()).welcome.guard,day,revision}
+  expect((await visit({...write,choice:{kind:'goal',goal:4}})).status).toBe(400)
+  expect((await visit({...write,choice:{kind:'reaction',week:day+7,id:'applause'}})).status).toBe(400)
+  const choice={kind:'goal',goal:1}
+  expect((await visit({...write,choice})).status).toBe(204)
+  expect((await visit({...write,choice})).status).toBe(409)
+  expect((await (await visit()).json()).welcome.choices.aim.goal).toBe(1)
   const issued=await receipt({action:'issue',id:'debut',consent:true})
   expect(issued.status).toBe(200)
   const {code}=await issued.json()

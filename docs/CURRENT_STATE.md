@@ -7,7 +7,7 @@ The cumulative submission candidate extends upstream main. The [inventory](ROADM
 | Implemented and production-validated | Restricted pilot import, creation and deletion events and expiry per pilot records. |
 | Implemented but awaiting live validation | Token refresh, scheduled event reconciliation, edits, eligibility, private progression, medal replay, weekly events, historical comparisons and bilingual onboarding. |
 | Partially implemented | Session identity and private vault, time-based discoveries, automatic goals, card archive, visit-only customization, local Friends and seasonal stamps. |
-| Missing | Durable reconnect entitlements, saved quests, persistent feedback, moderated feed and coin transactions. |
+| Missing | Durable reconnect entitlements, moderated feed and coin transactions. |
 | Implemented but authorization-gated | Local D1 inbox and cooperative rounds, owner credentials and private medal evidence. |
 | Externally dependent | Exercise processing, public verification, sharing, linked social scoring, rankings, provider discovery, partner benefits and independent judge access. |
 
@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-feat/personal-season-ladder from upstream #19. Merge after #20 and reconcile the register. Private seasonal records derive from settled week history. Reactions and goals are on #20. Activation of connected gameplay requires provider approval.
+Personal seasons and #20 integrated for review. Mobile summaries, reactions, goals and archive checked. Continue with saved quest history. Pilot remains sync-only. Provider review and migration 0021 required for owner gameplay.
