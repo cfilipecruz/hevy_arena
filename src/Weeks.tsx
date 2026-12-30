@@ -37,7 +37,7 @@ export function comparison(book:Journal,span:2|4|8,back:number,end=book.current)
 
 export type QuestEntry='goal'|'events'|'weeklyCard'
 
-export function Weeks({savedGoals,forgetGoals,persistent,initialQuest,book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{savedGoals:Record<number,number>,forgetGoals:()=>void,persistent:boolean,initialQuest?:QuestEntry,trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
+export function Weeks({deadline,planBy,savedGoals,forgetGoals,persistent,initialQuest,book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{deadline?:number,planBy:(day:number)=>void,savedGoals:Record<number,number>,forgetGoals:()=>void,persistent:boolean,initialQuest?:QuestEntry,trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
   const {t,i18n}=useTranslation()
   const {aim,choose,following,follow}=tracking
   const practice=trial?.state?.rounds??[]
@@ -118,6 +118,15 @@ export function Weeks({savedGoals,forgetGoals,persistent,initialQuest,book,react
           {goals.filter(goal=>goal>week.basis.count&&goal<=week.ceiling).map(goal=>
             <option key={goal} value={goal}>{t('questDays',{count:goal})} · {scores[goal-1]} XP</option>)}
         </select>
+      </label>}
+      {aim&&week.basis.count<aim&&<label>{t('weeklyDeadline')}
+        <select value={deadline??book.current+6} onChange={event=>planBy(Number(event.target.value))}>
+          {deadline!==undefined&&deadline<book.today&&<option disabled value={deadline}>{date(deadline)} · {t('ended')}</option>}
+          {week.slots.filter(slot=>slot.day>=book.today&&
+            week.basis.count+week.slots.filter(s=>s.open&&s.day<=slot.day).length>=aim
+          ).map(slot=><option key={slot.day} value={slot.day}>{date(slot.day)}</option>)}
+        </select>
+        <small>{t('targetOnly')}</small>
       </label>}
       <Featured showRules={initialQuest==='goal'} {...tracking} book={book} goal={target} title={t(missionKey(start,target))} recap={recap}
         why={basis.weeks?t('basis',basis):t('begin')}/>

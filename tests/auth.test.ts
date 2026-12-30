@@ -1396,12 +1396,21 @@ test('private travel flow uses imported evidence for welcome, credentials, corre
   expect((await visit({...write,choice})).status).toBe(409)
   const restored=(await (await visit()).json()).welcome
   expect(restored.choices.aim.goal).toBe(1)
+  const change=async(choice:object)=>{
+    const state=(await (await visit()).json()).welcome
+    return (await visit({...write,version:state.version,guard:state.guard,choice})).status
+  }
+  expect(await change({kind:'deadline',day:day+7})).toBe(400)
+  expect(await change({kind:'deadline',day:restored.choices.aim.week+6})).toBe(204)
+  expect(await change({kind:'reminders',enabled:true})).toBe(204)
+  expect(await change({kind:'read',key:'forged'})).toBe(400)
   const priorWeek=restored.choices.aim.week-7
   db.prepare("UPDATE account_visits SET choices=json_set(choices,'$.aim.week',?)").run(priorWeek)
   const archive=(await (await visit()).json()).welcome.choices
   expect(archive.aim).toBeUndefined()
   expect(archive.goals[priorWeek]).toBe(1)
-  expect((await visit({...write,version:restored.version,choice:{kind:'forgetGoals'}})).status).toBe(204)
+  expect((await visit({...write,version:restored.version,choice:{kind:'forgetGoals'}})).status).toBe(409)
+  expect(await change({kind:'forgetGoals'})).toBe(204)
   expect((await (await visit()).json()).welcome.choices.goals).toEqual({})
   const issued=await receipt({action:'issue',id:'debut',consent:true})
   expect(issued.status).toBe(200)

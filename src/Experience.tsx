@@ -1,6 +1,6 @@
 import {discovery} from './discovery'
 import {totals,changes} from './visitTotals'
-import {changeChoice,restoreChoices,type Choices,type Choice} from './choices'
+import {reminders,changeChoice,restoreChoices,type Choices,type Choice} from './choices'
 import {Welcome,useVisit,type VisitAccess} from './Welcome'
 import {createPortal} from 'react-dom'
 import {useExampleMedals,type Evidence} from './earnedMedals'
@@ -234,6 +234,18 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     if(durable)void durable.saveChoice(choice,changed)
     else setTemporary(changed)
   }
+  const notices=reminders(book,choices)
+  const noticeKey=notices.map(item=>item.key).join('|')
+  const unread=noticeKey!==choices.read&&notices.length>0
+  const reminderControls=<fieldset disabled={visit?.saving}>
+    <legend>{t('weeklyAlerts')}</legend>
+    <label><input type="checkbox" checked={!!choices.reminders} onChange={e=>selectChoice({kind:'reminders',enabled:e.target.checked})}/>
+      {t('privateUpdates')}</label>
+    <p>{t('notificationsLocal')}</p>
+    {choices.reminders&&!notices.length&&<p>{t('nothingWeekly')}</p>}
+    {choices.reminders&&<ul>{notices.map(item=><li key={item.key}>{t(item.text)} · {formatted(item.day,i18n.language)}</li>)}</ul>}
+    {unread&&<button onClick={()=>selectChoice({kind:'read',key:noticeKey})}>{t('readUpdates')}</button>}
+  </fieldset>
   const reviewed=finding&&choices.discovery===finding.code
   const detail=finding&&<>
     <p>{t(finding.label,{band:t(finding.band),amount:finding.amount})}</p>
@@ -363,7 +375,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     {page==='seasons'?<div className="tourPage"><h1 {...heading}>{t('seasons')}</h1>
       <SeasonTour book={book} privatePlay={!personal||!!connection?.visit} expanded weekly={()=>go('missions',undefined,'events')}/>
     </div>:page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
-      <Profile key={entry} entry={entry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>visit?visit.replay():go('intro')} friends={mode=>go('friends',mode)} personal={personal} visitControls={visit?.controls} live={!!expiry}/>
+      <Profile key={entry} entry={entry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>visit?visit.replay():go('intro')} friends={mode=>go('friends',mode)} personal={personal} visitControls={visit?<>{visit.controls}{reminderControls}</>:undefined} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection awardId={awardId} vault={!!expiry&&vault} historyThrough={historyThrough} first={step==='pin'} book={book} display={display}/>
     </section> : page==='missions' ? <section className="quests">
@@ -379,7 +391,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
         </div>}
       </div>
       <fieldset disabled={visit?.saving} style={{border:0,padding:0,margin:0,minWidth:0}}>
-      <Weeks savedGoals={choices.goals??{}} forgetGoals={()=>selectChoice({kind:'forgetGoals'})} persistent={!!durable||!!rehearsalKey&&!storageFailed} initialQuest={questEntry} selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={start=>selectChoice({kind:'event',track:start!==undefined})} choose={(goal,from)=>selectChoice({kind:'goal',goal:goal??0,from})} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>selectChoice({kind:'reaction',week:start,id})}/>
+      <Weeks deadline={picked?.deadline} planBy={day=>selectChoice({kind:'deadline',day})} savedGoals={choices.goals??{}} forgetGoals={()=>selectChoice({kind:'forgetGoals'})} persistent={!!durable||!!rehearsalKey&&!storageFailed} initialQuest={questEntry} selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={start=>selectChoice({kind:'event',track:start!==undefined})} choose={(goal,from)=>selectChoice({kind:'goal',goal:goal??0,from})} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>selectChoice({kind:'reaction',week:start,id})}/>
       </fieldset>
     </section> : <>
       <section className="compactIdentity">
@@ -409,6 +421,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
               {recap&&<b>{t(missionKey(book.current,goal))} &middot; {t('missionProgress',{done:goal,goal})}</b>}
               <p>{reason}</p>
             </>}
+            {unread&&<details><summary>{t('weeklyAlerts')} · {notices.length}</summary>{reminderControls}</details>}
             {target&&selectedDay!==undefined&&<p className="plannedDate">&diams; {t('planDate',{date:formatted(selectedDay,i18n.language)})}</p>}
             <button onClick={visitGoal}>
               {t(target?'goalAction':recap?'openRecap':'missions')} &rarr;
