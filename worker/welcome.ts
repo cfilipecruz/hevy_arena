@@ -12,7 +12,7 @@ type Settings={welcome:boolean;summary:boolean;celebrate:boolean}
 type Stored={choices:string;version:number;acknowledged:number;welcome:number;summary:number;celebrate:number;snapshot:string|null}
 type Totals={sessions:number;xp:number;level:number;rank:string;identity:string;medals:number;
   discoveries:number;quests:number;rewards:number;seasons:number;signature:string}
-type Visit={choices?:Choices;guard:string;version:number;revision:number;day:number;mode:'first'|'return'|'home';settings:Settings;
+type Visit={shop?:boolean;choices?:Choices;guard:string;version:number;revision:number;day:number;mode:'first'|'return'|'home';settings:Settings;
   restored?:number
   changes?:{recent:number;adjusted:boolean;xp:number;level:number;rank:boolean;identity:boolean;
     discoveries:number;medals:number;quests:number;rewards:number;seasons:number}}
@@ -68,7 +68,7 @@ export async function visitFor(db:Bindings['DB'],session:string,revision:number,
 
 export type WelcomeView=Visit
 
-export async function saveVisit(env:Bindings,session:string,body:Record<string,unknown>,zone:string){
+export async function saveVisit(env:Bindings,session:string,body:Record<string,unknown>,zone:string,shop=false){
   const {DB}=env
   if(!['ack','settings','mute','choice'].includes(String(body.action))||typeof body.action!=='string'||
     !Number.isSafeInteger(body.version)||!Number.isSafeInteger(body.revision)||!Number.isSafeInteger(body.day))return 400
@@ -86,7 +86,7 @@ export async function saveVisit(env:Bindings,session:string,body:Record<string,u
   if(choice){
     if(!view.version||!body.choice||typeof body.choice!=='object'||Array.isArray(body.choice))return 400
     const book=journal(calendar.data,confirmed(calendar.data).earned)
-    const choices=changeChoice(view.choices??{},body.choice as Choice,book,calendar.data.personality,discovery(calendar.data)?.code)
+    const choices=changeChoice(view.choices??{},body.choice as Choice,book,calendar.data.personality,discovery(calendar.data)?.code,shop)
     if(!choices)return 400
     const changed=await DB.prepare(`UPDATE account_visits SET version=version+1,choices=?
       WHERE version=? AND account=(SELECT account FROM connections c WHERE session=? AND evidence_revision=? AND ${settled})

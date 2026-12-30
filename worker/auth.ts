@@ -11,6 +11,9 @@ import { localCalendar, trainingClock } from '../src/trainingCalendar'
 export const auth = new Hono<{ Bindings: Bindings & {ARENA_PRIVATE_VAULT?:string} }>()
 export const production = 'https://hevy-arena.fromfilipecruz.workers.dev'
 const local = 'http://localhost:3000'
+function reviewShop(url:string,env:{ARENA_SHOP_REVIEW?:string}){
+  return new URL(url).origin===local&&env.ARENA_SHOP_REVIEW==='1'
+}
 const callback = '/api/auth/hevy/callback'
 const valid = /^[a-f0-9]{64}$/
 const sessionName = (secure: boolean) => secure ? '__Host-session' : 'local-session'
@@ -159,6 +162,7 @@ auth.get('/session', async c => {
       medals=confirmed(calendar.data)
       if(c.env.ARENA_WELCOME==='1'&&revision!==null){
         welcome=(await visitFor(c.env.DB,session,revision,zone,calendar,medals,saved)).view
+        welcome.shop=reviewShop(c.req.url,c.env)
       }
     }catch(error){if(!(error instanceof RangeError))throw error}
   }
@@ -183,7 +187,7 @@ auth.post('/welcome',async c=>{
   const zone=pinned?.zone??await visitZone(c.env,session)??c.req.header('X-Arena-Zone')
   if(!zone||!/^[A-Za-z0-9_+./-]{1,64}$/.test(zone))return c.body(null,400)
   try{trainingClock(zone)}catch{return c.body(null,400)}
-  return c.body(null,await saveVisit(c.env,session,body,zone))
+  return c.body(null,await saveVisit(c.env,session,body,zone,reviewShop(c.req.url,c.env)))
 })
 
 auth.post('/sync', async c => {

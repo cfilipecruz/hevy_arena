@@ -1,3 +1,4 @@
+import {rewards} from './rewardBook'
 import {discovery} from './discovery'
 import {totals,changes} from './visitTotals'
 import {reminders,changeChoice,restoreChoices,type Choices,type Choice} from './choices'
@@ -228,8 +229,10 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   const finding=discovery(data)
   const choices=restoreChoices(durable?.view.choices??temporary,book)
   const {aim:picked,following,reactions={},feedback={}}=choices
+  const reviewStore=!!durable&&(personal?durable.view.shop===true:
+    ['localhost','127.0.0.1'].includes(location.hostname))
   function selectChoice(choice:Choice){
-    const changed=changeChoice(choices,choice,book,id,finding?.code)
+    const changed=changeChoice(choices,choice,book,id,finding?.code,reviewStore)
     if(!changed)return
     if(durable)void durable.saveChoice(choice,changed)
     else setTemporary(changed)
@@ -375,7 +378,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     {page==='seasons'?<div className="tourPage"><h1 {...heading}>{t('seasons')}</h1>
       <SeasonTour book={book} privatePlay={!personal||!!connection?.visit} expanded weekly={()=>go('missions',undefined,'events')}/>
     </div>:page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
-      <Profile key={entry} entry={entry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>visit?visit.replay():go('intro')} friends={mode=>go('friends',mode)} personal={personal} visitControls={visit?<>{visit.controls}{reminderControls}</>:undefined} live={!!expiry}/>
+      <Profile shop={reviewStore?{state:rewards(book,choices.inventory),select:selectChoice,busy:!!durable?.saving}:undefined} key={entry} entry={entry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>visit?visit.replay():go('intro')} friends={mode=>go('friends',mode)} personal={personal} visitControls={visit?<>{visit.controls}{reminderControls}</>:undefined} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection awardId={awardId} vault={!!expiry&&vault} historyThrough={historyThrough} first={step==='pin'} book={book} display={display}/>
     </section> : page==='missions' ? <section className="quests">

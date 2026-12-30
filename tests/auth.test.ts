@@ -1391,6 +1391,8 @@ test('private travel flow uses imported evidence for welcome, credentials, corre
   expect((await visit({...write,choice:{kind:'goal',goal:4}})).status).toBe(400)
   expect((await visit({...write,choice:{kind:'reaction',week:day+7,id:'applause'}})).status).toBe(400)
   expect((await visit({...write,choice:{kind:'discovery',code:'invented'}})).status).toBe(400)
+  expect((await visit({...write,choice:{kind:'redeem',item:'emberFrame',cost:0}})).status).toBe(400)
+  expect((await visit({...write,choice:{kind:'wearFrame',item:''}})).status).toBe(400)
   const choice={kind:'goal',goal:1}
   expect((await visit({...write,choice})).status).toBe(204)
   expect((await visit({...write,choice})).status).toBe(409)
