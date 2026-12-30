@@ -22,7 +22,17 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
   const [kind,describe]=useState('')
   const [notice,report]=useState('')
   const [team,pick]=useState<string[]>([])
-  useEffect(()=>{circleStore().then(set).catch(()=>warn('localFail')).finally(()=>wait(false))},[])
+  const [attempt,retry]=useState(0)
+  const [unread,failRead]=useState(false)
+  const locked=useRef(false)
+  useEffect(()=>{
+    let active=true
+    wait(true)
+    failRead(false)
+    circleStore().then(value=>{if(active)set(value)}).catch(()=>{if(active)failRead(true)})
+      .finally(()=>{if(active)wait(false)})
+    return ()=>{active=false}
+  },[attempt])
   useEffect(()=>{
     function incoming(){
       if(!location.hash.startsWith('#friend='))return
@@ -38,9 +48,10 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
   },[privacy,!!state])
   const date=(n:number)=>new Date(n).toLocaleDateString(i18n.language,{dateStyle:'medium'})
   async function run(work:()=>Promise<void>,problem='localFail'){
-    if(busy)return
+    if(busy||locked.current||unread)return
+    locked.current=true
     wait(true);warn('');report('')
-    try{await work()}catch{warn(problem)}finally{wait(false)}
+    try{await work()}catch{warn(problem)}finally{locked.current=false;wait(false)}
   }
   async function show(s:Circle,m:Message){
     display(await pack(s,m))
@@ -80,7 +91,9 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
   return <section className="circle">
     <div className="circleHead"><div><small>{t('circleStep')}</small><h1>{t('friends')}</h1>
       {state?<b>{alias(state.me)}</b>:<p>{t('circleIntro')}</p>}</div><div className="friendsArt"><Medal motif="toast" tier={1}/><Medal motif="link"/></div></div>
-    {!state&&busy?<p>{t('readLocal')}</p>:<fieldset disabled={busy}>
+    {unread?<><p role="alert">{t('visitStorage')}</p>
+      <button onClick={()=>retry(n=>n+1)}>{t('retry')}</button></>:
+      !state&&busy?<p role="status">{t('readLocal')}</p>:<fieldset disabled={busy}>
       {!state&&privacy?<div className="firstContact"><div><p>{t('activationNote')}</p>
         <button onClick={()=>run(async()=>set(await circleStore(await createCircle())))}>{t('createCircle')}</button></div></div>:<>
       <h2>{t('myContacts')}</h2>
@@ -129,12 +142,12 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
       {code&&<article className="sendCode"><h2>{recipient?t('sendTo')+' '+recipient:t('outgoing')}</h2><p>{t(kind)}</p>
         <span role="status">{notice&&t(notice)}</span>
         <textarea readOnly value={code} aria-label={t('outgoing')} onFocus={e=>e.target.select()}/>
-        <div className="pills"><button onClick={()=>copy(code)}>{t('copyCode')}</button>
-        {location.protocol!=='file:'&&<button onClick={()=>copy(link)}>{t('copyURL')}</button>}
-        {typeof navigator.share==='function'&&<button onClick={async()=>{
+        <div className="pills"><button onClick={()=>run(()=>copy(code))}>{t('copyCode')}</button>
+        {location.protocol!=='file:'&&<button onClick={()=>run(()=>copy(link))}>{t('copyURL')}</button>}
+        {typeof navigator.share==='function'&&<button onClick={()=>run(async()=>{
           try{await navigator.share({text:link})}
           catch(error){if(!(error instanceof DOMException&&error.name==='AbortError'))report('manualCopy')}
-        }}>{t('shareInvite')}</button>}
+        })}>{t('shareInvite')}</button>}
         <button onClick={()=>{display('');report('')}}>{t('closeCode')}</button></div></article>}
       {!!activeCodes.length&&<details className="openInvites"><summary>{t('codesList')} · {activeCodes.length}</summary>
         {activeCodes.map(m=><div key={m.id}>

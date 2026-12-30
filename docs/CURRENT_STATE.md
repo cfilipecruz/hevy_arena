@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-test/owner-travel-flow on 1aa64ba. git log -1 identifies this checkpoint. tests/auth.test.ts private travel flow passed plus TypeScript and local Wrangler packaging. Next W4 complete correction-aware private results and actual account settings paths under existing gates. W5 restricted online environment still needs reviewed merge, private release clearance, separate approved D1 and callback, live sync and CPU validation. Static preview 4173. Hold the sync pilot. No production writes.
+fix/private-dialog-recovery on 8dbb2f5. git log -1 identifies this checkpoint. src/circle.ts, src/Friends.tsx, src/GuestQR.tsx, tests/circle.spec.ts. Three mobile browser cases, tsc, build and static assets passed. W4 settled sync and credential correction integrated privately on the prior branch. Next W4 real owner storage within current approval, then W5 restricted travel test. Existing origin/main pilot only. Needs review, provider callback, isolated D1 and privately authorized access before remote migration or candidate upload. No production changes. Preview port 4173.

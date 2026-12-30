@@ -7,6 +7,24 @@ async function review(p:Page,value:string){
   await p.getByLabel(en.pasteFriend).fill(value)
   await click(p,en.readCode)
 }
+test('blocked storage never presents a new identity and supports retry',async({page})=>{
+  await page.addInitScript(()=>{
+    const open=IDBFactory.prototype.open
+    IDBFactory.prototype.open=function(name,version){
+      if(name!=='arena-friends-v1')return open.call(this,name,version)
+      IDBFactory.prototype.open=open
+      const request={} as IDBOpenDBRequest
+      queueMicrotask(()=>request.onblocked?.call(request,new IDBVersionChangeEvent('blocked')))
+      return request
+    }
+  })
+  await page.goto('/?circle')
+  await expect(page.getByRole('alert')).toContainText(en.visitStorage)
+  await expect(page.getByText(en.friendEmpty)).toHaveCount(0)
+  await click(page,en.retry)
+  await expect(page.getByText(en.friendEmpty)).toBeVisible()
+})
+
 test('independent contacts, group replies, replay rejection, rematches and blocking across devices',async({browser})=>{
   const pages=await Promise.all([320,390,1100].map(width=>browser.newPage({viewport:{width,height:900}})))
   const host=pages[0]!,a=pages[1]!,b=pages[2]!

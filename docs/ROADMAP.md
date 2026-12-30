@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Travel release candidate · local dialogs
+
+W3.3 private device contacts and QR. Blocked storage cannot advertise an empty contact list or generate a new identity. A retry rereads the store. A failed transaction preserves the last revision. Share and copy lock during access. QR loading is bounded and clears between codes. Three synthetic browser scenarios passed. Network publication and scoring remain gated.
 ### Private travel candidate · connected evidence chain
 
 W4 synthetic integration passed through the Worker router and migrated SQLite. A one-use authorization fixture imported qualifying activity, waited for reconciliation, acknowledged the private visit, issued and verified an owner receipt, rejected publication, corrected the receipt and XP after removal, and erased owner rows. W5 Worker dry run passed. No provider, online access or production evidence inferred.
