@@ -1,5 +1,14 @@
 # Hevy Arena · authoritative product roadmap
 
+## Goal delivery · current review
+
+26 commits after the repeated-page fix through 243f050 changed 47 implementation, migration, test and rehearsal files. No product edits in the working tree at inspection. The acceptance register is authoritative. Two completions bring the local total to 200/430 (46.51%). Candidate completion and live clearance are separate. No extra denominator for the W1–W5 overlay.
+
+- W1/W2 local end to end. Migration 0017–18, worker/welcome.ts, src/Welcome.tsx, profile replay, five introduction steps, return changes, device-independent settings and corrected history. The demo has its own existing tour.
+- W3 partial. Pending eligibility, counts, retry, same-session refresh and owner dialogs are connected. Unchecked async surfaces remain open.
+- W4 partial. 11.22 and 11.24 completed locally using worker/showcase.ts, src/Player.tsx, tests/auth.test.ts and tests/preferences.spec.ts. 15.13 moves from Missing to Partial. 2.22, 15.19, 15.23 and 16.03 move from Unverified to Partial. Receipt history remains attached to its own grant. Achievements, quests and XP already existed and get no duplicate credit.
+- W5 partial. Cloudflare shows an empty, isolated travel D1 distinct from the existing pilot. No remote migrations, owner marker, binding switch or release. Worker pilot health and root responded 200 on upstream main. Candidate browser, D1 and OAuth evidence is synthetic. Review and provider clearance remain required.
+
 ### Private travel candidate · settled account refresh
 
 W3/W5 partial. Unchanged settled sessions reuse the active tab’s confirmed history and skip new history pagination and award evaluation. The server checks session, revision, consent, calendar day and zone. Corrections, pending feeds, expired sessions and changes to welcome state fail the reuse check. No local or public workout cache. Live CPU remains unmeasured.
@@ -23,7 +32,7 @@ W1–W2/W5 local integration. scripts/check-travel.mjs builds a fresh mobile cli
 W4 partial. Local-only owners can withdraw the separately retained 30-day certificate copy during pending sync or after new opt-ins are disabled. The session credential remains verifiable. Synthetic SQLite verified isolation, repeat erasure and continuity. Portuguese mobile download, withdrawal, recheck and revocation passed. Guest inspection stays independently gated.
 ### Private travel candidate · incomplete workout evidence
 
-W3 private sync. Missing exercise evidence now displays the actual unresolved workout count, offers recheck, and withholds progression until the provider supplies usable corrections. Other pending reads no longer claim completion. Synthetic SQLite and three Chrome sync paths passed. W5 read-only Cloudflare inventory confirmed only pilot storage in scope and no travel-owner binding. Public health returned 200 and revision matched upstream main. Approval still required for isolated release.
+W3 private sync. Missing exercise evidence now displays the actual unresolved workout count, offers recheck, and withholds progression until the provider supplies usable corrections. Other pending reads no longer claim completion. Synthetic SQLite and three Chrome sync paths passed. The initial W5 inventory had only pilot storage. The new isolated D1 now awaits reviewed binding. Public health returned 200 and revision matched upstream main. Approval still required for isolated release.
 ### Private travel candidate · signed creation and scheduled reconciliation
 
 W5 partial. The packaged Worker passed the invitation, browser binding, state replay denial, synthetic token exchange and renewal, history import, signed creation, duplicate delivery, account isolation and scheduled removal path. Provider responses were intercepted locally. No live grant, invitation, callback registration, data migration or release.
@@ -62,7 +71,7 @@ W3.2 local. Preferences confirm writes with a validated reread and offer read-on
 W3.1 session loading and reconciliation checked locally. A session-specific digest permits retention of the last settled view during sync. Stale controls pause until fresh evidence arrives. Account changes, disconnect and expiry clear the view. Four status paths plus callback retry/empty/expiry passed on Chrome. Other async dialogs remain pending.
 ### Private travel candidate · welcome (partial)
 
-W1–W2 local. With ARENA_WELCOME=1 and migration 0017, settled account history drives five optional screens and up to two return cards. Owner acknowledgement survives sign-out and reconnection. Corrections and earlier imports are separated from later starts. Disconnect erases the baseline. Account settings cover replay, summaries, welcome and motion. No social feed without authorization. Worker SQLite and mobile empty-history, retry and mute paths passed. Real-device and remote persistence pending. W3 loading, W4 connected services and W5 isolated deployment remain open. Existing 430 classifications unchanged.
+W1–W2 local. With ARENA_WELCOME=1 and migration 0017, settled account history drives five optional screens and up to two return cards. Owner acknowledgement survives sign-out and reconnection. Corrections and earlier imports are separated from later starts. Disconnect erases the baseline. Account settings cover replay, summaries, welcome and motion. No social feed without authorization. Worker SQLite and mobile empty-history, retry and mute paths passed. Real-device and remote persistence pending. W3 loading, W4 connected services and W5 isolated deployment remain open. See the reconciled acceptance register.
 Hevy records your workouts. Arena discovers what kind of gym person you've become.
 
 Personality creates curiosity. Progression creates commitment. Rewards encourage return. Night Press stays mobile first, private by default, bilingual and free to operate. This file supersedes earlier scope lists and schedules. Other documents are implementation notes or dated evidence. Update the relevant rows with every change. Completed means implemented and checked in the candidate. Production is still the invitation-only sync pilot.
@@ -113,7 +122,7 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 |---|---|---|---|---|---|---|---|
 | OAuth, history, webhooks, edits and erasure | In progress | P0 L | Worker, D1, migration 0005 | Pilot | No duplicates, stable unique count equals provider count, edits and deletes replay, revocation erases | Live import, creation, deletion and expiry, synthetic rollback and invalid page retries | Validate live edits, revocation, CPU and count |
 | Eligibility and safety | In progress | P0 M | Qualifying sets | Pilot | Missing evidence holds awards, warmups excluded, weekly cap, private corrections | Unit and connector | OAuth parity and live long-history resource use |
-| Onboarding and reveal | Completed | P0 M | Local day evidence | Pilot | Skip, replay, sparse path and translated evidence | Browser | Single-device snapshot |
+| Onboarding and reveal | Completed | P0 M | Local day evidence | Pilot | Skip, replay, sparse path and translated evidence | Browser | Five connected cards and two return cards verified locally. Owner release pending. |
 | Evolving personality | Completed | P0 M | Latest 12 active days | Pilot | Explain matches, alternatives and sustained prior identities | Unit and browser | Time-based only |
 | Permanent XP, levels and humorous ranks | Completed | P0 M | Distinct days | Pilot | Credits reconcile, no spending, rank titles and next threshold | Unit and replay | Rebuilt from available history |
 | Progression ledger | Completed | P1 M | Weekly journal | Pilot | Audit day, points, cumulative XP, level and rank changes | Unit, replay | Limited to eligible starts |
@@ -129,7 +138,7 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 | Private certificates, stickers and reactions | Completed | P1 M | Earned medals and weekly cards | Pilot | Private display, no claim of performance certification or outbound data | Browser incl. revisit | Private display only. Reactions last one visit |
 | Special themes, seasonal collectibles and custom challenges | In progress | P1 M | Event journal and profile | Pilot | Earn and equip cosmetics, choose comparison settings, preserve accessibility | Browser, seasonal stamp and period selector | Warm accent available. More themes and configurable objectives pending |
 | Exercise discovery, favourites, duration, volume and comparable records | Awaiting external authorization | P1 L | Minimal aggregates, reliable metadata | Hevy + owner | Correct variants, separate elapsed time from effort, exclude suspect logs, erase on correction | Schema inspection | No richer data stored |
-| Issuance and private verification | Implemented locally, release gated | P1 L | Durable receipt and lifecycle | Hevy + owner | Unique code, issuer, recipient, date, status, revoke and erase | Owner isolation, replay, correction and revocation | Session-bound credentials only |
+| Issuance and private verification | Implemented locally, release gated | P1 L | Durable receipt and lifecycle | Hevy + owner | Unique code, issuer, recipient, date, status, revoke and erase | Owner isolation, replay, correction and revocation | Session receipts with separate opt-in local retention and withdrawal |
 | Public verification, optional QR and card exports | Awaiting external authorization | P2 XL | Registry and visibility | Shared + public approval | Minimal lookup, expiry, unpublish and revoke, issuance only | — | Disabled |
 | Local friends and high-five chains | Candidate | P1 M | Browser identity | Independent | Device-local requests, contacts, blocking, manual replies, groups of up to six invitees and rematches | Browser and unit | Manual exchange offline. Local D1 inbox and cooperative rounds in [network test](SOCIAL_LOCAL.md) |
 | Hevy-linked friends and private discovery | Awaiting external authorization | P2 L | Identity and privacy policy | Shared | Single-use invitation link or code, expiry, accept, decline, remove, block and hide profile | — | No shared graph |
@@ -175,10 +184,10 @@ Compared d90dff8 to 20eccf4. The connector, individual experience, manual Friend
 | 5 | vault, publication, inspectReceipt, Vault, GuestQR, InspectReceipt, migrations 0006, 0011–0012 | Owner code, status, download and local consented retention. Anonymous lookup is loopback-only for fixture owners. No external release |
 | 6–9 | journal, questPlan, QuestBoard, Weeks, Events | Actual or fictional histories yield capped XP, goals, cards and solo seasons. Demo rehearsal is scripted. No competitive standings |
 | 10 | Friends, team, social Worker, migration 0007 | Manual exchange and separate local D1 participants. Practice activity is independent of Hevy |
-| 11–14 | Player, Experience, Profile, PrivatePreferences, migration 0010 | Connected display is visit-only. Sample customization is browser-local. Local language and guidance opt-in only. No store or feed |
+| 11–14 | Player, Experience, Profile, PrivatePreferences, migration 0010 | Connected display can be saved with owner opt-in in the gated local candidate. Sample customization is browser-local. No store or feed |
 | 15–18 | Worker routes, migrations, auth, recovery, vault and inspection tests | Local migration and isolation evidence. Cloud release, quotas and full production parity unverified |
 
-430 registered requirements including delivery and validation. Complete 198, Partial 99, Missing 41, Unverified 31, Externally Blocked 61. Implementation remains open.
+430 registered requirements including delivery and validation. Complete 200, Partial 103, Missing 39, Unverified 27, Externally Blocked 61. Implementation remains open.
 
 
 ## Acceptance register
@@ -262,13 +271,13 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 2.13 P import and replay count parity behind the local audit gate, provider validation outstanding **[Unverified]**
 - [ ] 2.14 E Free coverage **[Externally Blocked]**
 - [ ] 2.15 E Pro coverage **[Externally Blocked]**
-- [ ] 2.16 P timezone **[Partial]**
+- [ ] 2.16 P acknowledged owner zone follows the account across session replacement. Calendar edits and provider travel checks pending **[Partial]**
 - [ ] 2.17 G local opt-in account identity across session expiry. Production retention and reconnection review pending **[Partial]**
 - [ ] 2.18 P status **[Complete]**
 - [ ] 2.19 P understandable errors **[Partial]**
 - [ ] 2.20 P revocation **[Unverified]**
 - [ ] 2.21 P disconnect **[Complete]**
-- [ ] 2.22 P erasure **[Unverified]**
+- [ ] 2.22 P erasure includes visits, retained evidence and owner choices in local disconnect. Live provider and backup checks open **[Partial]**
 - [ ] 2.23 P connected sample isolation **[Complete]**
 - [ ] 2.24 P explicit demo **[Complete]**
 
@@ -372,7 +381,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 5.35 P issuance disclaimer **[Complete]**
 - [ ] 5.36 P prevent transfer **[Complete]**
 - [ ] 5.37 P fresh issuance after restoration **[Complete]**
-- [ ] 5.38 P erasure **[Partial]**
+- [ ] 5.38 P private receipt evidence can be withdrawn by its owner during sync. Remote verification and consent review pending **[Partial]**
 - [ ] 5.39 G withdrawal **[Partial]**
 - [ ] 5.40 P enumeration defense **[Unverified]**
 - [ ] 5.41 P tamper resistance **[Complete]**
@@ -536,9 +545,9 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 11.19 P personality timeline **[Complete]**
 - [ ] 11.20 P activity history **[Complete]**
 - [ ] 11.21 E public visibility **[Externally Blocked]**
-- [ ] 11.22 M server equip validation **[Missing]**
-- [ ] 11.23 P cross-device persistence for language and guidance in local connected settings. Inventory and appearance pending **[Partial]**
-- [ ] 11.24 P invalidate revoked items **[Partial]**
+- [ ] 11.22 M server equip validation. Worker derives eligible titles, avatars and medal stages, rejects duplicates, checks settled owner revision and consent. Local gate **[Complete]**
+- [ ] 11.23 P opt-in account restoration of language, guidance, title, earned avatar, three slots and welcome options. Local gate, device-only theme and alias **[Partial]**
+- [ ] 11.24 P invalidate revoked items. Corrected history clears ineligible stages, title and avatar in the current view and stored restore. No silent reequip **[Complete]**
 
 ### 12 Community and economy
 
@@ -569,7 +578,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 13.01 P novice **[Complete]**
 - [ ] 13.02 P experienced **[Complete]**
 - [ ] 13.03 P skip **[Complete]**
-- [ ] 13.04 P replay **[Complete]**
+- [ ] 13.04 P replay the five connected cards without consuming a fresh activity summary **[Complete]**
 - [ ] 13.05 P gradual discovery **[Complete]**
 - [ ] 13.06 P first personality **[Complete]**
 - [ ] 13.07 P first medal **[Complete]**
@@ -582,7 +591,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 13.14 P appearance **[Complete]**
 - [ ] 13.15 P motion **[Complete]**
 - [ ] 13.16 P accessibility **[Partial]**
-- [ ] 13.17 P personalization **[Partial]**
+- [ ] 13.17 P five history-driven connected screens, return evidence and saved motion, summary and welcome choices. Other account customization still gated **[Partial]**
 - [ ] 13.18 M notifications **[Missing]**
 - [ ] 13.19 P timezone **[Partial]**
 - [ ] 13.20 P privacy **[Partial]**
@@ -630,17 +639,17 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 15.10 G relationships **[Partial]**
 - [ ] 15.11 G invites **[Partial]**
 - [ ] 15.12 G challenges **[Partial]**
-- [ ] 15.13 M inventory **[Missing]**
+- [ ] 15.13 M consented earned display and three ordered slots in D1. Full cosmetic ownership and seasonal inventory outstanding **[Partial]**
 - [ ] 15.14 M preferences **[Partial]**
 - [ ] 15.15 M discoveries **[Missing]**
 - [ ] 15.16 P consent **[Partial]**
 - [ ] 15.17 M publications **[Partial]**
 - [ ] 15.18 M economy **[Missing]**
-- [ ] 15.19 P isolation **[Unverified]**
+- [ ] 15.19 P D1 fixtures deny cross-account loads and invalid equipment. Private live environment pending **[Partial]**
 - [ ] 15.20 P transactions **[Complete]**
 - [ ] 15.21 P idempotency **[Unverified]**
 - [ ] 15.22 P minimization **[Partial]**
-- [ ] 15.23 P compatible migrations **[Unverified]**
+- [ ] 15.23 P all 20 migrations applied to disposable Worker D1. Migration of an existing cloud copy and rollback review pending **[Partial]**
 - [ ] 15.24 P recovery **[Partial]**
 
 ### 16 Safeguards
@@ -649,7 +658,7 @@ Each product entry requires real controls and API integration, durable isolated 
 
 - [ ] 16.01 P authentication **[Complete]**
 - [ ] 16.02 P authorization **[Unverified]**
-- [ ] 16.03 P isolation **[Unverified]**
+- [ ] 16.03 P synthetic isolated owner key, signed browser claims and stale-session denials validated. Live private edge and storage isolation pending **[Partial]**
 - [ ] 16.04 P ownership **[Partial]**
 - [ ] 16.05 P token protection **[Complete]**
 - [ ] 16.06 P webhook signatures **[Complete]**

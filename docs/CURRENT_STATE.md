@@ -19,4 +19,8 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-perf/settled-account-refresh follows 6f742ef. worker/auth.ts, worker/welcome.ts and src/Connection.tsx. Three Worker cases, Chrome conditional poll and account change cases, tsc, build and served hashes passed. Preview 4173 static. Next W5 apply test coverage for signed owner reconnect and mobile controls across the actual restricted static path. W4 next certificate lifecycle when retention expires. New branch activation, migrations and remote review still restricted.
+chore/travel-storage-isolation follows 243f050. The authorized isolated D1 was created and checked against the pilot inventory. It is empty and unbound. The pilot returned 200 and matched upstream main. Pilot history exists, but visit, certificate and profile tables are absent. The candidate worker needs TRAVEL_DB, worker-first private assets, approved Access signing key, audience, issuer and subject, owner pin and provider app bindings. OAuth secret and encryption key names were present on the pilot. Client ID needs confirmation in dashboard variables. No sensitive values were read back into reports.
+
+Priority W5 reviewed isolated release, private origin/callback and provider approval, migration review and signed event routing before real mobile access. W1–W4 stay gated on real connected data. The local Worker on localhost:8787 is for existing samples and local-only manual or inbox interactions. See Git log -1 for this checkpoint.
+
+430 registered requirements including delivery and validation. Complete 200, Partial 103, Missing 39, Unverified 27, Externally Blocked 61.
