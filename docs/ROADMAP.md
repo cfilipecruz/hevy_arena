@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private travel candidate · settled account refresh
+
+W3/W5 partial. Unchanged settled sessions reuse the active tab’s confirmed history and skip new history pagination and award evaluation. The server checks session, revision, consent, calendar day and zone. Corrections, pending feeds, expired sessions and changes to welcome state fail the reuse check. No local or public workout cache. Live CPU remains unmeasured.
 ### Private credentials · grant-specific history
 
 W4 partial. Credentials retain the original private connection cutoff independently of other awards on subsequent grants. New stages use the current authorization date. Private verification, audit and post-withdrawal session checks retain the correct import label, while corrections still remove invalid stages. Migration 0020 required. SQLite reconnect case and a 20-migration isolated Worker rehearsal passed.

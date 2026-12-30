@@ -163,8 +163,8 @@ async function connect(bindings = env) {
   const call = (action: string, from = origin) => app.request(base + '/' + action, {
     method: action === 'session' ? 'GET' : 'POST', headers: { Cookie: cookie, Origin: from, 'X-Arena-Portrait': '1' },
   }, bindings)
-  const visit=(body?:object,zone="UTC")=>app.request(base+'/'+(body?'welcome':'session'),{
-    method:body?'POST':'GET',headers:{Cookie:cookie,Origin:origin,'X-Arena-Portrait':'1','X-Arena-Zone':zone,'Content-Type':'application/json'},
+  const visit=(body?:object,zone="UTC",current="" )=>app.request(base+'/'+(body?'welcome':'session'),{
+    method:body?'POST':'GET',headers:{Cookie:cookie,Origin:origin,'X-Arena-Current':current,'X-Arena-Portrait':'1','X-Arena-Zone':zone,'Content-Type':'application/json'},
     body:JSON.stringify(body)
   },bindings)
   const receipt=(fields:object)=> {
@@ -1388,6 +1388,33 @@ test('private travel flow uses imported evidence for welcome, credentials, corre
   for(const name of ['account_visits','credentials','activity','vault_limits']){
     expect(db.prepare('SELECT count(*) AS n FROM '+name).get()?.n).toBe(0)
   }
+})
+
+test('settled history reuses one private view and invalidates on account evidence and acknowledgment',async()=>{
+  const flags={...env,ARENA_WELCOME:'1'}
+  const {visit}=await connect(flags)
+  const settle=()=>db.exec('UPDATE connections SET page=0,events_since=unixepoch(),events_due=unixepoch()+600')
+  settle()
+  const first=await (await visit()).json()
+  const check=(stamp:string,zone='UTC')=>visit(undefined,zone,stamp)
+  expect(first.stamp).toMatch(/^[a-f0-9]{64}$/)
+  expect((await check(first.stamp)).status).toBe(204)
+  expect((await check(first.stamp,'Europe/Lisbon')).status).toBe(200)
+  const {guard,day,revision,version}=first.welcome
+  expect((await visit({action:'ack',guard,day,revision,version})).status).toBe(204)
+  const next=await (await check(first.stamp)).json()
+  expect(next.welcome.mode).toBe('home')
+  expect((await check(next.stamp)).status).toBe(204)
+  db.exec("INSERT INTO activity SELECT session,'changed',1600000000000,1 FROM connections")
+  const edited=await (await check(next.stamp)).json()
+  expect(edited.portrait).toEqual([1600000000000])
+  db.exec("UPDATE activity SET started=1600000010000")
+  const correction=await (await check(edited.stamp)).json()
+  expect(correction.portrait).toEqual([1600000010000])
+  db.exec('UPDATE connections SET events_due=0')
+  expect((await (await check(correction.stamp)).json()).portrait).toBeNull()
+  db.exec('UPDATE connections SET expires=0')
+  expect(await (await check(correction.stamp)).json()).toEqual({connected:false})
 })
 
 test('welcome is settled, guarded across devices and erased on disconnect',async()=>{

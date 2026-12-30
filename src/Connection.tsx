@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const base = '/api/auth/hevy/'
-type Session = { unresolved?:number; continuity?:string; welcome?:import("../worker/welcome").WelcomeView; zone?:string; wait_seconds?:number; preferences?:boolean; medals?:import('./earnedMedals').Evidence; vault?:boolean; connectedAt?:number; portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
+type Session = { stamp?:string; unresolved?:number; continuity?:string; welcome?:import("../worker/welcome").WelcomeView; zone?:string; wait_seconds?:number; preferences?:boolean; medals?:import('./earnedMedals').Evidence; vault?:boolean; connectedAt?:number; portrait?: number[] | null; connected: boolean; total: number; page: number; reconcile_due: number; expires: number }
 
 function AccountLoading({label,announce=true}:{label:string,announce?:boolean}){
   return <section className="accountPending" role={announce?"status":undefined}>
@@ -47,17 +47,25 @@ export function Connection({ returning, landing }: { returning: boolean, landing
     const controller = new AbortController()
     const { signal } = controller
     let timer: number
+    let current=''
     async function update() {
       const request=AbortSignal.any([signal,AbortSignal.timeout(20000)])
       try {
-        const response = await fetch(base + 'session', { signal:request, headers: { 'X-Arena-Portrait': '1', 'X-Arena-Zone':Intl.DateTimeFormat().resolvedOptions().timeZone } })
+        const response = await fetch(base + 'session', { signal:request, headers: { 'X-Arena-Current':current,'X-Arena-Portrait': '1', 'X-Arena-Zone':Intl.DateTimeFormat().resolvedOptions().timeZone } })
         if (response.status===401||response.status===403) {
           if(!signal.aborted)setSession(undefined)
           throw new Error()
         }
+        if(response.status===204&&current&&!signal.aborted){
+          setProblem(false)
+          stamp(Date.now())
+          timer=window.setTimeout(update,60000)
+          return
+        }
         if (!response.ok) throw new Error()
         const info: Session = await response.json()
         if (signal.aborted) return
+        current=info.connected&&info.portrait&&info.stamp?info.stamp:''
         setProblem(false)
         stamp(Date.now())
         setSession(previous=>{
@@ -88,6 +96,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
         if (!signal.aborted) timer = window.setTimeout(update, 1500)
       } catch {
         if (!signal.aborted) {
+          current=''
           setProblem(true)
           timer = window.setTimeout(update, 30000)
         }

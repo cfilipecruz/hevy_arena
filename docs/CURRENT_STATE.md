@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-fix/receipt-connection-boundary on f8a5b82. worker/vault.ts separates stage eligibility, owner history origin and reconnect evidence. migrations/0020_receipt_calendar_cutoff.sql is applied only in fixtures. tests/vault.test.ts covers the cross-grant proof. Worker entry rejects schema without the cutoff. TypeScript, four receipt cases, two restricted router checks and scripts/check-travel.mjs passed. Next W5 isolated history and account limits with long synthetic sync, W4 enforce erasure when prior owner grants are replaced. Scope and release gates still hold.
+perf/settled-account-refresh follows 6f742ef. worker/auth.ts, worker/welcome.ts and src/Connection.tsx. Three Worker cases, Chrome conditional poll and account change cases, tsc, build and served hashes passed. Preview 4173 static. Next W5 apply test coverage for signed owner reconnect and mobile controls across the actual restricted static path. W4 next certificate lifecycle when retention expires. New branch activation, migrations and remote review still restricted.

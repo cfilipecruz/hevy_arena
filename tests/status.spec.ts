@@ -18,6 +18,30 @@ test('unverified workout details withhold progression until a corrected read',as
   await expect(page.locator('.dock')).toBeVisible()
   await expect(page.getByText(en.visitEvidenceHelp)).toHaveCount(0)
 })
+test('a settled in-memory portrait can survive an unchanged poll but never a replacement cookie',async({page})=>{
+  await page.clock.install()
+  const expiry=Math.floor(Date.now()/1000)+3600
+  let polls=0
+  await page.route('**/api/auth/hevy/session',route=>{
+    const stamp=route.request().headers()['x-arena-current']
+    polls++
+    if(polls===2&&stamp==='client-a')return route.fulfill({status:204})
+    if(polls===3&&stamp==='client-a')return route.fulfill({json:{connected:false}})
+    return route.fulfill({json:{connected:true,continuity:'profile-a',expires:expiry,
+      page:0,reconcile_due:0,total:1,portrait:[1600000000000],stamp:'client-a'}})
+  })
+  await page.goto('/#connected')
+  const menu=page.locator('.dock')
+  await expect(menu).toBeVisible()
+  await page.clock.fastForward(61000)
+  await expect.poll(()=>polls).toBe(2)
+  await expect(menu).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await page.clock.fastForward(61000)
+  await expect(menu).toHaveCount(0)
+  await expect(page.getByText(en.revoke)).toBeVisible()
+})
+
 test('only the same session keeps confirmed history during reconciliation',async({page})=>{
   await page.clock.install()
   const expires=Math.floor(Date.now()/1000)+3600

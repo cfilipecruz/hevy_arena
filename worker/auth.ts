@@ -1,4 +1,4 @@
-import {visitFor,saveVisit,visitZone} from './welcome'
+import {visitFor,saveVisit,visitZone,visitState} from './welcome'
 import {confirmed} from './medalEvidence'
 import { settled, startsFor } from './evidence'
 import { profile } from './profile'
@@ -128,25 +128,40 @@ auth.get('/session', async c => {
   ).bind(c.req.header('X-Arena-Portrait') === '1' ? 1 : 0, session).first<{ revision: number | null; page: number; total: number; expires: number; reconcile_due: number }>()
   if (!info) return c.json({ connected: false })
   const { revision, ...status } = info
-  const portrait = revision === null ? null : await startsFor(c.env.DB, session, revision)
   const vault=new URL(c.req.url).origin===local||c.env.ARENA_PRIVATE_VAULT==='1'
-  const pinned=portrait&&vault ? await c.env.DB.prepare('SELECT zone FROM vault_limits WHERE session=?')
+  const pinned=revision!==null&&vault ? await c.env.DB.prepare('SELECT zone FROM vault_limits WHERE session=?')
     .bind(session).first<{zone:string}>() : null
-  const knownZone=pinned?.zone??(portrait?await visitZone(c.env,session):undefined)
+  const saved=revision!==null?await visitState(c.env,session):null
+  const knownZone=pinned?.zone??saved?.zone??undefined
   const zone=knownZone??c.req.header('X-Arena-Zone')
+  // A 204 can only reuse the requesting tab's already verified in-memory
+  // result. The settled SQL predicate still runs on every conditional request.
+  const instant=Date.now()
+  let stamp:string|undefined
+  if(revision!==null&&zone&&/^[A-Za-z0-9_+./-]{1,64}$/.test(zone)){
+    try{
+      const day=trainingClock(zone)(instant).day
+      const fresh=!!saved?.snapshot&&saved.acknowledged>instant-30*86400000
+      stamp=await hash(JSON.stringify(['portrait-v1',session,revision,day,zone,knownZone,status,
+        vault,c.env.ARENA_WELCOME,saved?.version,fresh,c.env.ARENA_LOCAL_PROFILES]))
+      if(c.req.header('X-Arena-Current')===stamp)return c.body(null,204)
+    }catch(error){if(!(error instanceof RangeError))throw error}
+  }
+  const portrait = revision === null ? null : await startsFor(c.env.DB, session, revision)
   let welcome,medals
   if(portrait&&zone&&/^[A-Za-z0-9_+./-]{1,64}$/.test(zone)){
     try{
-      const calendar=localCalendar(portrait,zone,Date.now())
+      const calendar=localCalendar(portrait,zone,instant)
       medals=confirmed(calendar.data)
       if(c.env.ARENA_WELCOME==='1'&&revision!==null){
-        welcome=(await visitFor(c.env.DB,session,revision,zone,calendar,medals)).view
+        welcome=(await visitFor(c.env.DB,session,revision,zone,calendar,medals,saved)).view
       }
     }catch(error){if(!(error instanceof RangeError))throw error}
   }
   return c.json({ connected: true, continuity:await hash("refresh:"+session), ...status, connectedAt:info.expires-lifetime,
     preferences:new URL(c.req.url).origin===local && c.env.ARENA_LOCAL_PROFILES==='1',
-    vault, welcome,portrait,medals,zone:knownZone })
+    vault, welcome,portrait,medals,zone:knownZone,
+    stamp:portrait&&medals&&(portrait.at(-1)??0)<=instant?stamp:undefined })
 })
 
 auth.post('/welcome',async c=>{

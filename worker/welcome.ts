@@ -16,20 +16,23 @@ type Visit={guard:string;version:number;revision:number;day:number;mode:'first'|
 
 // A certificate already issued in this session keeps its original calendar.
 // A new session inherits the last acknowledged account zone, even on another device.
-export async function visitZone(env:Bindings,session:string){
-  if(env.ARENA_WELCOME!=='1')return
-  const stored=await env.DB.prepare(`SELECT v.zone FROM account_visits v
-    JOIN connections c ON c.account=v.account
+export async function visitState(env:Bindings,session:string){
+  if(env.ARENA_WELCOME!=='1')return null
+  return env.DB.prepare(`SELECT v.version,v.acknowledged,v.welcome,v.summary,v.celebrate,v.snapshot,v.zone
+    FROM account_visits v JOIN connections c ON c.account=v.account
     WHERE c.session=? AND c.expires>unixepoch() AND c.credentials<>''`)
-    .bind(session).first<{zone:string|null}>()
-  return stored?.zone??undefined
+    .bind(session).first<Stored&{zone:string|null}>()
+}
+
+export async function visitZone(env:Bindings,session:string){
+  return (await visitState(env,session))?.zone??undefined
 }
 
 export async function visitFor(db:Bindings['DB'],session:string,revision:number,zone:string,
-  calendar:ReturnType<typeof localCalendar>,proof:ReturnType<typeof confirmed>){
-  const saved=await db.prepare(`SELECT version,acknowledged,welcome,summary,celebrate,snapshot FROM account_visits
+  calendar:ReturnType<typeof localCalendar>,proof:ReturnType<typeof confirmed>,current?:Stored|null){
+  const saved=current===undefined?await db.prepare(`SELECT version,acknowledged,welcome,summary,celebrate,snapshot FROM account_visits
     WHERE account=(SELECT account FROM connections WHERE session=? AND expires>unixepoch())`)
-    .bind(session).first<Stored>()
+    .bind(session).first<Stored>():current
   const settings:Settings=saved?{welcome:!!saved.welcome,summary:!!saved.summary,celebrate:!!saved.celebrate}:
     {welcome:true,summary:true,celebrate:true}
   const {data,eligible}=calendar
