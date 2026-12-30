@@ -2,6 +2,37 @@ import { expect, test } from '@playwright/test'
 import en from '../src/locales/en.json' with {type:'json'}
 import pt from '../src/locales/pt-PT.json' with {type:'json'}
 
+
+test('a stale preference read cannot confirm a write or duplicate it on retry',async({page})=>{
+  const now=Math.floor(Date.now()/1000)
+  await page.route('**/api/auth/hevy/session',route=>route.fulfill({json:{
+    connected:true,preferences:true,page:0,total:0,reconcile_due:0,expires:now+3600,portrait:[]
+  }}))
+  let writes=0
+  let release!:()=>void
+  const pause=new Promise<void>(resolve=>{release=resolve})
+  await page.route('**/api/auth/hevy/profile',async route=>{
+    if(route.request().postDataJSON().action==='save'){
+      writes++
+      await pause
+      return route.fulfill({status:204})
+    }
+    return route.fulfill({body:'null',contentType:'application/json'})
+  })
+  await page.goto('/#connected')
+  await page.locator('.avatarJump').click()
+  await page.locator('.pageTabs button').last().click()
+  const panel=page.locator('.settings')
+  await panel.getByText(en.savePrefs).click()
+  await expect(panel.getByText(en.visitSaving)).toBeVisible()
+  await expect(panel.getByText(en.savePrefs)).toBeDisabled()
+  release()
+  await expect(panel.getByRole('alert')).toBeVisible()
+  await expect(panel).not.toContainText(en.savedPrefs)
+  await panel.getByText(en.retry,{exact:true}).click()
+  await expect(panel).toContainText(en.emptyPrefs)
+  expect(writes).toBe(1)
+})
 test('connected settings require an explicit save and support restore and withdrawal on mobile',async({page})=>{
   await page.setViewportSize({width:320,height:800})
   await page.emulateMedia({reducedMotion:'reduce'})

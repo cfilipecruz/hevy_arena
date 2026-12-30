@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {badges as pins,finished,prompts,type Person,type Round} from './team'
 import {useInbox,call,autoUpdates,sharedAvailable,sortTurns,type Jump,type InboxState as State} from './Inbox'
@@ -31,6 +31,7 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
   const {t,i18n}=useTranslation()
   const l=(k:Key)=>labels[k][i18n.language==='pt-PT'?1:0]
   const [state,set]=useState<State>()
+  const submitting=useRef(false)
   const [busy,wait]=useState(true)
   const [notice,report]=useState<Key>()
   const [code,display]=useState('')
@@ -58,8 +59,10 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
     pick(ids=>ids.filter(id=>s.me&&s.peers.some(p=>p.accepted&&p.id===id)))
   }
   async function run(task:()=>Promise<void>){
+    if(submitting.current)return
+    submitting.current=true
     report(undefined);wait(true)
-    try{await task();if(task!==refresh)report('saved')}catch{report('failure')}finally{wait(false)}
+    try{await task();if(task!==refresh)report('saved')}catch{report('failure')}finally{submitting.current=false;wait(false)}
   }
   useEffect(()=>{void run(refresh)},[])
   useEffect(()=>{
@@ -117,7 +120,8 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
     <div className="circleHead"><div><small>{l('network')}</small><Title>{me?'@'+me.name:t('friends')}</Title>
       {me&&<div aria-live="polite">{l('alerts')} · {waiting+incoming}</div>}</div><Medal motif={pins[me?.badge??0]!}/></div>
     <div role="status">{busy?t('readLocal'):notice&&l(notice)}</div>
-    <fieldset disabled={busy}>
+    {notice==='failure'&&!busy&&<button className="link" onClick={()=>void run(refresh)}>{t('retry')}</button>}
+    <fieldset disabled={busy||notice==='failure'} hidden={!state&&(busy||notice==='failure')}>
       {!state?<><h2>{l('account')}</h2><p>{l('explain')}</p><p>{l('handle')}</p>
         <form className="exchange" onSubmit={e=>{e.preventDefault();void act('create',{name:String(new FormData(e.currentTarget).get('username')).toLowerCase()})}}>
           {nameInput}<span>{l('format')}</span><button>{l('register')}</button>

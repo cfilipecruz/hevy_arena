@@ -52,7 +52,7 @@ function PrivateReview() {
     const finish = () => { controller.abort(); setSnapshot(null) }
     const timer = window.setTimeout(finish, 86400000)
     window.addEventListener('pagehide', finish)
-    void fetch('/snapshot', {method:'POST', headers:{'X-Review':fragment}, signal:controller.signal})
+    void fetch('/snapshot', {method:'POST', headers:{'X-Review':fragment}, signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])})
       .then(async r=>{
         if (!r.ok) throw new Error()
         const times:number[] = await r.json()
@@ -71,10 +71,11 @@ function Status() {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   async function connect() {
+    if(busy)return
     setBusy(true)
     try {
       const response = await fetch('/api/auth/hevy/start', {
-        method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: ticket,
+        method: 'POST', signal:AbortSignal.timeout(15000),headers: { 'Content-Type': 'text/plain' }, body: ticket,
       })
       if (!response.ok) throw new Error()
       const url = new URL((await response.json()).url)

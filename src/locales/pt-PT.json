@@ -22,6 +22,7 @@
   "visitRank": "O teu escalão mudou.",
   "visitIdentity": "A tua personalidade de treino mudou.",
   "visitStale": "A mostrar o último histórico confirmado. Os controlos voltam a estar disponíveis após a atualização.",
+  "visitRemoving": "A remover as preferências guardadas…",
   "visitLogout": "Terminar sessão e parar a sincronização",
   "visitNotice": "Quando as boas-vindas estão ativas, a Arena guarda as tuas preferências de boas-vindas e a conclusão da apresentação até desligares a conta, mesmo após voltares a entrar. O resumo privado do progresso e a impressão digital dos inícios elegíveis expiram após 30 dias ou quando apagares os dados.",
   "seasonName": "{{tour}} {{season}} · {{year}}",

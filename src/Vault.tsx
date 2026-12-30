@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useRef,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {formatted} from './journal'
 import './vault.css'
@@ -15,6 +15,7 @@ export function Vault({awardId}:{awardId?:string}={}){
   const label=(en:string,pt:string)=>lang==='pt-PT'?pt:en
   const [book,setBook]=useState<Audit>()
   const [error,warn]=useState('')
+  const submitting=useRef(false)
   const [busy,wait]=useState(false)
   const [id,choose]=useState('')
   const [code,type]=useState('')
@@ -65,18 +66,30 @@ export function Vault({awardId}:{awardId?:string}={}){
     window.setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
   async function run(action:'issue'|'audit'|'verify'|'revoke'|'download'|'retain'|'publish'|'withdraw'){
+    if(submitting.current)return
+    submitting.current=true
+    const signal=AbortSignal.timeout(20000)
     wait(true);warn('');record('');display(undefined);show(false)
     publish(undefined);setLinkState('')
     setCopied(false)
     offer(undefined)
     if(['issue','audit','revoke'].includes(action))type('')
     const send=async(method:string)=>{
-      const result=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+      const result=await fetch(endpoint,{signal,method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({action:method,zone:localZone,lang,
           ...(method==='verify'||method==='withdraw'?{code:code.trim()}:method==='retain'||method==='publish'?{code:code.trim(),consent:true}:
             method==='audit'?{}:{id:current?.id,consent:method==='issue'})})})
       if(!result.ok)throw result.status
-      return result.json()
+      const value=await result.json()
+      if(!value||typeof value!=='object')throw new Error()
+      if(method==='audit'&&(!Array.isArray(value.awards)||typeof value.zone!=='string'||!Number.isSafeInteger(value.expires)))throw new Error()
+      if(method==='issue'&&(typeof value.code!=='string'||!/^[a-f0-9]{64}$/.test(value.code)))throw new Error()
+      if(method==='revoke'&&value.revoked!==true)throw new Error()
+      if(!['issue','audit','revoke'].includes(method)&&
+        !['unpublished','unknown','valid','corrected','revoked'].includes(value.status))throw new Error()
+      if(value.status==='valid'&&(!value.award||!Number.isSafeInteger(value.issued)||
+        !Number.isSafeInteger(value.expires)||value.expires*1000<=Date.now()))throw new Error()
+      return value
     }
     try{
       const data=await send(action==='download'?'verify':action)
@@ -104,7 +117,7 @@ export function Vault({awardId}:{awardId?:string}={}){
         cause===409?label('History changed or is still syncing. Refresh the audit.','O histórico mudou ou ainda está a sincronizar. Atualiza a análise.'):
         cause===400?label('Check the code.','Confirma o código.'):
         label('Private verification is unavailable.','A verificação privada está indisponível.'))
-    }finally{wait(false)}
+    }finally{submitting.current=false;wait(false)}
   }
   return <details className="vault" onToggle={e=>{
     if(awardId&&e.currentTarget.open&&!book&&!busy&&!checking)void run('audit')
@@ -118,6 +131,7 @@ export function Vault({awardId}:{awardId?:string}={}){
       </div>
       {busy&&<p role="status">{t('waiting')}</p>}
       {error&&<p role="alert">{error}</p>}
+      {error&&!checking&&!book&&<button type="button" onClick={()=>void run('audit')}>{t('retry')}</button>}
       {checking?<form className={shown?'issuedCertificate':undefined} onSubmit={e=>{e.preventDefault();void run('verify')}}>
         <label>{shown?label('Save now. This code appears once.','Guarda já. Só vais ver este código uma vez.'):label('Private code','Código privado')}
           <textarea value={code} autoComplete="off" spellCheck={false} rows={3} maxLength={64} required

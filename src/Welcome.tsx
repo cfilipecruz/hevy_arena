@@ -24,11 +24,10 @@ export function useVisit(access?:VisitAccess){
     busy.current=true
     report('saving')
     try{
-      const response=await fetch('/api/auth/hevy/'+'welcome',{method:'POST',
+      const response=await fetch('/api/auth/hevy/'+'welcome',{method:'POST',signal:AbortSignal.timeout(15000),
         headers:{'Content-Type':'application/json','X-Arena-Zone':Intl.DateTimeFormat().resolvedOptions().timeZone},
         body:JSON.stringify({action,guard,day,revision,version,...options})})
       if(response.status!==204){
-        if(response.status===409)access!.refresh()
         throw new Error()
       }
       const updated=options??(action==='mute'?{...settings,welcome:false,summary:false}:settings)
@@ -36,7 +35,7 @@ export function useVisit(access?:VisitAccess){
       report('saved')
       show('home')
       access!.refresh()
-    }catch{report('failed')}
+    }catch{report('failed');access!.refresh()}
     finally{busy.current=false}
   }
   const saving=status==='saving'

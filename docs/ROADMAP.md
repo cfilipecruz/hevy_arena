@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private travel candidate · write and retry states
+
+W3.2 local. Preferences confirm writes with a validated reread and offer read-only retry. Certificate operations reject incomplete responses. Inbox failure requires a new read before registration. Connection, preference, receipt, lookup, welcome and local social requests have bounded waits. Browser checks used intercepted fixtures. Existing provider and visibility gates apply. W3 still needs slow-service and live integration checks.
 ### Private travel candidate · session refresh (partial)
 
 W3.1 session loading and reconciliation checked locally. A session-specific digest permits retention of the last settled view during sync. Stale controls pause until fresh evidence arrives. Account changes, disconnect and expiry clear the view. Four status paths plus callback retry/empty/expiry passed on Chrome. Other async dialogs remain pending.

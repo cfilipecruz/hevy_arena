@@ -99,21 +99,22 @@ export function Connection({ returning, landing }: { returning: boolean, landing
   }, [attempt, deleting, erased, deleteProblem])
 
   async function logout(){
+    if(deleting)return
     setDeleteProblem(false)
     setDeleting(true)
     try{
-      const response=await fetch(base+'logout',{method:'POST'})
+      const response=await fetch(base+'logout',{method:'POST',signal:AbortSignal.timeout(15000)})
       if(response.status!==204)throw new Error()
       location.replace('/')
     }catch{setProblem(true);setDeleting(false)}
   }
 
   async function disconnect() {
-    if (!window.confirm(t('confirmDelete'))) return
+    if (deleting||!window.confirm(t('confirmDelete'))) return
     setDeleteProblem(false)
     setDeleting(true)
     try {
-      const result = await fetch(base + 'disconnect', { method: 'POST' })
+      const result = await fetch(base + 'disconnect', { method: 'POST',signal:AbortSignal.timeout(15000) })
       if (result.status !== 204) throw new Error()
       setErased(true)
     } catch { setDeleteProblem(true) }

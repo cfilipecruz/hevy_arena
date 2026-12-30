@@ -21,11 +21,16 @@ export function InspectReceipt({initial}:{initial:string}){
     const request=new AbortController()
     set(undefined)
     fetch('/api/certificates/check',{
-      method:'POST',credentials:'omit',referrerPolicy:'no-referrer',signal:request.signal,
+      method:'POST',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.any([request.signal,AbortSignal.timeout(15000)]),
       headers:{'Content-Type':'application/json'},body:JSON.stringify({code:query.code,lang})
     }).then(async response=>{
       const current:Result=response.ok?await response.json():
         {status:response.status===404?'offline':response.status===429?'limited':'failed'}
+      if(!current||!['valid','unpublished','revoked','unknown','pending','offline','limited','failed'].includes(current.status))throw new Error()
+      if(current.status==='valid'&&(!current.alias||!current.issuer||!current.motif||
+        !Number.isInteger(current.tier)||current.tier<0||current.tier>3||
+        !Number.isSafeInteger(current.earned)||!Number.isSafeInteger(current.issued)||
+        !Number.isSafeInteger(current.expires)||current.expires*1000<=Date.now()))throw new Error()
       if(!request.signal.aborted)set(current)
     }).catch(()=>{if(!request.signal.aborted)set({status:'failed'})})
     return ()=>request.abort()
@@ -34,7 +39,7 @@ export function InspectReceipt({initial}:{initial:string}){
   return <section className="inspectReceipt">
     <h1>{t('lookupTitle')}</h1>
     <p>{t('lookupNotice')}</p>
-    <form onSubmit={e=>{e.preventDefault();submit({code:code.trim().toLowerCase()})}}>
+    <form onSubmit={e=>{e.preventDefault();if(query&&!result)return;submit({code:code.trim().toLowerCase()})}}>
       <label>{t('lookupCode')}
         <textarea required rows={3} maxLength={64} autoComplete="off" autoCapitalize="off" spellCheck={false}
           value={code} onChange={e=>{submit(undefined);edit(e.target.value);set(undefined)}}/>

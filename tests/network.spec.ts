@@ -5,6 +5,22 @@ const post=(p:Page,action:string,fields:object={})=>p.evaluate(async body=>{
   const r=await fetch('/api/social',{method:'POST',headers:{'X-Arena-Social':'1','Content-Type':'application/json'},body:JSON.stringify(body)})
   return {status:r.status,...await r.json()}
 },{action,...fields})
+test('a failed private inbox read requires a fresh read before registration',async({page})=>{
+  let reads=0
+  const requests:string[]=[]
+  await page.route('**/api/social',route=>{
+    requests.push(route.request().postDataJSON().action)
+    return ++reads===1?route.fulfill({status:503}):route.fulfill({json:{me:null}})
+  })
+  await page.goto('/?circle')
+  await click(page,'Shared inbox')
+  await expect(page.getByRole('button',{name:en.retry,exact:true})).toBeVisible()
+  await expect(page.getByLabel('Username',{exact:true})).toBeHidden()
+  await click(page,en.retry)
+  await expect(page.getByLabel('Username',{exact:true})).toBeVisible()
+  expect(requests).toEqual(['state','state'])
+})
+
 test('independent inbox respects opt-in, invite codes, team consent, corrections and blocking',async({browser})=>{
   const pages=await Promise.all([320,390,1100].map(width=>browser.newPage({viewport:{width,height:900}})))
   const [host,a,b]=pages as [Page,Page,Page]
