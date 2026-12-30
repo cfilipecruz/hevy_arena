@@ -1,6 +1,6 @@
 // Run after the client build. Never inherit remote bindings or issue a live grant.
 import assert from 'node:assert/strict'
-import {createHash,randomBytes} from 'node:crypto'
+import {createHash,randomBytes,createHmac} from 'node:crypto'
 import {readFileSync,readdirSync,mkdtempSync,rmSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import {resolve} from 'node:path'
@@ -12,8 +12,41 @@ const api=origin+'/api/auth/hevy/'
 const stage=mkdtempSync('previews/candidate-')
 const secret=()=>randomBytes(32).toString('hex')
 const digest=value=>createHash('sha256').update(value).digest('hex')
-const owner=secret()
-const session=secret()
+const fixtureUser='travel-owner'
+const owner=digest('hevy:'+fixtureUser)
+const signing=secret()
+const key=randomBytes(32)
+const activity={id:'travel-entry',start_time:'2022-01-03T08:30:00Z',exercises:[{sets:[{type:'normal',reps:5}]}]}
+const initialAccess=secret()
+const refresh=secret()
+const earlier={...activity,id:'travel-earlier',start_time:'2021-01-03T08:30:00Z'}
+const rotated=secret()
+const renewed=secret()
+const requests=[]
+async function provider(request){
+  const path=new URL(request.url).pathname
+  requests.push(path)
+  if(path==='/api/token'){
+    const form=new URLSearchParams(await request.text())
+    if(form.get('grant_type')==='authorization_code')return Response.json({
+      access_token:initialAccess,refresh_token:refresh,expires_in:3600,user_id:fixtureUser})
+    if(form.get('grant_type')==='refresh_token'&&form.get('refresh_token')===refresh)
+      return Response.json({access_token:renewed,refresh_token:rotated,expires_in:3600,user_id:fixtureUser})
+    return new Response(null,{status:401})
+  }
+  if(request.headers.get('Authorization')==='Bearer '+initialAccess){
+    if(path==='/v1/workouts')return Response.json({page:1,page_count:1,workouts:[earlier]})
+    if(path==='/v1/workouts/events')return Response.json({page:1,page_count:1,events:[
+      ...requests.filter(value=>value===path).length===1?[]:[{type:'deleted',id:earlier.id,deleted_at:'2022-01-04T08:30:00Z'}]
+    ]})
+  }
+  if(request.headers.get('Authorization')!=='Bearer '+renewed)return new Response(null,{status:401})
+  if(path==='/v1/workouts/'+activity.id)return Response.json(activity)
+  if(path==='/v1/workouts/events')return Response.json({page:1,page_count:1,events:[
+    {type:'deleted',id:activity.id,deleted_at:'2022-01-04T08:30:00Z'}
+  ]})
+  return new Response(null,{status:503})
+}
 let runtime
 try{
   const bundle=spawnSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','worker/travel.ts',
@@ -23,8 +56,8 @@ try{
     d1Persist:false,workers:[{name:'restricted',modules:true,scriptPath:resolve(stage,'travel.js'),compatibilityDate:'2026-10-01',
     d1Databases:['TRAVEL_DB'],
     bindings:{ARENA_TRAVEL_OWNER:owner,ARENA_WELCOME:'1',ARENA_PRIVATE_VAULT:'1',HEVY_CLIENT_ID:'fixture',
-      HEVY_CLIENT_SECRET:secret(),ARENA_TOKEN_KEY:randomBytes(32).toString('base64')},
-    outboundService:()=>new Response(null,{status:503})}]
+      HEVY_CLIENT_SECRET:signing,ARENA_TOKEN_KEY:key.toString('base64')},
+    outboundService:provider}]
   }))
   const db=await runtime.getD1Database('TRAVEL_DB')
   const probe=async()=> (await runtime.dispatchFetch(origin+'/api/health')).status
@@ -38,14 +71,42 @@ try{
   assert.equal(await probe(),404)
   await db.prepare('UPDATE travel_owner SET enabled=1').run()
   assert.equal(await probe(),200)
-  await db.prepare(`INSERT INTO connections(account,session,credentials,refresh_at,expires,page,events_since,events_due)
-    VALUES(?,?,'synthetic',unixepoch()+600,unixepoch()+3600,0,unixepoch(),unixepoch()+300)`).bind(owner,digest(session)).run()
+  const invitation=secret()
+  await db.prepare('INSERT INTO oauth_states VALUES (?,unixepoch()+60)').bind('persist:'+digest(invitation)).run()
+  const start=await runtime.dispatchFetch(api+'start',{method:'POST',
+    headers:{Origin:origin,'Content-Type':'text/plain'},body:invitation})
+  assert.equal(start.status,200)
+  const target=new URL((await start.json()).url)
+  assert.ok(target.searchParams.get('redirect_uri')===api+'callback')
+  const callback=new URL(api+'callback')
+  callback.searchParams.set('state',target.searchParams.get('state'))
+  callback.searchParams.set('code',secret())
+  const finish=()=>runtime.dispatchFetch(callback.href,{redirect:'manual',headers:{
+    Cookie:start.headers.get('set-cookie').split(';')[0]}})
+  const connected=await finish()
+  assert.equal(connected.status,303)
+  assert.ok(connected.headers.get('location')?.endsWith('#connected'))
+  const session=connected.headers.getSetCookie().find(value=>value.startsWith('__Host-session=')).split(';')[0].split('=')[1]
+  assert.ok(session)
+  assert.ok((await finish()).headers.get('location')?.endsWith('#failed'))
   const headers={Origin:origin,Cookie:'__Host-session='+session,
     'X-Arena-Portrait':'1','X-Arena-Zone':'UTC','Content-Type':'application/json'}
   const read=async()=> (await runtime.dispatchFetch(api+'session',{headers})).json()
-  await db.prepare("INSERT INTO activity SELECT session,'old',1600000000000,1 FROM connections").run()
+  const before=await read()
+  headers['X-Arena-Continuity']=before.continuity
+  const sync=async()=>{
+    await db.prepare('UPDATE connections SET checked_at=0').run()
+    const result=await runtime.dispatchFetch(api+'sync',{method:'POST',headers})
+    assert.equal((await result.json()).status,'complete')
+  }
+  assert.equal(before.page,1)
+  await sync()
+  assert.equal((await read()).portrait,null)
+  await sync()
   const initial=await read()
+  assert.deepEqual(initial.portrait,[Date.parse(earlier.start_time)])
   const disconnect=()=>runtime.dispatchFetch(api+'disconnect',{method:'POST',headers})
+  delete headers['X-Arena-Continuity']
   assert.equal((await disconnect()).status,409)
   headers['X-Arena-Continuity']=secret()
   assert.equal((await disconnect()).status,409)
@@ -80,10 +141,40 @@ try{
   assert.equal((await runtime.dispatchFetch(api+'session',{headers})).status,404)
   await db.prepare('UPDATE travel_owner SET enabled=1').run()
   assert.equal((await read()).welcome.mode,'home')
-  await db.prepare('DELETE FROM activity').run()
+  await db.prepare('UPDATE connections SET events_due=0').run()
+  await sync()
   assert.equal(await verify(),'corrected')
   const updated=await read()
   assert.equal(updated.welcome.changes.adjusted,true)
+  await db.prepare('UPDATE connections SET refresh_at=0,checked_at=unixepoch()+120').run()
+  const send=async(userId,valid=true)=>{
+    const body=JSON.stringify({type:'workout.created',userId,workoutId:activity.id})
+    const mac=createHmac('sha256',signing).update(body).digest('hex')
+    return runtime.dispatchFetch(origin+'/api/webhooks/hevy',{method:'POST',
+      headers:{'Hevy-Signature':'sha256='+mac},body:valid?body:body+' '})
+  }
+  assert.equal((await send(fixtureUser,false)).status,401)
+  assert.equal((await send('another-user')).status,200)
+  const queued=async()=> (await db.prepare('SELECT count(*) AS n FROM workout_events').first()).n
+  assert.equal(await queued(),0)
+  assert.equal((await send(fixtureUser)).status,200)
+  assert.equal((await send(fixtureUser)).status,200)
+  assert.equal(await queued(),1)
+  assert.equal((await read()).portrait,null)
+  const tick=async()=>{
+    await db.prepare('UPDATE connections SET checked_at=0').run()
+    const result=await (await runtime.getWorker()).scheduled({cron:'*/10 * * * *'})
+    assert.equal(result.outcome,'ok')
+  }
+  await tick()
+  assert.equal(await queued(),1)
+  await tick()
+  assert.equal(await queued(),0)
+  assert.equal((await read()).portrait?.length,1)
+  await db.prepare('UPDATE connections SET events_due=0').run()
+  await tick()
+  assert.equal((await read()).portrait?.length,0)
+  assert.deepEqual(requests,['/api/token','/v1/workouts','/v1/workouts/events','/v1/workouts/events','/api/token','/v1/workouts/'+activity.id,'/v1/workouts/events'])
   const end=await runtime.dispatchFetch(api+'disconnect',{method:'POST',headers})
   assert.equal(end.status,204)
   assert.equal((await db.prepare('SELECT count(*) AS n FROM account_visits').first()).n,0)

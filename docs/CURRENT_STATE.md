@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-fix/owner-session-continuity on 495a541. worker/auth.ts checks connection scope, src/ownerSession.ts provides the header, scripts/check-travel.mjs verifies denial on the isolated Worker. TypeScript, four Chrome cases, build, static asset hashes and D1 rehearsal passed. Next W5 signed update and scheduled reconciliation rehearsal using local-only fixtures. Existing restricted origin and callback remain pinned. Live approval, isolated D1 and CPU review pending.
+test/travel-signed-sync follows a617d93. Run project Node 24 scripts/check-travel.mjs with a local client build. Isolated D1 grants start via the Worker. Outgoing requests terminate in a synthetic provider fixture, and three local scheduler ticks rotate, ingest and reconcile. Live Hevy, timing, rollback between deployed versions and phone access still need reviewed activation. Next W5 verify matched callback and rollback prerequisites against authorized remote metadata. W4 next private credential lifecycle after reconnect. Existing pilot unchanged.

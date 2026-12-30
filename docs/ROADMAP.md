@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private travel candidate · signed creation and scheduled reconciliation
+
+W5 partial. The packaged Worker passed the invitation, browser binding, state replay denial, synthetic token exchange and renewal, history import, signed creation, duplicate delivery, account isolation and scheduled removal path. Provider responses were intercepted locally. No live grant, invitation, callback registration, data migration or release.
 ### Private travel candidate · cross-tab session continuity
 
 W4/W5 partial. Restricted Worker requires the connection continuity value on owner POSTs. Stale profile, vault, sync, welcome, logout and disconnect requests return 409 before changing another tab’s connection. Local candidate rehearsal with 19 migrations and expiry checks passed. Chrome owner consent, private showcase, welcome and disconnect passed with fixtures.
