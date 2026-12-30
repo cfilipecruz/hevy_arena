@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private travel candidate · older returns
+
+W2 expiry recovery local. After 30 days or snapshot removal, count only eligible starts after the last acknowledgment. Explicitly label the missing comparison and omit reward deltas. Earlier corrections alone keep Home. Guard saves against changes in eligible evidence and expiration. SQLite and Chrome passed. Existing pilot health and HTML responded 200, revision matched origin/main.
 ### Private travel candidate · calendar continuity
 
 W4 / 2.16 / 13.19 partial. Migration 0018 preserves the training zone on welcome acknowledgement. Private audit and later connections inherit that owner’s calendar. Existing issued evidence retains its original calendar. Synthetic device change, account separation and local D1 migration passed. Remote reconciliation and calendar preference editing remain open.

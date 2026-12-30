@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-feat/travel-calendar on 4a47ab4. Use git log -1 for the checkpoint. worker/welcome.ts, worker/auth.ts, worker/vault.ts. Applied 0018 to local fixture only. Auth and two audit checks, TypeScript, build and served hashes passed. Next W4 handle a missing or expired return baseline and settled-revision races. W5 private access, independent D1 and callback clearance pending. ARENA_WELCOME=1 needs 0017–18 in candidate only. Existing 430 counts stand. Preview 4173 is static.
+fix/return-baseline on 4ff17c2. See git log -1. worker/welcome.ts and src/Welcome.tsx cover expiry with tests/auth.test.ts and tests/welcome.spec.ts. Typecheck, build, static asset verification and sparse mobile flow passed. Next W4 validate restricted login, live evidence and receipts together on an isolated local Worker. W5 pending reviewed merge, private feedback, refreshed permission, privacy review, CPU measurement, isolated storage and approved candidate callback. Pilot responds, candidate offline. Local migrations through 0018, ARENA_WELCOME=1 only in isolated fixture. Static preview 4173.

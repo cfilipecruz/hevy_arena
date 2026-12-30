@@ -23,6 +23,7 @@
   "visitIdentity": "Your training personality changed.",
   "visitStale": "Showing your last confirmed history. Controls return when the update finishes.",
   "visitRemoving": "Removing saved preferences…",
+  "visitExpired": "Your earlier summary expired. Only newer workout starts can be counted.",
   "visitLogout": "Sign out and stop syncing",
   "visitNotice": "When welcome screens are enabled, Arena keeps your welcome preferences and completion until you disconnect, including across reconnections. A private summary of your progress and a digest of eligible starts expire after 30 days or on erasure.",
   "seasonName": "{{tour}} {{season}} · {{year}}",

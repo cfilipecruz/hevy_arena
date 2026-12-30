@@ -56,12 +56,20 @@ export function Welcome({visit,intro,identity}:{
   visit:NonNullable<ReturnType<typeof useVisit>>;intro:Card[];identity:Card
 }){
   const {t,i18n}=useTranslation()
-  const {view:{changes,settings},mode,feedback,finish,saving}=visit
+  const {view:{changes,settings,restored},mode,feedback,finish,saving}=visit
   const [step,move]=useState(0)
   const panel=useRef<HTMLElement>(null)
   useEffect(()=>{panel.current?.focus();window.scrollTo(0,0)},[step])
   const cards:Card[]=[]
   if(mode==='first'||mode==='replay')cards.push(...intro)
+  else if(restored){
+    if(settings.welcome)cards.push(identity)
+    if(settings.summary)cards.push({art:intro[0]!.art,copy:<>
+      <h1>{t('visitDelta')}</h1>
+      <p>{t('visitRecent',{total:restored.toLocaleString(i18n.language)})}</p>
+      <p>{t('visitExpired')}</p>
+    </>})
+  }
   else if(changes){
     if(settings.welcome)cards.push(identity)
     if(settings.summary)cards.push({art:intro[0]!.art,copy:<>

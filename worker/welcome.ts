@@ -10,6 +10,7 @@ type Stored={version:number;acknowledged:number;welcome:number;summary:number;ce
 type Totals={sessions:number;xp:number;level:number;rank:string;identity:string;medals:number;
   discoveries:number;quests:number;rewards:number;seasons:number;signature:string}
 type Visit={guard:string;version:number;revision:number;day:number;mode:'first'|'return'|'home';settings:Settings;
+  restored?:number
   changes?:{recent:number;adjusted:boolean;xp:number;level:number;rank:boolean;identity:boolean;
     discoveries:number;medals:number;quests:number;rewards:number;seasons:number}}
 
@@ -53,8 +54,18 @@ export async function visitFor(db:Bindings['DB'],session:string,revision:number,
     seasons:[...seasons.values()].filter(set=>set.size>=3).length,
     signature:await fingerprint(eligible)
   }
-  const previous:Totals|undefined=saved?.snapshot?JSON.parse(saved.snapshot):undefined
-  const view:Visit={guard:await hash(`visit:${session}:${revision}:${zone}`),version:saved?.version??0,revision,day:data.today,mode:saved?'home':'first',settings}
+  const fresh=saved?.snapshot&&saved.acknowledged>Date.now()-30*86400000
+  const previous:Totals|undefined=fresh?JSON.parse(saved!.snapshot!):undefined
+  const view:Visit={guard:await hash(`visit:${session}:${revision}:${zone}:${stats.signature}:${previous?.signature??"expired"}`),version:saved?.version??0,revision,day:data.today,mode:saved?'home':'first',settings}
+  // A deleted baseline cannot support correction or reward deltas. Only count
+  // currently eligible starts strictly after the last acknowledgment.
+  if(saved&&!previous&&(settings.welcome||settings.summary)){
+    const recent=eligible.filter(ms=>ms>saved.acknowledged).length
+    if(recent){
+      view.mode='return'
+      view.restored=recent
+    }
+  }
   if(saved&&previous&&previous.signature!==stats.signature){
     const old=eligible.filter(ms=>ms<=saved.acknowledged)
     const recent=eligible.length-old.length

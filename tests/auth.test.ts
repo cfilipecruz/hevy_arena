@@ -1308,9 +1308,20 @@ test('welcome is settled, guarded across devices and erased on disconnect',async
   expect((await other.visit({...ack(current),action:'settings',summary:false,welcome:true,celebrate:false})).status).toBe(409)
   const corrected=(await (await other.visit()).json()).welcome
   expect((await other.visit(ack(corrected),'Pacific/Auckland')).status).toBe(204)
+  db.exec("UPDATE account_visits SET acknowledged=(unixepoch()-86400)*1000; INSERT INTO activity SELECT session,'new',(unixepoch()-3600)*1000,1 FROM connections")
+  const recent=(await (await other.visit()).json()).welcome
+  expect(recent.changes).toMatchObject({recent:1,adjusted:false,xp:100})
+  db.exec('UPDATE account_visits SET acknowledged=1500000000000')
+  expect((await other.visit(ack(recent))).status).toBe(409)
+  const resumed=(await (await other.visit()).json()).welcome
+  expect(resumed).toMatchObject({mode:'return',restored:1})
+  expect(resumed.changes).toBeUndefined()
+  expect((await other.visit(ack(resumed))).status).toBe(204)
+  db.exec("DELETE FROM activity; UPDATE account_visits SET snapshot=NULL")
+  expect((await (await other.visit()).json()).welcome.mode).toBe('home')
   db.exec("UPDATE account_visits SET acknowledged=1500000000000; INSERT INTO activity SELECT session,'new',1600000000000,1 FROM connections")
   const change=(await (await other.visit()).json()).welcome
-  expect(change.changes).toMatchObject({recent:1,adjusted:false})
+  expect(change.restored).toBe(1)
   expect(change.settings).toEqual({welcome:true,summary:false,celebrate:false})
   expect((await other.visit({...ack(change),action:'mute'})).status).toBe(204)
   await other.call('disconnect')
