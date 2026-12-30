@@ -112,6 +112,21 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   })
   const [step,guide]=useState<'off'|'points'|'pin'|'mission'>('off')
   const focus = useRef<HTMLHeadingElement>(null)
+  const inWelcome=!!visit&&visit.mode!=='home'
+  const showing=useRef(false)
+  useEffect(()=>{
+    if(showing.current&&!inWelcome){
+      focus.current?.focus({preventScroll:true})
+      window.scrollTo(0,0)
+    }
+    showing.current=inWelcome
+  },[inWelcome])
+  useEffect(()=>{
+    if(visit?.view.settings.celebrate!==false)return
+    const root=document.documentElement
+    root.classList.add('quietAwards')
+    return ()=>root.classList.remove('quietAwards')
+  },[visit?.view.settings.celebrate])
   const [privacy,openPrivacy]=useState<'manual'|'shared'>()
   const friendsFocus = useRef<HTMLDivElement>(null)
   const [picked,pick]=useState<{week:number,goal:number,from?:number}>()

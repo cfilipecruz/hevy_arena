@@ -96,6 +96,9 @@ main > section.compactIdentity:not(.hero) {
   .myProfile .showcase { display:grid; grid-template-columns:68px minmax(0,1fr); align-items:start }
   .myProfile .showcase>.playerPortrait { width:100% }
 
+.quietAwards :is(.ceremony .art .medal,.unveiled .copy h1,.unveiled .record,.stamped .sticker,
+  .sprinter .stride,.sprinter .sparks,.teamWin .pin,.cleared small,.discovery,.seal,dialog[open] .medal),
+.quietAwards .unveiled .art::after { animation:none!important }
 .accountContent { display:contents }
 .accountPending { max-width:42rem; margin:4vh auto; padding:1rem }
 .accountPending div { display:grid; grid-template-columns:repeat(3,1fr); gap:.75rem }

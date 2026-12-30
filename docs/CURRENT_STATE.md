@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-feat/owner-showcase on 12ab221. git log -1 identifies this checkpoint. worker/showcase.ts, src/showcase.ts, src/OwnerShowcase.tsx and 0019. Local D1 migration, three synthetic owner cases, 360px save/restore/erase, TypeScript, build and served hashes passed. W4 next integrate return settings into onboarding and runtime accessibility. W5 private rollout pending reviewed release, separate authorized DB and callback, live coverage and CPU verification. Worker flags remain restricted. Local static preview 4173.
+fix/welcome-motion on 1f6cd86. git log -1 identifies this checkpoint. src/Experience.tsx, src/Welcome.tsx, src/composition.css and tests/welcome.spec.ts. Mobile test, TypeScript, build and served hashes passed. W4 next reconcile consented owner data under existing local gates. W5 travel candidate needs release review, private feedback, refreshed authorization, isolated D1 and callback, then live CPU and owner sync checks. Current pilot online, candidate gated, migrations to 0019 local only. Preview 4173 is static.

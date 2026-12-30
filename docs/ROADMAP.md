@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private travel candidate · motion and replay
+
+W1–W2. Keyboard focus follows the current heading and returns to the destination after dismissal. Replaying a tour cannot overwrite the latest activity acknowledgment. Account motion preference suppresses medal, sticker, discovery, round and team celebrations. Mobile local Chrome at 320px verified disabled motion, focus and replay without an extra save.
 ### Private travel candidate · account display
 
 W4 / 11.01 partial. Under the existing developer-only private profile gate, saving an earned title, avatar and three ordered medal slots requires a live connection, explicit consent, retained preferences and a confirmed calendar. The server validates current unlocks, prevents duplicate medal families, and removes corrected selections during restore. Expiry and withdrawal follow the opted-in profile. The nickname stays in tab memory. Migration 0019 is local only.

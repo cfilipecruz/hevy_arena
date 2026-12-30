@@ -19,6 +19,13 @@ export function useVisit(access?:VisitAccess){
   },[server?.mode,server?.version,mode,saved])
   if(!view||!access)return
   const {guard,day,revision,version,settings}=view
+  function finish(mute:boolean){
+    if(mode==='replay'){
+      show('home')
+      return
+    }
+    void save(mute?'mute':'ack')
+  }
   async function save(action:'ack'|'mute'|'settings',options?:Preferences){
     if(busy.current)return
     busy.current=true
@@ -49,7 +56,7 @@ export function useVisit(access?:VisitAccess){
     {feedback}
     <button className="link" onClick={()=>{report('idle');show('replay')}}>{t('again')} ↻</button>
   </fieldset>
-  return {view,mode,controls,saving,feedback,finish:(mute:boolean)=>void save(mute?'mute':'ack')}
+  return {view,mode,controls,saving,feedback,finish}
 }
 
 export function Welcome({visit,intro,identity}:{
@@ -59,7 +66,14 @@ export function Welcome({visit,intro,identity}:{
   const {view:{changes,settings,restored},mode,feedback,finish,saving}=visit
   const [step,move]=useState(0)
   const panel=useRef<HTMLElement>(null)
-  useEffect(()=>{panel.current?.focus();window.scrollTo(0,0)},[step])
+  useEffect(()=>{
+    const heading=panel.current?.querySelector('h1')
+    if(heading){
+      heading.tabIndex=-1
+      heading.focus({preventScroll:true})
+    }
+    window.scrollTo(0,0)
+  },[step])
   const cards:Card[]=[]
   if(mode==='first'||mode==='replay')cards.push(...intro)
   else if(restored){
@@ -87,7 +101,7 @@ export function Welcome({visit,intro,identity}:{
   const card=cards[index]
   if(!card)return null
   return <section ref={panel} tabIndex={-1} aria-label={t('visitSettings')}
-    className={'hero ceremony'+(settings.celebrate?' unveiled':'')}>
+    data-step={index+1} className={'hero ceremony'+(settings.celebrate?' unveiled':'')}>
     <div className="art" key={index}>{card.art}</div>
     <div className="copy">
       <small>{t(mode!=='return'?'guideLabel':'visitReturn')} · {index+1} / {cards.length}</small>
