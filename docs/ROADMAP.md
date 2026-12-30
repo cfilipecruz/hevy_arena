@@ -4,6 +4,8 @@
 
 12.08–11, 12.13–14 and 15.18 partial. Profile → inventory has three portrait frames. Local samples use browser storage. The candidate API requires localhost and an explicit review binding. Replay counts each qualifying event once, pauses unfunded purchases on corrections, and preserves XP. Live store disabled pending review.
 
+10.24–26 partial. Friends shows progress, private trophies and new replies from retained rounds. Localhost shared inbox read receipts are session-owned and reject obsolete snapshots. Migration 0022 is for local inbox use only. No provider data.
+
 ## Personal seasons
 
 9.04–11 and 9.15–16 partial. Private standings replay from eligible weeks, with caps, advancement, pauses, protected returns, trophy history and dated receipts. Changes rebuild results. Hosted validation and competition clearance outstanding. Personal placement shares tied scores. The owner can save a quarterly target, feature a qualified cup and remove it via Profile. Recalculation suppresses corrected trophies. No public ranking.
@@ -199,7 +201,7 @@ Compared d90dff8 to 20eccf4. The connector, individual experience, manual Friend
 | 11–14 | Player, Experience, Profile, PrivatePreferences, migration 0010 | Connected display can be saved with owner opt-in in the gated local candidate. Sample customization is browser-local. No store or feed |
 | 15–18 | Worker routes, migrations, auth, recovery, vault and inspection tests | Local migration and isolation evidence. Cloud release, quotas and full production parity unverified |
 
-430 registered requirements including delivery and validation. Complete 200, Partial 130, Missing 13, Unverified 26, Externally Blocked 61. Implementation remains open.
+430 registered requirements including delivery and validation. Complete 200, Partial 133, Missing 10, Unverified 26, Externally Blocked 61. Implementation remains open.
 
 
 ## Acceptance register
@@ -519,9 +521,9 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 10.21 P shared goals **[Partial]**
 - [ ] 10.22 P results **[Partial]**
 - [ ] 10.23 P rematch **[Partial]**
-- [ ] 10.24 M social medals **[Missing]**
-- [ ] 10.25 M team trophies **[Missing]**
-- [ ] 10.26 M notifications **[Missing]**
+- [ ] 10.24 M social medals **[Partial]**
+- [ ] 10.25 M team trophies **[Partial]**
+- [ ] 10.26 M notifications **[Partial]**
 - [ ] 10.27 G inbox **[Partial]**
 - [ ] 10.28 P manual exchange **[Complete]**
 - [ ] 10.29 P choose objective **[Complete]**

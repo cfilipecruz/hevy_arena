@@ -1,3 +1,5 @@
+import {codeResults,socialAwards} from './socialAwards'
+import {SocialShelf} from './SocialShelf'
 import {useEffect,useRef,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {alias,challenge,cheer,circleStore,createCircle,decide,forget,invite,pack,unpack,type Circle,type Message} from './circle'
@@ -77,7 +79,15 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
     try{await navigator.clipboard.writeText(value);report('copiedCode')}catch{report('manualCopy')}
   }
   const link=location.origin+location.pathname+'?circle#friend='+code
-  const won=state?.rounds.some(r=>r.team.length>1&&r.yes.length===r.team.length)
+  const awards=state&&socialAwards(state.friends.length,codeResults(state))
+  const answered=state?.rounds.filter(r=>r.yes.length||r.no.length)??[]
+  const latest=answered[0]
+  const update=answered.map(r=>[r.id,r.yes.length,r.no.length].join('.')).join('|')
+  function focusRound(id:string){
+    const row=document.getElementById('private-'+id)
+    row?.focus()
+    row?.scrollIntoView({block:'center'})
+  }
   const activeCodes=state?[...state.invitations,...state.replies].filter(m=>m.expires>Date.now()):[]
   async function checkCode(){
     const current=state??await createCircle()
@@ -158,14 +168,17 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
       {!state.friends.length?<p>{t('needContact')}</p>:<>
         <h3>{t('cheerTitle')}</h3><p>{t('cheerHelp')}</p>
         <button disabled={!team.length} onClick={()=>change(s=>{const r=challenge(s,team);return cheer(s,r,team[0]!)})}>{t('startRound')} · {team.length}</button>
-        <details><summary>{t("badgeLabel")}</summary><div className="mini"><Medal motif="link" tier={0}/>{t('socialPin')}</div>
-        {won&&<div className="mini"><Medal motif="crown"/>{t('chainPin')}</div>}</details>
+        {latest&&update!==state.readSummary&&<div role="status">
+          <button className="link" onClick={()=>focusRound(latest.id)}>{t('newReplies',{count:answered.reduce((n,r)=>n+r.yes.length+r.no.length,0)})}</button>
+          <button onClick={()=>change(s=>{s.readSummary=update})}>{t('readUpdates')}</button>
+        </div>}
+        {awards&&<SocialShelf awards={awards} inspect={focusRound}/>}
       </>}
       {!!state.rounds.length&&<h2>{t('roundHistory')}</h2>}
       {state.rounds.map(r=>{
         const complete=r.yes.length===r.team.length
         const ended=r.expires<=Date.now()||r.no.length>0
-        return <article className="chain" key={r.id}>
+        return <article className="chain" id={'private-'+r.id} tabIndex={-1} key={r.id}>
           <b>{t(complete?'chainWon':ended?'roundEnd':'awaitReply')} · {r.yes.length}/{r.team.length}</b>
           <progress aria-label={t('cheerTitle')} value={r.yes.length} max={r.team.length}/>
           <p>{t('circleExpiry')} · {date(r.expires)}</p>

@@ -30,6 +30,8 @@ db.exec(readFileSync('migrations/0018_visit_calendar.sql','utf8'))
 db.exec(readFileSync('migrations/0019_owner_showcase.sql','utf8'))
 db.exec(readFileSync('migrations/0020_receipt_calendar_cutoff.sql','utf8'))
 db.exec(readFileSync('migrations/0021_private_choices.sql','utf8'))
+db.exec(readFileSync('migrations/0007_social.sql','utf8'))
+db.exec(readFileSync('migrations/0022_local_updates.sql','utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -1508,4 +1510,28 @@ test('welcome is settled, guarded across devices and erased on disconnect',async
   expect((await other.visit({...ack(change),action:'mute'})).status).toBe(204)
   await other.call('disconnect')
   expect(db.prepare('SELECT * FROM account_visits').get()).toBeUndefined()
+})
+
+
+test('local inbox read markers are owner bound, stale-safe and erased with the social account',async()=>{
+  const host='http://localhost:8787'
+  const send=(fields:object,cookie='')=>app.request(host+'/api/social',{method:'POST',
+    headers:{Origin:host,'X-Arena-Social':'1','Content-Type':'application/json',Cookie:cookie},
+    body:JSON.stringify(fields)},env)
+  const signup=async(name:string)=>{
+    const response=await send({action:'create',name})
+    expect(response.status).toBe(200)
+    const cookie=response.headers.get('Set-Cookie')!.split(';')[0]!
+    return (action:string,fields:object={})=>send({action,...fields},cookie)
+  }
+  const first=await signup('ember01'),second=await signup('river02')
+  const home=await (await first('state')).json()
+  const peer=await (await second('state')).json()
+  expect((await first('readUpdates',{key:peer.notice.key})).status).toBe(409)
+  expect((await first('readUpdates',{key:home.notice.key})).status).toBe(200)
+  expect((await (await first('state')).json()).notice.read).toBe(true)
+  expect((await (await second('state')).json()).notice.read).toBe(false)
+  expect((await first('erase')).status).toBe(200)
+  expect(db.prepare('SELECT * FROM social_marks WHERE owner=?').get(home.me.id)).toBeUndefined()
+  await second('erase')
 })

@@ -1,3 +1,5 @@
+import {SocialShelf} from './SocialShelf'
+import {inboxResults,socialAwards} from './socialAwards'
 import {useEffect,useRef,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {badges as pins,finished,prompts,type Person,type Round} from './team'
@@ -114,6 +116,11 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
   const past=rounds.filter(q=>finished(q,now))
   const active=rounds.filter(q=>!finished(q,now)).sort(sortTurns)
   const waiting=active.filter(q=>q.status==='waiting').length
+  const awards=socialAwards(contacts.length,inboxResults(rounds))
+  function inspectCup(id:string){
+    review(true)
+    requestAnimationFrame(()=>document.getElementById('shared-'+id)?.focus())
+  }
   const latest=past[0]
   const Title=embedded?'h2':'h1'
   return <section className="network circle">
@@ -132,6 +139,10 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
           <button aria-pressed={view==='privacy'} onClick={()=>change('privacy')}>{t('settings')}</button>
           <button onClick={()=>run(refresh)}>{l('refresh')} ↻</button>
         </div>
+        {state.notice&&!state.notice.read&&(rounds.length>0||requests.length>0||contacts.length>0)&&<div role="status">
+          <p>{t('friendChanges',{invitations:incoming,active:active.length,closed:past.length})}</p>
+          <button onClick={()=>act('readUpdates',{key:state.notice?.key})}>{t('readUpdates')}</button>
+        </div>}
         {view==='privacy'?<>
           <h2>{t('updatesLabel')}</h2>
           {session&&<label><input type="checkbox" checked={session.visible} onChange={()=>session.show(!session.visible)}/>{t('boardInbox')}</label>}
@@ -195,16 +206,17 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
             {latest&&!archive&&<div className="mini"><Medal motif={latest.progress===latest.total?'crown':'moon'}/>
               <b>{t(prompts[latest.objective].name)} · {t(latest.progress===latest.total?'roundWon':latest.declined?'roundDeclined':'roundTime')}</b></div>}
           </div>
+          <SocialShelf awards={awards} inspect={inspectCup}/>
           {historyFirst?<h2>{t('boardArchive')} · {past.length}</h2>:!!past.length&&<button className="link" aria-expanded={archive} onClick={()=>review(!archive)}>{t('roundHistory')} · {past.length} {archive?'−':'+'}</button>}
           {historyFirst&&!past.length&&<p>{t('roundEmpty')}</p>}
           {!historyFirst&&!!active.length&&<h2>{l('active')} · {active.length}</h2>}
           {[...(historyFirst?[]:active),...(archive?past:[])].map(q=>
-            <TeamCard key={q.id} q={q} now={now} replay={q.host===state.me.id} move={action=>{
+            <div key={q.id} tabIndex={-1} id={'shared-'+q.id}><TeamCard q={q} now={now} replay={q.host===state.me.id} move={action=>{
               if(action==='rematch'){
                 const team=state.members.filter(m=>m.round_id===q.id).map(m=>m.member)
                 void act('start',{objective:q.objective,days:(q.deadline-q.started)/86400,team})
               }else void act(action,{id:q.id})
-            }}/>)}
+            }}/></div>)}
         </>}
       </>}
     </fieldset>
