@@ -6,7 +6,7 @@
 
 ## Personal seasons
 
-9.04–11 and 9.15–16 partial. Private standings replay from eligible weeks, with caps, advancement, pauses, protected returns, trophy history and dated receipts. Changes rebuild results. Hosted validation and competition clearance outstanding. No public ranking.
+9.04–11 and 9.15–16 partial. Private standings replay from eligible weeks, with caps, advancement, pauses, protected returns, trophy history and dated receipts. Changes rebuild results. Hosted validation and competition clearance outstanding. Personal placement shares tied scores. The owner can save a quarterly target, feature a qualified cup and remove it via Profile. Recalculation suppresses corrected trophies. No public ranking.
 
 
 ## Interactive visits and weekly choices
@@ -199,7 +199,7 @@ Compared d90dff8 to 20eccf4. The connector, individual experience, manual Friend
 | 11–14 | Player, Experience, Profile, PrivatePreferences, migration 0010 | Connected display can be saved with owner opt-in in the gated local candidate. Sample customization is browser-local. No store or feed |
 | 15–18 | Worker routes, migrations, auth, recovery, vault and inspection tests | Local migration and isolation evidence. Cloud release, quotas and full production parity unverified |
 
-430 registered requirements including delivery and validation. Complete 200, Partial 127, Missing 15, Unverified 27, Externally Blocked 61. Implementation remains open.
+430 registered requirements including delivery and validation. Complete 200, Partial 130, Missing 13, Unverified 26, Externally Blocked 61. Implementation remains open.
 
 
 ## Acceptance register
@@ -487,8 +487,8 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 9.20 E global standings **[Externally Blocked]**
 - [ ] 9.21 E community events **[Externally Blocked]**
 - [ ] 9.22 P lifetime separation **[Complete]**
-- [ ] 9.23 M ties **[Missing]**
-- [ ] 9.24 P corrections **[Unverified]**
+- [ ] 9.23 M ties **[Partial]**
+- [ ] 9.24 P corrections **[Partial]**
 - [ ] 9.25 M disputes **[Missing]**
 - [ ] 9.26 M abuse controls **[Missing]**
 - [ ] 9.27 P solo participation **[Complete]**
@@ -646,7 +646,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 15.05 P registry **[Partial]**
 - [ ] 15.06 P certificates **[Partial]**
 - [ ] 15.07 M quest state **[Partial]**
-- [ ] 15.08 M seasonal state **[Missing]**
+- [ ] 15.08 M seasonal state **[Partial]**
 - [ ] 15.09 G social identity **[Partial]**
 - [ ] 15.10 G relationships **[Partial]**
 - [ ] 15.11 G invites **[Partial]**

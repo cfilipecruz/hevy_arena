@@ -1,3 +1,4 @@
+import {seasonalRecords,divisions} from './divisions'
 import {PrivateStore,type StoreProps} from './PrivateStore'
 import {OwnerShowcase} from './OwnerShowcase'
 import { PrivatePreferences } from './PrivatePreferences'
@@ -76,7 +77,7 @@ export function preferences(){
   try {document.documentElement.classList.toggle('warm',localStorage.getItem('arena.warm')==='1')}catch{ /* tab only */ }
 }
 
-type ProfileProps={shop?:StoreProps,entry:string,language:(lng:string)=>void,vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
+type ProfileProps={trophy?:number,seasons:()=>void,shop?:StoreProps,entry:string,language:(lng:string)=>void,vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
   data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,visitControls?:React.ReactNode,connection?:{checked:number,total:number,preferences?:boolean,zone?:string}}
 
 function Settings(props:ProfileProps) {
@@ -141,6 +142,7 @@ function Settings(props:ProfileProps) {
 export function Profile(props:ProfileProps){
   const {vault,data,book,display,live,note}=props
   const requirement=useRequirement()
+  const trophy=props.trophy===undefined?undefined:seasonalRecords(book).find(r=>r.key===props.trophy&&r.points>=60)
   const inventory=display.cards.flatMap(card=>{
     const prize=card.stages.find(stage=>stage.tier===3)
     if(!prize||(prize.group==='secret'&&prize.date===undefined))return []
@@ -183,6 +185,10 @@ export function Profile(props:ProfileProps){
         </div>
         <div>
           <h2 dir="auto">{display.alias.trim()||t('playerFallback')}</h2>
+          {trophy&&<button className="link" onClick={props.seasons}>
+            <Medal motif="festival" tier={trophy.tier}/>
+            {t('seasonName',{season:trophy.key%4+1,year:Math.floor(trophy.key/4),tour:t('seasonLabel')})} · {t(divisions[trophy.tier]!)}
+          </button>}
           <p className="portraitName">{t('identity')} &middot; {t(personality)}</p>
           <p className="careerLine">
             <span>{t(equipped===data.rank?'permanentRank':'titleChoice')}</span>

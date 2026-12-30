@@ -1,8 +1,11 @@
+import {seasonalRecords} from './divisions'
 import {applyPurchase,type Inventory,type ShopAction} from './rewardBook'
 import type {Journal} from './journal'
 import {calendar} from './questPlan'
 
 export type Choices={
+  trophy?:number
+  seasonTarget?:{key:number,weeks:number}
   inventory?:Inventory
   reminders?:boolean
   read?:string
@@ -13,7 +16,7 @@ export type Choices={
   reactions?:Record<number,string>
   feedback?:Record<string,string>
 }
-export type Choice=ShopAction|{kind:'reminders',enabled:boolean}|{kind:'read',key:string}|{kind:'deadline',day:number}|{kind:'discovery',code:string}|{kind:'forgetGoals'}|{kind:'event',track:boolean}|{kind:'goal',goal:number,from?:number}|{kind:'reaction',week:number,id:string}|{kind:'feedback',identity:string,id:string}
+export type Choice={kind:'seasonAim',weeks:number}|{kind:'trophy',key:number|null}|ShopAction|{kind:'reminders',enabled:boolean}|{kind:'read',key:string}|{kind:'deadline',day:number}|{kind:'discovery',code:string}|{kind:'forgetGoals'}|{kind:'event',track:boolean}|{kind:'goal',goal:number,from?:number}|{kind:'reaction',week:number,id:string}|{kind:'feedback',identity:string,id:string}
 
 export function reminders(book:Journal,saved:Choices){
   const events:{key:string,text:string,day:number}[]=[]
@@ -48,12 +51,26 @@ export function restoreChoices(saved:Choices,book:Journal):Choices{
   const active=aim?.week===book.current&&aim.goal<=calendar(book).ceiling
   const source=aim?.from
   const validSource=source===undefined||Math.min(3,book.history.get(source)?.days.length??0)===aim?.goal
-  return {inventory:saved.inventory,reminders:saved.reminders,read:saved.read,discovery:saved.discovery,feedback,reactions,following,goals,aim:active&&validSource?aim:undefined}
+  const seasons=saved.trophy!==undefined||saved.seasonTarget?seasonalRecords(book):[]
+  const trophy=seasons.find(record=>record.key===saved.trophy&&record.points>=60)?.key
+  const seasonTarget=seasons.at(-1)?.key===saved.seasonTarget?.key?saved.seasonTarget:undefined
+  return {trophy,seasonTarget,inventory:saved.inventory,reminders:saved.reminders,read:saved.read,discovery:saved.discovery,feedback,reactions,following,goals,aim:active&&validSource?aim:undefined}
 }
 
 export function changeChoice(saved:Choices,input:Choice,book:Journal,identity:string,code?:string,shop=false){
   const next=restoreChoices(saved,book)
   switch(input.kind){
+    case 'trophy':{
+      if(input.key!==null&&!seasonalRecords(book).some(row=>row.key===input.key&&row.points>=60))return
+      next.trophy=input.key??undefined
+      break
+    }
+    case 'seasonAim':{
+      if(![0,3,6,8].includes(input.weeks))return
+      const current=seasonalRecords(book).at(-1)!
+      next.seasonTarget=input.weeks?{key:current.key,weeks:input.weeks}:undefined
+      break
+    }
     case 'redeem':
     case 'wearFrame':{
       if(!shop)return

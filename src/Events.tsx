@@ -1,4 +1,4 @@
-import {quarter,privateSeasons,divisions} from './divisions'
+import {quarter,placement,seasonalRecords,divisions} from './divisions'
 import {calendar} from './questPlan'
 import {Medal} from './Medal'
 import {useState} from 'react'
@@ -55,12 +55,16 @@ export function Events({book,following,follow,recap}:{book:Journal,following?:nu
   </>
 }
 
-function DivisionRecord({book}:{book:Journal}){
+type SeasonProgress={target?:number,wearing?:number,pin:(key:number|null)=>void,plan:(weeks:number)=>void,saving?:boolean}
+
+function DivisionRecord({book,progress}:{book:Journal,progress?:SeasonProgress}){
   const {t,i18n}=useTranslation()
-  const records=privateSeasons(book.history.keys(),book.current).reverse()
+  const records=seasonalRecords(book).reverse()
   const [picked,select]=useState<number>()
   const season=records.find(entry=>entry.key===picked)??records[0]!
   const name=(key:number)=>t('seasonName',{season:key%4+1,year:Math.floor(key/4),tour:t('seasonLabel')})
+  const position=placement(season,records)
+  const worn=progress?.wearing===season.key
   const change=season.points===0?'divisionPause':season.next>season.tier?'divisionUp':
     season.next<season.tier?'divisionDown':'divisionHold'
   return <section className="tourPrize">
@@ -80,9 +84,20 @@ function DivisionRecord({book}:{book:Journal}){
         <p>{t(season.closed?'divisionResult':'divisionForecast')} · {t(change)} · {t(divisions[season.next]!)}</p>
         <p>{t('seasonCup')} · {t(season.points>=60?'unlocked':'locked')}</p>
       </div>
+      {season.points>0&&<p>{t('myPosition',{place:position.place,total:position.total})}
+        {position.tied>1&&<> · {t('samePoints',{count:position.tied})}</>}</p>}
+      {progress&&!season.closed&&<label>{t('seasonTarget')}
+        <select value={progress.target??0} disabled={progress.saving} onChange={event=>progress.plan(Number(event.target.value))}>
+          <option value={0}>{t('noTarget')}</option>
+          {[3,6,8].map(n=><option key={n} value={n}>{t('seasonAimLabel',{weeks:n,points:n*10})}</option>)}
+        </select>
+        {!!progress.target&&<small>{t('seasonCount',{done:Math.min(progress.target,season.weeks.length),goal:progress.target})}</small>}
+      </label>}
+      {progress&&season.points>=60&&<button disabled={progress.saving} aria-pressed={worn}
+        onClick={()=>progress.pin(worn?null:season.key)}>{t(worn?'unpinCup':'pinCup')}</button>}
       <details><summary>{t('seasonScoreProof')}</summary>
         <p>{t('soloRules')}</p>
-        <p>{t('soloRulesMore')}</p>
+        <p>{t('soloRulesMore')}</p><p>{t('seasonTieInfo')}</p>
         {season.weeks.length>0&&<ol>{season.weeks.map((week,i)=>
           <li key={week}>{formatted(week,i18n.language)} · {i<8?'+10':t('weekCap')}</li>)}</ol>}
       </details>
@@ -127,7 +142,7 @@ export function Seasons({book,previous=false}:{book:Journal,previous?:boolean}){
   </section>
 }
 
-export function SeasonTour({book,open,expanded,weekly,privatePlay}:{privatePlay?:boolean,weekly?:()=>void,book:Journal,open?:()=>void,expanded?:boolean}){
+export function SeasonTour({book,open,expanded,weekly,privatePlay,progress}:{progress?:SeasonProgress,privatePlay?:boolean,weekly?:()=>void,book:Journal,open?:()=>void,expanded?:boolean}){
   const date=stamp(book.current)
   const boundary=Date.UTC(date.getUTCFullYear(),3*(1+Math.floor(date.getUTCMonth()/3)),1)/86400000
   // The next season starts on its first Monday.
@@ -163,7 +178,7 @@ export function SeasonTour({book,open,expanded,weekly,privatePlay}:{privatePlay?
       {current.hits===undefined&&!calendar(book).canJoin&&<p>{t('seasonUnavailable')}</p>}
       {weekly&&<button onClick={weekly}>{t(current.key+'Event')} &rarr;</button>}
       <details><summary>{t('seasonReset')}</summary><p>{t('rollover')}</p></details>
-      {privatePlay&&<DivisionRecord book={book}/>}
+      {privatePlay&&<DivisionRecord book={book} progress={progress}/>}
       <h2>{t('seasonDetail')}</h2>
       <div className="designs">{(['ticket','mirrorWeek','pause','wild'] as const).map(key=>
         <div key={key} className={designs.has(key)?'collectedDesign':''}>
