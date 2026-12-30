@@ -1,5 +1,9 @@
 # Hevy Arena · authoritative product roadmap
 
+## Personal seasons
+
+9.04–11 and 9.15–16 partial. Private standings replay from eligible weeks, with caps, advancement, pauses, protected returns, trophy history and dated receipts. Changes rebuild results. Hosted validation and competition clearance outstanding. No public ranking.
+
 ## Goal delivery · current review
 
 26 commits after the repeated-page fix through 243f050 changed 47 implementation, migration, test and rehearsal files. No product edits in the working tree at inspection. The acceptance register is authoritative. Two completions bring the local total to 200/430 (46.51%). Candidate completion and live clearance are separate. No extra denominator for the W1–W5 overlay.
@@ -187,7 +191,7 @@ Compared d90dff8 to 20eccf4. The connector, individual experience, manual Friend
 | 11–14 | Player, Experience, Profile, PrivatePreferences, migration 0010 | Connected display can be saved with owner opt-in in the gated local candidate. Sample customization is browser-local. No store or feed |
 | 15–18 | Worker routes, migrations, auth, recovery, vault and inspection tests | Local migration and isolation evidence. Cloud release, quotas and full production parity unverified |
 
-430 registered requirements including delivery and validation. Complete 200, Partial 103, Missing 39, Unverified 27, Externally Blocked 61. Implementation remains open.
+430 registered requirements including delivery and validation. Complete 200, Partial 113, Missing 29, Unverified 27, Externally Blocked 61. Implementation remains open.
 
 
 ## Acceptance register
@@ -456,19 +460,19 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 9.01 P identities **[Complete]**
 - [ ] 9.02 P dates **[Complete]**
 - [ ] 9.03 P objectives **[Complete]**
-- [ ] 9.04 M points **[Missing]**
-- [ ] 9.05 M divisions **[Missing]**
-- [ ] 9.06 M placement **[Missing]**
-- [ ] 9.07 M promotion **[Missing]**
-- [ ] 9.08 M demotion **[Missing]**
-- [ ] 9.09 M inactivity **[Missing]**
-- [ ] 9.10 M returns **[Missing]**
-- [ ] 9.11 M capped participation **[Missing]**
+- [ ] 9.04 M points **[Partial]**
+- [ ] 9.05 M divisions **[Partial]**
+- [ ] 9.06 M placement **[Partial]**
+- [ ] 9.07 M promotion **[Partial]**
+- [ ] 9.08 M demotion **[Partial]**
+- [ ] 9.09 M inactivity **[Partial]**
+- [ ] 9.10 M returns **[Partial]**
+- [ ] 9.11 M capped participation **[Partial]**
 - [ ] 9.12 P collectibles **[Complete]**
 - [ ] 9.13 P titles **[Complete]**
 - [ ] 9.14 P cosmetics **[Partial]**
-- [ ] 9.15 M trophies **[Missing]**
-- [ ] 9.16 M standings history **[Missing]**
+- [ ] 9.15 M trophies **[Partial]**
+- [ ] 9.16 M standings history **[Partial]**
 - [ ] 9.17 P prior summaries **[Complete]**
 - [ ] 9.18 P rollover **[Complete]**
 - [ ] 9.19 E friends standings **[Externally Blocked]**

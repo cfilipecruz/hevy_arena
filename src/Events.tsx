@@ -1,3 +1,4 @@
+import {quarter,privateSeasons,divisions} from './divisions'
 import {calendar} from './questPlan'
 import {Medal} from './Medal'
 import {useState} from 'react'
@@ -54,7 +55,44 @@ export function Events({book,following,follow,recap}:{book:Journal,following?:nu
   </>
 }
 
-const quarter=(day:number)=>stamp(day).getUTCFullYear()*4+Math.floor(stamp(day).getUTCMonth()/3)
+function DivisionRecord({book}:{book:Journal}){
+  const {t,i18n}=useTranslation()
+  const records=privateSeasons(book.history.keys(),book.current).reverse()
+  const [picked,select]=useState<number>()
+  const season=records.find(entry=>entry.key===picked)??records[0]!
+  const name=(key:number)=>t('seasonName',{season:key%4+1,year:Math.floor(key/4),tour:t('seasonLabel')})
+  const change=season.points===0?'divisionPause':season.next>season.tier?'divisionUp':
+    season.next<season.tier?'divisionDown':'divisionHold'
+  return <section className="tourPrize">
+    <Medal motif="festival" tier={season.tier} locked={season.points<60}/>
+    <div>
+      <small>{t('divisionFree')}</small>
+      <h2>{t('soloDivision')} · {t(divisions[season.tier]!)}</h2>
+      <label>{t('seasonLabel')}
+        <select value={season.key} onChange={event=>select(Number(event.target.value))}>
+          {records.map(record=><option key={record.key} value={record.key}>{name(record.key)} · {record.points}</option>)}
+        </select>
+      </label>
+      <div aria-live="polite">
+        <b>{t('divisionPoints')} · {season.points}/80</b>
+        <progress value={season.points} max={80} aria-label={t('soloDivision')}/>
+        {season.returning&&<p>{t('divisionReturn')}</p>}
+        <p>{t(season.closed?'divisionResult':'divisionForecast')} · {t(change)} · {t(divisions[season.next]!)}</p>
+        <p>{t('seasonCup')} · {t(season.points>=60?'unlocked':'locked')}</p>
+      </div>
+      <details><summary>{t('seasonScoreProof')}</summary>
+        <p>{t('soloRules')}</p>
+        <p>{t('soloRulesMore')}</p>
+        {season.weeks.length>0&&<ol>{season.weeks.map((week,i)=>
+          <li key={week}>{formatted(week,i18n.language)} · {i<8?'+10':t('weekCap')}</li>)}</ol>}
+      </details>
+      <details><summary>{t('seasonCup')} · {records.filter(row=>row.points>=60).length}</summary>
+        {records.filter(row=>row.points>=60).map(row=><p key={row.key}>{name(row.key)} · {t(divisions[row.tier]!)} · {row.points}/80</p>)}
+        {!records.some(row=>row.points>=60)&&<p>{t('soloRules')}</p>}
+      </details>
+    </div>
+  </section>
+}
 
 export function seasonHistory(book:Journal){
   const seasons=new Map<number,Set<string>>()
@@ -89,7 +127,7 @@ export function Seasons({book,previous=false}:{book:Journal,previous?:boolean}){
   </section>
 }
 
-export function SeasonTour({book,open,expanded,weekly}:{weekly?:()=>void,book:Journal,open?:()=>void,expanded?:boolean}){
+export function SeasonTour({book,open,expanded,weekly,privatePlay}:{privatePlay?:boolean,weekly?:()=>void,book:Journal,open?:()=>void,expanded?:boolean}){
   const date=stamp(book.current)
   const boundary=Date.UTC(date.getUTCFullYear(),3*(1+Math.floor(date.getUTCMonth()/3)),1)/86400000
   // The next season starts on its first Monday.
@@ -112,7 +150,7 @@ export function SeasonTour({book,open,expanded,weekly}:{weekly?:()=>void,book:Jo
         <Medal motif="festival" tier={2} locked={designs.size<3}/>
         <div><small>{t('seasonLeft',{count:remaining})}</small>
           <h2>{name}</h2>
-          <b>{t('divisionFree')}</b>
+          {!privatePlay&&<b>{t('divisionFree')}</b>}
           <details><summary>{t('stampProof')}</summary>
             <p>{t('seasonRule')}</p>
             {!!designs.size&&<ul>{[...designs].map(key=><li key={key}>{t(key+'Title')}</li>)}</ul>}
@@ -125,6 +163,7 @@ export function SeasonTour({book,open,expanded,weekly}:{weekly?:()=>void,book:Jo
       {current.hits===undefined&&!calendar(book).canJoin&&<p>{t('seasonUnavailable')}</p>}
       {weekly&&<button onClick={weekly}>{t(current.key+'Event')} &rarr;</button>}
       <details><summary>{t('seasonReset')}</summary><p>{t('rollover')}</p></details>
+      {privatePlay&&<DivisionRecord book={book}/>}
       <h2>{t('seasonDetail')}</h2>
       <div className="designs">{(['ticket','mirrorWeek','pause','wild'] as const).map(key=>
         <div key={key} className={designs.has(key)?'collectedDesign':''}>
