@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-test/travel-reconnect on 63d23f8. scripts/check-travel.mjs passed the packaged Worker, disposable local D1 and two mobile browser contexts including replacement grant and stale disconnect. Next W5 eliminate reliance on the static preview for private assets and validate restricted mobile access before review. W4 continue pending endorsement privacy. Live migration and release still restricted, travel DB approval requested.
+feat/restricted-travel-assets on fdc7fe4. worker/travelAccess.ts, worker/travel.ts, synthetic tests/privateBrowser.ts, tests/auth.test.ts and scripts/check-travel.mjs. TypeScript, narrow unit and integrated phone exercise through the guarded assets binding passed. Next W5 isolated packaging with Worker-first asset delivery and no pilot bindings. Reviewed rollout needs a restricted Access application with authorized owner and key rotation, separate D1, approved release and origin review. Keep real credentials out of fixtures and Git.

@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private candidate · owner access for pages and API
+
+W5 partial. Restricted entry verifies a pinned Access signing key, issuer, audience, owner subject and lifetime before private API or asset dispatch. Static files receive no browser headers or query and are uncached. Only the exact provider POST uses the existing signed event path. Missing, forged, expired, wrong-subject, wrong-audience and wrong-issuer assertions failed closed in local tests. No new service, domain, account or live activation.
 ### Private travel candidate · reconnect and stale sessions
 
 W1/W2/W4 local. A second synthetic OAuth grant for the same owner completed a fresh history sync and went straight Home with all three persisted welcome settings restored. The previous cookie lost access. Its stale continuity proof could neither disconnect the replacement nor acknowledge another visit. A session-only certificate was unavailable on the new grant as required.

@@ -1,4 +1,5 @@
 // Build the client and the isolated Worker together. Never inherit remote bindings or issue a live grant.
+import {privateBrowser} from '../tests/privateBrowser.ts'
 import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
 import {createHash,randomBytes,createHmac} from 'node:crypto'
@@ -66,17 +67,13 @@ async function mobile(worker,sessionCookie,language,returning){
       const req=route.request()
       const url=new URL(req.url())
       if(url.origin!==origin||url.search)return route.abort()
-      if(url.pathname.startsWith('/api/')){
-        if(!['session','welcome'].some(action=>url.href===api+action))return route.abort()
-        const response=await worker.dispatchFetch(req.url(),{
-          method:req.method(),headers:await req.allHeaders(),body:req.postDataBuffer()??undefined})
-        if(req.method()==='POST'&&response.status===204)writes++
-        return route.fulfill({status:response.status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},
-          body:Buffer.from(await response.arrayBuffer())})
-      }
-      const file=url.pathname==='/'?'index.html':url.pathname.slice(1)
-      if(!/^([a-z0-9_-]+\/)*[a-z0-9_-]+\.(html|js|css|svg|woff2|webp|png)$/i.test(file))return route.abort()
-      return route.fulfill({path:resolve(stage,'assets',file)})
+      if(url.pathname.startsWith('/api/')&&!['session','welcome'].some(action=>url.href===api+action))return route.abort()
+      const response=await worker.dispatchFetch(req.url(),{
+        method:req.method(),headers:{...await req.allHeaders(),'Cf-Access-Jwt-Assertion':permission},
+        body:req.postDataBuffer()??undefined})
+      if(req.method()==='POST'&&response.status===204)writes++
+      return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),
+        body:Buffer.from(await response.arrayBuffer())})
     })
     await page.goto(origin+'/#connected')
     await page.locator('header select').selectOption(language)
@@ -96,6 +93,8 @@ async function mobile(worker,sessionCookie,language,returning){
     assert.equal(writes,1)
   }finally{await chrome.close()}
 }
+const {config:edge,assertion}=privateBrowser()
+const permission=assertion()
 let runtime
 try{
   const client=spawnSync(process.execPath,['node_modules/vite/bin/vite.js','build','--outDir',resolve(stage,'assets')],
@@ -107,12 +106,23 @@ try{
   runtime=new Miniflare(convertV4MiniflareOptions({
     d1Persist:false,workers:[{name:'restricted',modules:true,scriptPath:resolve(stage,'travel.js'),compatibilityDate:'2026-10-01',
     d1Databases:['TRAVEL_DB'],
-    bindings:{ARENA_TRAVEL_OWNER:owner,ARENA_WELCOME:'1',ARENA_PRIVATE_VAULT:'1',HEVY_CLIENT_ID:'fixture',
+    bindings:{...edge,ARENA_TRAVEL_OWNER:owner,ARENA_WELCOME:'1',ARENA_PRIVATE_VAULT:'1',HEVY_CLIENT_ID:'fixture',
       HEVY_CLIENT_SECRET:signing,ARENA_TOKEN_KEY:key.toString('base64')},
+    serviceBindings:{TRAVEL_ASSETS:request=>{
+      const url=new URL(request.url)
+      if(request.headers.get('Cookie')||request.headers.get('Cf-Access-Jwt-Assertion'))return new Response(null,{status:403})
+      const file=url.pathname==='/'?'index.html':url.pathname.slice(1)
+      if(!/^([a-z0-9_-]+\/)*[a-z0-9_-]+\.(html|js|css|svg|woff2|webp|png)$/i.test(file))return new Response(null,{status:404})
+      const mime={html:'text/html',css:'text/css',js:'application/javascript',svg:'image/svg+xml',woff2:'font/woff2'}
+      try{return new Response(readFileSync(resolve(stage,'assets',file)),{headers:{'Content-Type':mime[file.split('.').pop()]??'application/octet-stream'}})}
+      catch{return new Response(null,{status:404})}
+    }},
     outboundService:provider}]
   }))
+  const authorized=(url,options={})=>runtime.dispatchFetch(url,{...options,
+    headers:{...options.headers,'Cf-Access-Jwt-Assertion':permission}})
   const db=await runtime.getD1Database('TRAVEL_DB')
-  const probe=async()=> (await runtime.dispatchFetch(origin+'/api/health')).status
+  const probe=async()=> (await authorized(origin+'/api/health')).status
   assert.equal(await probe(),404)
   const files=readdirSync('migrations').filter(name=>name.endsWith('.sql')).sort()
   for(const path of [...files.map(file=>'migrations/'+file),'scripts/travel-owner.sql']){
@@ -123,10 +133,13 @@ try{
   assert.equal(await probe(),404)
   await db.prepare('UPDATE travel_owner SET enabled=1').run()
   assert.equal(await probe(),200)
+  assert.equal((await runtime.dispatchFetch(origin+'/')).status,404)
+  assert.equal((await runtime.dispatchFetch(api+'session')).status,404)
+  assert.equal((await runtime.dispatchFetch(origin+'/',{headers:{'Cf-Access-Jwt-Assertion':assertion({sub:'other'})}})).status,404)
   async function authorize(){
     const invitation=secret()
     await db.prepare('INSERT INTO oauth_states VALUES (?,unixepoch()+60)').bind('persist:'+digest(invitation)).run()
-    const start=await runtime.dispatchFetch(api+'start',{method:'POST',
+    const start=await authorized(api+'start',{method:'POST',
       headers:{Origin:origin,'Content-Type':'text/plain'},body:invitation})
     assert.equal(start.status,200)
     const target=new URL((await start.json()).url)
@@ -134,7 +147,7 @@ try{
     const callback=new URL(api+'callback')
     callback.searchParams.set('state',target.searchParams.get('state'))
     callback.searchParams.set('code',secret())
-    const finish=()=>runtime.dispatchFetch(callback.href,{redirect:'manual',headers:{
+    const finish=()=>authorized(callback.href,{redirect:'manual',headers:{
       Cookie:start.headers.get('set-cookie').split(';')[0]}})
     const connected=await finish()
     assert.equal(connected.status,303)
@@ -147,12 +160,12 @@ try{
   const session=await authorize()
   const headers={Origin:origin,Cookie:'__Host-session='+session,
     'X-Arena-Portrait':'1','X-Arena-Zone':'UTC','Content-Type':'application/json'}
-  const read=async()=> (await runtime.dispatchFetch(api+'session',{headers})).json()
+  const read=async()=> (await authorized(api+'session',{headers})).json()
   const before=await read()
   headers['X-Arena-Continuity']=before.continuity
   const sync=async()=>{
     await db.prepare('UPDATE connections SET checked_at=0').run()
-    const result=await runtime.dispatchFetch(api+'sync',{method:'POST',headers})
+    const result=await authorized(api+'sync',{method:'POST',headers})
     assert.equal((await result.json()).status,'complete')
   }
   assert.equal(before.page,1)
@@ -161,28 +174,28 @@ try{
   await sync()
   const initial=await read()
   assert.deepEqual(initial.portrait,[Date.parse(earlier.start_time)])
-  const disconnect=()=>runtime.dispatchFetch(api+'disconnect',{method:'POST',headers})
+  const disconnect=()=>authorized(api+'disconnect',{method:'POST',headers})
   delete headers['X-Arena-Continuity']
   assert.equal((await disconnect()).status,409)
   headers['X-Arena-Continuity']=secret()
   assert.equal((await disconnect()).status,409)
   headers['X-Arena-Continuity']=initial.continuity
   for(const action of ['profile','sync','vault','welcome','logout','disconnect']){
-    const stale=await runtime.dispatchFetch(api+action,{method:'POST',
+    const stale=await authorized(api+action,{method:'POST',
       headers:{...headers,'X-Arena-Continuity':secret()}})
     assert.equal(stale.status,409)
   }
   assert.equal(initial.connected,true)
   assert.equal(initial.welcome?.mode,'first')
   const {guard,day,revision,version}=initial.welcome
-  const ack=()=>runtime.dispatchFetch(api+'welcome',{headers,method:'POST',
+  const ack=()=>authorized(api+'welcome',{headers,method:'POST',
     body:JSON.stringify({action:'ack',guard,day,revision,version})})
   await mobile(runtime,headers.Cookie,'en',false)
   assert.equal((await ack()).status,409)
   assert.equal((await read()).welcome.mode,'home')
   const receipt=async(fields,cookie=headers.Cookie)=>{
     const body=JSON.stringify({zone:'UTC',...fields})
-    return runtime.dispatchFetch(api+'vault',{method:'POST',headers:{...headers,Cookie:cookie},body})
+    return authorized(api+'vault',{method:'POST',headers:{...headers,Cookie:cookie},body})
   }
   const issued=await receipt({action:'issue',id:'debut',consent:true})
   assert.equal(issued.status,200)
@@ -191,10 +204,10 @@ try{
   assert.equal(await verify(),'valid')
   assert.equal((await receipt({action:'publish',code,consent:true})).status,404)
   assert.equal((await receipt({action:'verify',code},headers.Cookie.split('=')[0]+'='+secret())).status,409)
-  const other=await runtime.dispatchFetch(api+'session',{headers:{...headers,Cookie:'__Host-session='+secret()}})
+  const other=await authorized(api+'session',{headers:{...headers,Cookie:'__Host-session='+secret()}})
   assert.equal((await other.json()).connected,false)
   await db.prepare('UPDATE travel_owner SET enabled=0').run()
-  assert.equal((await runtime.dispatchFetch(api+'session',{headers})).status,404)
+  assert.equal((await authorized(api+'session',{headers})).status,404)
   await db.prepare('UPDATE travel_owner SET enabled=1').run()
   assert.equal((await read()).welcome.mode,'home')
   await db.prepare('UPDATE connections SET events_due=0').run()
@@ -206,11 +219,11 @@ try{
   const history=await read()
   const preferences={welcome:true,summary:true,celebrate:false}
   const choice=history.welcome
-  const change=async()=>runtime.dispatchFetch(api+'welcome',{headers,method:'POST',
+  const change=async()=>authorized(api+'welcome',{headers,method:'POST',
     body:JSON.stringify({action:'settings',guard:choice.guard,day:choice.day,revision:choice.revision,
       version:choice.version,...preferences})})
   assert.equal((await change()).status,204)
-  assert.equal((await runtime.dispatchFetch(api+'logout',{headers,method:'POST'})).status,204)
+  assert.equal((await authorized(api+'logout',{headers,method:'POST'})).status,204)
   assert.equal((await read()).connected,false)
   signedInBefore=true
   const newSession=await authorize()
@@ -256,7 +269,7 @@ try{
   await tick()
   assert.equal((await read()).portrait?.length,0)
   assert.deepEqual(requests,['/api/token','/v1/workouts','/v1/workouts/events','/v1/workouts/events','/api/token','/v1/workouts','/v1/workouts/events','/api/token','/v1/workouts/'+activity.id,'/v1/workouts/events'])
-  const end=await runtime.dispatchFetch(api+'disconnect',{method:'POST',headers})
+  const end=await authorized(api+'disconnect',{method:'POST',headers})
   assert.equal(end.status,204)
   assert.equal((await db.prepare('SELECT count(*) AS n FROM account_visits').first()).n,0)
   assert.equal((await db.prepare('SELECT count(*) AS n FROM credentials').first()).n,0)

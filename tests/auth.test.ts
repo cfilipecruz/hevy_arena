@@ -1,3 +1,4 @@
+import {privateBrowser} from './privateBrowser'
 import travel from '../worker/travel'
 import { DatabaseSync } from 'node:sqlite'
 import { createHash, createHmac } from 'node:crypto'
@@ -83,8 +84,9 @@ async function begin() {
 test('restricted travel entry denies the pilot binding and gates grants and cron by owner',async()=>{
   const {DB,...secrets}=env
   const owner=createHash('sha256').update('hevy:'+grant.user_id).digest('hex')
-  const config={...secrets,TRAVEL_DB:DB,ARENA_TRAVEL_OWNER:owner}
-  const probe=(bindings:typeof config)=>travel.fetch(new Request(origin+'/api/health'),bindings,undefined)
+  const {config:access,assertion}=privateBrowser()
+  const config={...secrets,...access,TRAVEL_ASSETS:{fetch:async()=>new Response('private')},TRAVEL_DB:DB,ARENA_TRAVEL_OWNER:owner}
+  const probe=(bindings:typeof config)=>travel.fetch(new Request(origin+'/api/health',{headers:{'Cf-Access-Jwt-Assertion':assertion()}}),bindings,undefined)
   expect((await probe(config)).status).toBe(404)
   db.exec(readFileSync('scripts/travel-owner.sql','utf8'))
   try{
@@ -96,6 +98,17 @@ test('restricted travel entry denies the pilot binding and gates grants and cron
     const mixed={...config,DB}
     expect((await probe(mixed as unknown as typeof config)).status).toBe(404)
     expect((await probe(config)).status).toBe(200)
+    const asset=async(token:string)=>{
+      const req=new Request(origin+'/',{headers:{'Cf-Access-Jwt-Assertion':token}})
+      return travel.fetch(req,config,undefined)
+    }
+    for(const bad of ['',assertion()+'b',assertion({sub:'other'}),assertion({aud:['another']}),
+      assertion({exp:0}),assertion({nbf:9999999999}),assertion({iss:'https://wrong.invalid'})]){
+      expect((await asset(bad)).status).toBe(404)
+    }
+    const html=await asset(assertion())
+    expect(html.headers.get('Cache-Control')).toContain('no-store')
+    expect(await html.text()).toBe('private')
     const privateEnv={...env,ARENA_TRAVEL_OWNER:owner}
     expect(await establish(privateEnv,grant,'e'.repeat(64))).toBe(true)
     const original=db.prepare('SELECT session FROM connections').get()

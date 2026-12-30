@@ -1,15 +1,17 @@
+import {allowedBrowser,type TravelAccess} from './travelAccess'
 import app from './index'
 import {production} from './auth'
 import type {Bindings} from './connection'
 
 // Separate, inactive entry point for the reviewed private build. The pilot
 // binding is deliberately unusable here. Access must also cover static assets.
-type Restricted=Pick<Bindings,'HEVY_CLIENT_ID'|'HEVY_CLIENT_SECRET'|'ARENA_TOKEN_KEY'> & {
+type Restricted=TravelAccess&Pick<Bindings,'HEVY_CLIENT_ID'|'HEVY_CLIENT_SECRET'|'ARENA_TOKEN_KEY'> & {
   TRAVEL_DB:Bindings['DB']
   ARENA_TRAVEL_OWNER:string
   ARENA_PRIVATE_VAULT?:string
   ARENA_WELCOME?:string
   ARENA_IMPORT_AUDIT?:string
+  TRAVEL_ASSETS:{fetch(request:Request):Promise<Response>}
   DB?:never
 }
 
@@ -35,10 +37,21 @@ export default {
   async fetch(request:Request,env:Restricted,ctx:Parameters<typeof app.fetch>[2]){
     const deny=()=>new Response(null,{status:404,headers:{'Cache-Control':'no-store'}})
     const url=new URL(request.url)
-    if(url.origin!==production||!url.pathname.startsWith('/api/'))return deny()
+    if(url.origin!==production)return deny()
+    const provider=request.method==='POST'&&url.pathname==='/api/webhooks/hevy'
+    if(!provider&&!await allowedBrowser(request,env).catch(()=>false))return deny()
     const bindings=await candidate(env).catch(()=>undefined)
     if(!bindings)return deny()
-    return app.fetch(request,bindings,ctx)
+    if(url.pathname.startsWith('/api/'))return app.fetch(request,bindings,ctx)
+    if(!env.TRAVEL_ASSETS||!['GET','HEAD'].includes(request.method)||url.search)return deny()
+    const file=await env.TRAVEL_ASSETS.fetch(new Request(url.origin+url.pathname,{method:request.method,redirect:'manual'}))
+    if(file.status!==200)return deny()
+    const headers=new Headers(file.headers)
+    headers.set('Cache-Control','private, no-store')
+    headers.set('Referrer-Policy','no-referrer')
+    headers.set('X-Content-Type-Options','nosniff')
+    headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+    return new Response(file.body,{headers})
   },
   async scheduled(event:unknown,env:Restricted){
     const bindings=await candidate(env)
