@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-PR #21 merged into #20 at 23759d07f47a. Production approval pending. Quest history follows on feat/weekly-goal-history. Synthetic mobile repeat and erasure plus Worker SQLite rollover passed. Continue discovery evidence. Hevy activation and migration 0021 remain gated.
+PR #21 merged into #20 at 23759d07f47a. Production approval pending. Quest history follows on feat/weekly-goal-history. Synthetic mobile repeat and erasure plus Worker SQLite rollover passed. PR #22 saves goals. Discovery evidence adds a private comparison and repeat control. Continue with challenge deadlines. Hevy activation and migration 0021 remain gated.

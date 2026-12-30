@@ -1390,6 +1390,7 @@ test('private travel flow uses imported evidence for welcome, credentials, corre
   const write={action:'choice',version:version+1,guard:(await (await visit()).json()).welcome.guard,day,revision}
   expect((await visit({...write,choice:{kind:'goal',goal:4}})).status).toBe(400)
   expect((await visit({...write,choice:{kind:'reaction',week:day+7,id:'applause'}})).status).toBe(400)
+  expect((await visit({...write,choice:{kind:'discovery',code:'invented'}})).status).toBe(400)
   const choice={kind:'goal',goal:1}
   expect((await visit({...write,choice})).status).toBe(204)
   expect((await visit({...write,choice})).status).toBe(409)

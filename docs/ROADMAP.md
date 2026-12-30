@@ -195,7 +195,7 @@ Compared d90dff8 to 20eccf4. The connector, individual experience, manual Friend
 | 11–14 | Player, Experience, Profile, PrivatePreferences, migration 0010 | Connected display can be saved with owner opt-in in the gated local candidate. Sample customization is browser-local. No store or feed |
 | 15–18 | Worker routes, migrations, auth, recovery, vault and inspection tests | Local migration and isolation evidence. Cloud release, quotas and full production parity unverified |
 
-430 registered requirements including delivery and validation. Complete 200, Partial 118, Missing 24, Unverified 27, Externally Blocked 61. Implementation remains open.
+430 registered requirements including delivery and validation. Complete 200, Partial 119, Missing 23, Unverified 27, Externally Blocked 61. Implementation remains open.
 
 
 ## Acceptance register
@@ -649,7 +649,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 15.12 G challenges **[Partial]**
 - [ ] 15.13 M consented earned display and three ordered slots in D1. Full cosmetic ownership and seasonal inventory outstanding **[Partial]**
 - [ ] 15.14 M preferences **[Partial]**
-- [ ] 15.15 M discoveries **[Missing]**
+- [ ] 15.15 M discoveries **[Partial]**
 - [ ] 15.16 P consent **[Partial]**
 - [ ] 15.17 M publications **[Partial]**
 - [ ] 15.18 M economy **[Missing]**

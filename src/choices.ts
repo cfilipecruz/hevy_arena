@@ -2,13 +2,14 @@ import type {Journal} from './journal'
 import {calendar} from './questPlan'
 
 export type Choices={
+  discovery?:string
   goals?:Record<number,number>
   following?:number
   aim?:{week:number,goal:number,from?:number}
   reactions?:Record<number,string>
   feedback?:Record<string,string>
 }
-export type Choice={kind:'forgetGoals'}|{kind:'event',track:boolean}|{kind:'goal',goal:number,from?:number}|{kind:'reaction',week:number,id:string}|{kind:'feedback',identity:string,id:string}
+export type Choice={kind:'discovery',code:string}|{kind:'forgetGoals'}|{kind:'event',track:boolean}|{kind:'goal',goal:number,from?:number}|{kind:'reaction',week:number,id:string}|{kind:'feedback',identity:string,id:string}
 
 export function restoreChoices(saved:Choices,book:Journal):Choices{
   const {aim,feedback}=saved
@@ -23,12 +24,17 @@ export function restoreChoices(saved:Choices,book:Journal):Choices{
   const active=aim?.week===book.current&&aim.goal<=calendar(book).ceiling
   const source=aim?.from
   const validSource=source===undefined||Math.min(3,book.history.get(source)?.days.length??0)===aim?.goal
-  return {feedback,reactions,following,goals,aim:active&&validSource?aim:undefined}
+  return {discovery:saved.discovery,feedback,reactions,following,goals,aim:active&&validSource?aim:undefined}
 }
 
-export function changeChoice(saved:Choices,input:Choice,book:Journal,identity:string){
+export function changeChoice(saved:Choices,input:Choice,book:Journal,identity:string,code?:string){
   const next=restoreChoices(saved,book)
   switch(input.kind){
+    case 'discovery':{
+      if(!code||input.code!==code)return
+      next.discovery=next.discovery===code?undefined:code
+      break
+    }
     case 'forgetGoals':{
       next.goals={}
       break

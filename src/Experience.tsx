@@ -1,3 +1,4 @@
+import {discovery} from './discovery'
 import {totals,changes} from './visitTotals'
 import {changeChoice,restoreChoices,type Choices,type Choice} from './choices'
 import {Welcome,useVisit,type VisitAccess} from './Welcome'
@@ -224,14 +225,33 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     return copy
   },[proof,i18n,i18n.language])
   const durable=practice===undefined?visit:undefined
+  const finding=discovery(data)
   const choices=restoreChoices(durable?.view.choices??temporary,book)
   const {aim:picked,following,reactions={},feedback={}}=choices
   function selectChoice(choice:Choice){
-    const changed=changeChoice(choices,choice,book,id)
+    const changed=changeChoice(choices,choice,book,id,finding?.code)
     if(!changed)return
     if(durable)void durable.saveChoice(choice,changed)
     else setTemporary(changed)
   }
+  const reviewed=finding&&choices.discovery===finding.code
+  const detail=finding&&<>
+    <p>{t(finding.label,{band:t(finding.band),amount:finding.amount})}</p>
+    <details>
+      <summary>{t('compareStarts')}</summary>
+      {finding.windows.map((period,index)=><section key={period[0]!.day}>
+        <h3>{t(index?'recentFour':'priorFour')}</h3>
+        <p>{formatted(period[0]!.day,i18n.language)} – {formatted(period[3]!.day,i18n.language)}</p>
+        {finding.bands.map((band,i)=><div className="audit" key={band}>
+          <span>{t(band)}</span><b>{finding.counts[index]![i]} / 4</b>
+        </div>)}
+      </section>)}
+      <p>{t('eligible')}</p>
+      <button className="link" onClick={()=>go('missions',undefined,'weeklyCard')}>{t('weeklyCard')} →</button>
+    </details>
+    <button className="link" disabled={visit?.saving}
+      onClick={()=>selectChoice({kind:'discovery',code:finding.code})}>{t(reviewed?'restoreInsight':'markInsight')}</button>
+  </>
   const observation=ready&&<fieldset disabled={visit?.saving}>
     <legend>{t('fitQuestion')}</legend>
     <div className="pills">{['fits','miss'].map(answer=><button key={answer} aria-pressed={feedback[id]===answer}
@@ -367,6 +387,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
         <div className="copy"><h1 className={title.split(' ').some(word=>word.length>10)?'long':''} {...heading}>{title}</h1>
           <p>{ready?quip:next}</p>
           {ready && <details><summary>{t('proof')}</summary><b>{fact}</b>{evidence}</details>}
+          {finding&&(reviewed?<details><summary>{t('reviewedInsight')}</summary>{detail}</details>:detail)}
           {feedback[id]?<details><summary>{t('fitQuestion')} · {t(feedback[id]!)}</summary>{observation}</details>:observation}
 
         </div>

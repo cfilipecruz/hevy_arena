@@ -1,3 +1,4 @@
+import {discovery} from '../src/discovery'
 import {totals,changes} from '../src/visitTotals'
 import {changeChoice,restoreChoices,type Choices,type Choice} from '../src/choices'
 import {hash} from './identity'
@@ -85,7 +86,7 @@ export async function saveVisit(env:Bindings,session:string,body:Record<string,u
   if(choice){
     if(!view.version||!body.choice||typeof body.choice!=='object'||Array.isArray(body.choice))return 400
     const book=journal(calendar.data,confirmed(calendar.data).earned)
-    const choices=changeChoice(view.choices??{},body.choice as Choice,book,calendar.data.personality)
+    const choices=changeChoice(view.choices??{},body.choice as Choice,book,calendar.data.personality,discovery(calendar.data)?.code)
     if(!choices)return 400
     const changed=await DB.prepare(`UPDATE account_visits SET version=version+1,choices=?
       WHERE version=? AND account=(SELECT account FROM connections c WHERE session=? AND evidence_revision=? AND ${settled})
