@@ -2,13 +2,36 @@ import type {Journal} from './journal'
 import {calendar} from './questPlan'
 
 export type Choices={
+  reminders?:boolean
+  read?:string
+  discovery?:string
   goals?:Record<number,number>
   following?:number
-  aim?:{week:number,goal:number,from?:number}
+  aim?:{week:number,goal:number,from?:number,deadline?:number}
   reactions?:Record<number,string>
   feedback?:Record<string,string>
 }
-export type Choice={kind:'forgetGoals'}|{kind:'event',track:boolean}|{kind:'goal',goal:number,from?:number}|{kind:'reaction',week:number,id:string}|{kind:'feedback',identity:string,id:string}
+export type Choice={kind:'reminders',enabled:boolean}|{kind:'read',key:string}|{kind:'deadline',day:number}|{kind:'discovery',code:string}|{kind:'forgetGoals'}|{kind:'event',track:boolean}|{kind:'goal',goal:number,from?:number}|{kind:'reaction',week:number,id:string}|{kind:'feedback',identity:string,id:string}
+
+export function reminders(book:Journal,saved:Choices){
+  const events:{key:string,text:string,day:number}[]=[]
+  if(!saved.reminders)return events
+  const days=book.history.get(book.current)?.days??[]
+  const {aim}=saved
+  if(aim){
+    const due=aim.deadline??book.current+6
+    const met=days[aim.goal-1]
+    const message=met!==undefined?met<=due?'targetReached':'lateTarget':book.today>due?'deadlinePassed':'targetDue'
+    events.push({key:[message,aim.week,aim.goal,due,met??''].join('.'),text:message,day:met??due})
+  }
+  const hit=calendar(book).event.hits
+  if(hit!==undefined)events.push({key:'event.'+hit,text:'earnedEvent',day:hit})
+  const award=book.earned[0]
+  if(award?.date!==undefined&&award.date>=book.current){
+    events.push({key:'badge.'+award.id+'.'+award.date,text:'newBadgeNotice',day:award.date})
+  }
+  return events
+}
 
 export function restoreChoices(saved:Choices,book:Journal):Choices{
   const {aim,feedback}=saved
@@ -23,12 +46,37 @@ export function restoreChoices(saved:Choices,book:Journal):Choices{
   const active=aim?.week===book.current&&aim.goal<=calendar(book).ceiling
   const source=aim?.from
   const validSource=source===undefined||Math.min(3,book.history.get(source)?.days.length??0)===aim?.goal
-  return {feedback,reactions,following,goals,aim:active&&validSource?aim:undefined}
+  return {reminders:saved.reminders,read:saved.read,discovery:saved.discovery,feedback,reactions,following,goals,aim:active&&validSource?aim:undefined}
 }
 
-export function changeChoice(saved:Choices,input:Choice,book:Journal,identity:string){
+export function changeChoice(saved:Choices,input:Choice,book:Journal,identity:string,code?:string){
   const next=restoreChoices(saved,book)
   switch(input.kind){
+    case 'reminders':{
+      if(typeof input.enabled!=='boolean')return
+      next.reminders=input.enabled
+      if(!input.enabled)delete next.read
+      break
+    }
+    case 'read':{
+      const key=reminders(book,next).map(item=>item.key).join('|')
+      if(!key||input.key!==key)return
+      next.read=key
+      break
+    }
+    case 'deadline':{
+      const {aim}=next
+      if(!aim||!Number.isInteger(input.day)||input.day<book.today||input.day>book.current+6)return
+      const {basis,slots}=calendar(book)
+      if(aim.goal<=basis.count||aim.goal>basis.count+slots.filter(slot=>slot.open&&slot.day<=input.day).length)return
+      next.aim={...aim,deadline:input.day}
+      break
+    }
+    case 'discovery':{
+      if(!code||input.code!==code)return
+      next.discovery=next.discovery===code?undefined:code
+      break
+    }
     case 'forgetGoals':{
       next.goals={}
       break

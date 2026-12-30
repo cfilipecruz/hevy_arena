@@ -1,5 +1,7 @@
 # Hevy Arena · authoritative product roadmap
 
+13.18 partial. Profile → Settings enables private weekly notices. Quests offers feasible target dates. Selections and read status persist and corrected activity recomputes results. No push or shared updates.
+
 ## Personal seasons
 
 9.04–11 and 9.15–16 partial. Private standings replay from eligible weeks, with caps, advancement, pauses, protected returns, trophy history and dated receipts. Changes rebuild results. Hosted validation and competition clearance outstanding. No public ranking.
@@ -195,7 +197,7 @@ Compared d90dff8 to 20eccf4. The connector, individual experience, manual Friend
 | 11–14 | Player, Experience, Profile, PrivatePreferences, migration 0010 | Connected display can be saved with owner opt-in in the gated local candidate. Sample customization is browser-local. No store or feed |
 | 15–18 | Worker routes, migrations, auth, recovery, vault and inspection tests | Local migration and isolation evidence. Cloud release, quotas and full production parity unverified |
 
-430 registered requirements including delivery and validation. Complete 200, Partial 118, Missing 24, Unverified 27, Externally Blocked 61. Implementation remains open.
+430 registered requirements including delivery and validation. Complete 200, Partial 120, Missing 22, Unverified 27, Externally Blocked 61. Implementation remains open.
 
 
 ## Acceptance register
@@ -600,7 +602,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 13.15 P motion **[Complete]**
 - [ ] 13.16 P accessibility **[Partial]**
 - [ ] 13.17 P five history-driven connected screens, return evidence and saved motion, summary and welcome choices. Other account customization still gated **[Partial]**
-- [ ] 13.18 M notifications **[Missing]**
+- [ ] 13.18 M notifications **[Partial]**
 - [ ] 13.19 P timezone **[Partial]**
 - [ ] 13.20 P privacy **[Partial]**
 - [ ] 13.21 P visibility **[Partial]**
@@ -649,7 +651,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 15.12 G challenges **[Partial]**
 - [ ] 15.13 M consented earned display and three ordered slots in D1. Full cosmetic ownership and seasonal inventory outstanding **[Partial]**
 - [ ] 15.14 M preferences **[Partial]**
-- [ ] 15.15 M discoveries **[Missing]**
+- [ ] 15.15 M discoveries **[Partial]**
 - [ ] 15.16 P consent **[Partial]**
 - [ ] 15.17 M publications **[Partial]**
 - [ ] 15.18 M economy **[Missing]**
