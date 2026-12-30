@@ -3,7 +3,7 @@ import {privateBrowser} from '../tests/privateBrowser.ts'
 import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
 import {createHash,randomBytes,createHmac} from 'node:crypto'
-import {readFileSync,readdirSync,mkdtempSync,rmSync} from 'node:fs'
+import {readFileSync,readdirSync,copyFileSync,mkdtempSync,rmSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import {resolve} from 'node:path'
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare'
@@ -100,11 +100,22 @@ try{
   const client=spawnSync(process.execPath,['node_modules/vite/bin/vite.js','build','--outDir',resolve(stage,'assets')],
     {stdio:'ignore'})
   assert.equal(client.status,0,'local client bundle failed')
-  const bundle=spawnSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','worker/travel.ts',
-    '--dry-run','--outdir',stage],{env:{...process.env,WRANGLER_SEND_METRICS:'false'},stdio:'ignore'})
+  // Use only the zero-ID dry template. Never pick up the root pilot config,
+  // preview URLs, remote DB, or the pilot's public asset-first behavior.
+  const template=resolve(stage,'wrangler.json')
+  copyFileSync('scripts/travel-dry.json',template)
+  const config=JSON.parse(readFileSync(template,'utf8'))
+  assert.equal(config.workers_dev,false)
+  assert.equal(config.preview_urls,false)
+  assert.equal(config.assets.run_worker_first,true)
+  assert.equal(config.assets.binding,'TRAVEL_ASSETS')
+  assert.deepEqual(config.d1_databases.map(row=>row.binding),['TRAVEL_DB'])
+  assert.equal(config.d1_databases[0].database_id,'00000000-0000-0000-0000-000000000000')
+  const bundle=spawnSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','--config',template,'--name','isolated-local-check',
+    '--dry-run','--outdir',resolve(stage,'bundle')],{env:{...process.env,WRANGLER_SEND_METRICS:'false'},stdio:'ignore'})
   assert.equal(bundle.status,0,'candidate dry build failed')
   runtime=new Miniflare(convertV4MiniflareOptions({
-    d1Persist:false,workers:[{name:'restricted',modules:true,scriptPath:resolve(stage,'travel.js'),compatibilityDate:'2026-10-01',
+    d1Persist:false,workers:[{name:'restricted',modules:true,scriptPath:resolve(stage,'bundle','travel.js'),compatibilityDate:config.compatibility_date,
     d1Databases:['TRAVEL_DB'],
     bindings:{...edge,ARENA_TRAVEL_OWNER:owner,ARENA_WELCOME:'1',ARENA_PRIVATE_VAULT:'1',HEVY_CLIENT_ID:'fixture',
       HEVY_CLIENT_SECRET:signing,ARENA_TOKEN_KEY:key.toString('base64')},
@@ -257,7 +268,7 @@ try{
   assert.equal((await read()).portrait,null)
   const tick=async()=>{
     await db.prepare('UPDATE connections SET checked_at=0').run()
-    const result=await (await runtime.getWorker()).scheduled({cron:'*/10 * * * *'})
+    const result=await (await runtime.getWorker()).scheduled({cron:config.triggers.crons[0]})
     assert.equal(result.outcome,'ok')
   }
   await tick()

@@ -1,5 +1,8 @@
 # Hevy Arena · authoritative product roadmap
 
+### Private travel candidate · isolated packaging
+
+W5 partial. The dry package now uses scripts/travel-dry.json in a disposable stage. Worker-first delivery, private assets binding, only TRAVEL_DB with zero placeholder ID, no public previews and no invocation logs. Local packaging plus scheduled browser/Worker integration passed. No changes to the pilot config, database, callback, edge rules or release.
 ### Private candidate · owner access for pages and API
 
 W5 partial. Restricted entry verifies a pinned Access signing key, issuer, audience, owner subject and lifetime before private API or asset dispatch. Static files receive no browser headers or query and are uncached. Only the exact provider POST uses the existing signed event path. Missing, forged, expired, wrong-subject, wrong-audience and wrong-issuer assertions failed closed in local tests. No new service, domain, account or live activation.

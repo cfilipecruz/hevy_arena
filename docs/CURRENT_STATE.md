@@ -19,4 +19,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 
 ## Resume
 
-feat/restricted-travel-assets on fdc7fe4. worker/travelAccess.ts, worker/travel.ts, synthetic tests/privateBrowser.ts, tests/auth.test.ts and scripts/check-travel.mjs. TypeScript, narrow unit and integrated phone exercise through the guarded assets binding passed. Next W5 isolated packaging with Worker-first asset delivery and no pilot bindings. Reviewed rollout needs a restricted Access application with authorized owner and key rotation, separate D1, approved release and origin review. Keep real credentials out of fixtures and Git.
+build/travel-candidate on a82aea3. Run project Node 24 scripts/check-travel.mjs with Chrome installed. Its private dry template is exclusively for this local rehearsal. 19 D1 migrations, restricted root and private assets, two synthetic sessions and schedule passed. W5 live blockers persist. W4 next fix certificate proof continuity when separately retained awards originate in different sessions, respecting original consent and erasure. Pilot unchanged, static preview 4173.
