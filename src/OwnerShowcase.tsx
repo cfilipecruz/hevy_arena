@@ -6,7 +6,8 @@ type Action='saveDisplay'|'loadDisplay'|'clearDisplay'
 type Status='savedPrefs'|'visitApplied'|'visitCleaned'|'removedPrefs'|'visitNoItems'|'visitOptIn'|'visitPending'|'visitFailed'
 
 export function OwnerShowcase({display}:{display:Display}){
-  const {t}=useTranslation()
+  const {t,i18n}=useTranslation()
+  const [expiry,expires]=useState<number>()
   const [status,notify]=useState<Status>()
   const [busy,wait]=useState<Action>()
   const lock=useRef(false)
@@ -16,6 +17,7 @@ export function OwnerShowcase({display}:{display:Display}){
     lock.current=true
     wait(action)
     notify(undefined)
+    expires(undefined)
     last(undefined)
     try{
       const payload=action==='saveDisplay'?{action,consent:true,equipped:display.selection}:{action}
@@ -31,9 +33,11 @@ export function OwnerShowcase({display}:{display:Display}){
         return
       }
       if(response.status!==200)throw new Error()
-      const {equipped,corrected}=await response.json()
+      const {equipped,corrected,until}=await response.json()
       if(!Array.isArray(equipped)||equipped.length!==5||
         !equipped.every(value=>typeof value==='string')||typeof corrected!=='boolean')throw new Error()
+      if(!Number.isSafeInteger(until)||until*1000<=Date.now())throw new Error()
+      expires(until)
       if(action==='saveDisplay'){
         if(JSON.stringify(equipped)!==JSON.stringify(payload.equipped))throw new Error()
         notify('savedPrefs')
@@ -52,6 +56,7 @@ export function OwnerShowcase({display}:{display:Display}){
     <button className="link" onClick={()=>void submit('clearDisplay')}>{t('visitClear')}</button>
     {busy&&<p role="status">{t(busy==='saveDisplay'?'visitSaving':busy==='clearDisplay'?'visitRemoving':'sessionLoading')}</p>}
     {status&&<p role={retry||status==='visitOptIn'?'alert':'status'}>{t(status)}</p>}
+    {expiry&&<p>{t('preferenceExpiry',{date:new Intl.DateTimeFormat(i18n.language,{dateStyle:'medium'}).format(expiry*1000)})}</p>}
     {retry&&<button onClick={()=>void submit(retry)}>{t(retry==='loadDisplay'?'visitRestore':'retry')}</button>}
   </fieldset>
 }

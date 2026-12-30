@@ -20,3 +20,4 @@ Before substantial gameplay work, verify authorized OAuth and D1, signed deliver
 ## Resume
 
 fix/welcome-motion on 1f6cd86. git log -1 identifies this checkpoint. src/Experience.tsx, src/Welcome.tsx, src/composition.css and tests/welcome.spec.ts. Mobile test, TypeScript, build and served hashes passed. W4 next reconcile consented owner data under existing local gates. W5 travel candidate needs release review, private feedback, refreshed authorization, isolated D1 and callback, then live CPU and owner sync checks. Current pilot online, candidate gated, migrations to 0019 local only. Preview 4173 is static.
+feat/showcase-expiry follows welcome motion. Next verify owner expiry on mobile and refresh preview.

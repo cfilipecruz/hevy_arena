@@ -686,3 +686,4 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 18.04 P recovery notes **[Complete]**
 - [ ] 18.05 M independent final verification **[Missing]**
 - [ ] 18.06 E reviewed release **[Externally Blocked]**
+W4 gated showcase now displays the server retention date on save and restore. Browser confirmation pending.
