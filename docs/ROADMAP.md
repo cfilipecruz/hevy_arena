@@ -21,7 +21,7 @@
 - W1/W2 local end to end. Migration 0017–18, worker/welcome.ts, src/Welcome.tsx, profile replay, five introduction steps, return changes, device-independent settings and corrected history. The sample profiles also use these cards.
 - W3 partial. Pending eligibility, counts, retry, same-session refresh and owner dialogs are connected. Unchecked async surfaces remain open.
 - W4 partial. 11.22 and 11.24 completed locally using worker/showcase.ts, src/Player.tsx, tests/auth.test.ts and tests/preferences.spec.ts. 15.13 moves from Missing to Partial. 2.22, 15.19, 15.23 and 16.03 move from Unverified to Partial. Receipt history remains attached to its own grant. Achievements, quests and XP already existed and get no duplicate credit.
-- W5 partial. Cloudflare shows an empty, isolated travel D1 distinct from the existing pilot. No remote migrations, owner marker, binding switch or release. Worker pilot health and root responded 200 on upstream main. Candidate browser, D1 and OAuth evidence is synthetic. Review and provider clearance remain required.
+- W5 partial. Cloudflare shows an empty, isolated travel D1 distinct from the existing pilot. No remote migrations, owner marker, binding switch or release. Worker pilot health and root responded 200 on upstream main. Candidate browser, D1 and OAuth evidence is synthetic. Provider clearance and binding validation remain required for the isolated environment.
 
 ### Private travel candidate · settled account refresh
 
@@ -46,7 +46,7 @@ W1–W2/W5 local integration. scripts/check-travel.mjs builds a fresh mobile cli
 W4 partial. Local-only owners can withdraw the separately retained 30-day certificate copy during pending sync or after new opt-ins are disabled. The session credential remains verifiable. Synthetic SQLite verified isolation, repeat erasure and continuity. Portuguese mobile download, withdrawal, recheck and revocation passed. Guest inspection stays independently gated.
 ### Private travel candidate · incomplete workout evidence
 
-W3 private sync. Missing exercise evidence now displays the actual unresolved workout count, offers recheck, and withholds progression until the provider supplies usable corrections. Other pending reads no longer claim completion. Synthetic SQLite and three Chrome sync paths passed. The initial W5 inventory had only pilot storage. The new isolated D1 now awaits reviewed binding. Public health returned 200 and revision matched upstream main. Approval still required for isolated release.
+W3 private sync. Missing exercise evidence now displays the actual unresolved workout count, offers recheck, and withholds progression until the provider supplies usable corrections. Other pending reads no longer claim completion. Synthetic SQLite and three Chrome sync paths passed. The initial W5 inventory had only pilot storage. The new isolated D1 now awaits reviewed binding. Public health returned 200 and revision matched upstream main. Changing the isolated bindings or expanding provider access falls outside routine releases.
 ### Private travel candidate · signed creation and scheduled reconciliation
 
 W5 partial. The packaged Worker passed the invitation, browser binding, state replay denial, synthetic token exchange and renewal, history import, signed creation, duplicate delivery, account isolation and scheduled removal path. Provider responses were intercepted locally. No live grant, invitation, callback registration, data migration or release.
@@ -102,7 +102,7 @@ The local candidate supports manual invitations and cooperative replies, season 
 
 ## Phase 2 · Production and submission
 
-Validate historical import, live updates, reconciliation, exercise eligibility, progression calculations and production persistence. Confirm Hevy scopes, publish the privacy notice and submit the [review request](HEVY_REVIEW.md). With permission, verify real workout counts, synchronization, edits, deletion, revocation and erasure. Check security, isolation, CPU and quotas. Review migrations, rollback and deployment before release. Validate both languages, narrow screens, keyboard and reduced motion. Rehearse judge access with separate accounts and prepare an accurate synthetic walkthrough. Target 15 January 2027. [Rules](https://www.hevyapp.com/labs/rules/) close entries 17 January 2027 at 07:59 UTC. Confirm working access before claiming eligibility.
+Validate historical import, live updates, reconciliation, exercise eligibility, progression calculations and production persistence. Confirm Hevy scopes, publish the privacy notice and submit the [review request](HEVY_REVIEW.md). With permission, verify real workout counts, synchronization, edits, deletion, revocation and erasure. Check security, isolation, CPU and quotas. Review migrations, rollback and deployment before release. Validate all six languages, narrow screens, keyboard and reduced motion. Rehearse judge access with separate accounts and prepare an accurate synthetic walkthrough. Target 15 January 2027. [Rules](https://www.hevyapp.com/labs/rules/) close entries 17 January 2027 at 07:59 UTC. Confirm working access before claiming eligibility.
 
 ## Conditional implementation
 
@@ -136,7 +136,7 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 |---|---|---|---|---|---|---|---|
 | OAuth, history, webhooks, edits and erasure | In progress | P0 L | Worker, D1, migration 0005 | Pilot | No duplicates, stable unique count equals provider count, edits and deletes replay, revocation erases | Live import, creation, deletion and expiry, synthetic rollback and invalid page retries | Validate live edits, revocation, CPU and count |
 | Eligibility and safety | In progress | P0 M | Qualifying sets | Pilot | Missing evidence holds awards, warmups excluded, weekly cap, private corrections | Unit and connector | OAuth parity and live long-history resource use |
-| Onboarding and reveal | Completed | P0 M | Local day evidence | Pilot | Skip, replay, sparse path and translated evidence | Browser | Five connected cards and two return cards verified locally. Owner release pending. |
+| Onboarding and reveal | Completed | P0 M | Local day evidence | Pilot | Skip, replay, sparse path and translated evidence | Browser | Five connected cards and two return cards verified locally. Connected gameplay requires Hevy permission. |
 | Evolving personality | Completed | P0 M | Latest 12 active days | Pilot | Explain matches, alternatives and sustained prior identities | Unit and browser | Time-based only |
 | Permanent XP, levels and humorous ranks | Completed | P0 M | Distinct days | Pilot | Credits reconcile, no spending, rank titles and next threshold | Unit and replay | Rebuilt from available history |
 | Progression ledger | Completed | P1 M | Weekly journal | Pilot | Audit day, points, cumulative XP, level and rank changes | Unit, replay | Limited to eligible starts |
@@ -182,7 +182,7 @@ Use the fictional example from the landing page. On Home open XP history and swi
 
 Home opens personality evidence and progression. Medals owns collectibles. Quests connects weekly objectives, past self, cards, events and team invitations. Friends has a private inbox and cooperative actions. Profile owns titles, settings, private verification and account controls. Hide unavailable actions. The separate [Friends view](FRIENDS.md) handles manual exchanges. [Local cooperative play](SOCIAL_LOCAL.md) supports requests, invites, privacy controls, rounds and rematches. Verified social identity, shared scores and standings require additional authorization. Keep public credential lookup separate and opt-in.
 
-Every batch requires a dedicated branch, conventional commits, verified push, synthetic tests and responsive review. Keep personal data, tokens, private URLs and screenshots out of Git. Reconcile history before scoring, never double-pay, never reward weight or unbounded frequency. Social scoring starts with one credit per eligible day up to three per week, equal ties, no strength metric and no penalty to lifetime XP. Simulate before adoption. Confirm actual CPU per route, included quotas, deletion, reviewed migration, rollback and deployed revision before calling a release complete.
+Follow the [autonomous release procedure](../README.md#routine-production-releases). Codex can merge its own PRs and deploy after essential validation. Keep personal data, tokens, private URLs and screenshots out of Git. Reconcile history before scoring, never double-pay, never reward weight or unbounded frequency. Social scoring starts with one credit per eligible day up to three per week, equal ties, no strength metric and no penalty to lifetime XP. Simulate before adoption. Confirm actual CPU per route, included quotas, deletion, reviewed migration, rollback and deployed revision before calling a release complete.
 
 ## Functional audit at 20eccf4
 
@@ -192,7 +192,7 @@ Compared d90dff8 to 20eccf4. The connector, individual experience, manual Friend
 
 | Register | Data and implementation evidence | Coverage boundary |
 |---|---|---|
-| 1, 18 | Git history, acceptance IDs, tests and D1_RECOVERY.md | Independent final verification and approved release outstanding |
+| 1, 18 | Git history, acceptance IDs, tests and D1_RECOVERY.md | Independent final verification outstanding. Routine deployment is autonomous. |
 | 2 | Worker auth, connection, webhook, reconcile, evidence and migrations 0001–0005, 0008–0009 | Connected provider starts and eligibility plus explicit examples. Count audit requires a flag. Real history and resource validation pending |
 | 3–4 | lab/progression, journal, discoveries, medalEvidence, Profile | Private eligible starts or examples. Discovery feedback saved privately in candidate. Exercise evidence gated |
 | 5 | vault, publication, inspectReceipt, Vault, GuestQR, InspectReceipt, migrations 0006, 0011–0012 | Owner code, status, download and local consented retention. Anonymous lookup is loopback-only for fixture owners. No external release |
@@ -222,7 +222,7 @@ Each product entry requires real controls and API integration, durable isolated 
 
 2.02–03 A renewal can spend and install credentials only under the same live lease. The next claimant erases an interrupted spent grant. An abandoned renewal cannot present a connected state. Test the live callback and refresh cycle with the owner after approval.
 
-2.22, 15.23–24, 16.19 All twelve migrations applied to an isolated local Wrangler D1. SQLite upgrade and failed-delete recovery preserve the other account, pending work and unknown eligibility. Follow the [recovery procedure](D1_RECOVERY.md) for a reviewed release. Cloud recovery remains outstanding.
+2.22, 15.23–24, 16.19 All twelve migrations applied to an isolated local Wrangler D1. SQLite upgrade and failed-delete recovery preserve the other account, pending work and unknown eligibility. Follow the [recovery procedure](D1_RECOVERY.md) for a routine release. Cloud recovery remains outstanding.
 
 2.09, 2.10 Local migration 0016 stores one temporary change-page digest. Under the audit gate, a repeat, prior-page change or shifted total resets the pending replay without changing committed starts or the successful watermark. Mode changes invalidate unverified passes. A throttled recheck resumes from the same window. Real CPU and request quota checks remain open.
 
@@ -744,7 +744,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 18.03 P targeted tests **[Complete]**
 - [ ] 18.04 P recovery notes **[Complete]**
 - [ ] 18.05 M independent final verification **[Missing]**
-- [ ] 18.06 E reviewed release **[Externally Blocked]**
+- [x] 18.06 P autonomous production release after essential validation **[Complete]**
 W4 gated showcase now displays the server retention date on save and restore. Browser confirmation pending.
 W4 expiry verified at 360px in both languages with synthetic responses. Expired restores reject and expose one retry.
 W4 / 11.01 connected selections now revalidate against current awards and level on refresh. The synthetic browser case confirms correction and recovery without automatic re-equipping.

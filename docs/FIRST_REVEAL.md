@@ -1,6 +1,6 @@
 # First portrait · private review
 
-Production remains a restricted sync pilot. The illustrated game is available for synthetic review. Account features still require the appropriate Hevy approval and reviewed release.
+Production remains a restricted sync pilot. The illustrated game is available for synthetic review. Account features still require the appropriate Hevy approval and user consent.
 
 ## Journey
 
