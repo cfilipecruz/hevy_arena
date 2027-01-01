@@ -1,3 +1,8 @@
+
+.tourPrize > div { min-width:0 }
+.tourPrize select { display:block; max-width:100%; margin:.5rem 0 }
+.tourPrize progress { max-width:100% }
+.tourPrize details p { margin-block:.6rem }
 .edition { display:flex; flex-wrap:wrap; padding:var(--pad); align-items:center; gap:28px; background:radial-gradient(circle at 85% 50%, #423429, transparent 40%),var(--ink); border:1px solid var(--edge); border-radius:18px }
 .edition > div:first-child { flex:2 1 320px }
 .edition > div:last-child { flex:1 1 160px; text-align:center }

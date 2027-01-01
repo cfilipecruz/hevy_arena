@@ -1,3 +1,5 @@
+import {SocialShelf} from './SocialShelf'
+import {inboxResults,socialAwards} from './socialAwards'
 import {useEffect,useRef,useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {badges as pins,finished,prompts,type Person,type Round} from './team'
@@ -5,35 +7,15 @@ import {useInbox,call,autoUpdates,sharedAvailable,sortTurns,type Jump,type Inbox
 import {Composer,TeamCard,useRoundClock} from './TeamRounds'
 import {Medal} from './Medal'
 
-const labels={
-  network:['Shared inbox','Caixa partilhada'],manual:['Manual codes','Códigos manuais'],
-  handle:['You can choose the same name you use on Hevy. Arena names are self-chosen and unverified. Confirm with your friend before accepting.','Podes usar o mesmo nome que usas no Hevy. Os nomes Arena são escolhidos por cada pessoa, sem verificação. Confirma com o teu amigo antes de aceitar.'],
-  exact:['Search by exact Arena name. Only people who allow search appear.','Procura pelo nome Arena exato. Só aparecem pessoas que permitem a pesquisa.'],
-  active:['Open rounds','Rondas abertas'],copied:['Copied','Copiado'],
-  inviteNote:['Local test only. Use a second browser profile on this computer.','Teste local. Usa outro perfil de navegador neste computador.'],
-  account:['Choose an Arena username','Escolhe um nome Arena'],
-  explain:['Only your chosen name and badge are shared. Search starts off. This local test account lasts 30 days in this browser. Losing the cookie loses access. No Hevy data or automatic workout scores.','Só partilhas o nome e o emblema que escolheres. A pesquisa começa desativada. A conta de teste local dura 30 dias neste navegador. Se perderes o cookie, perdes o acesso. Sem dados do Hevy ou pontuação de treinos.'],
-  name:['Username','Nome de utilizador'],format:['3–20 letters, digits or underscores. Start with a letter.','3–20 letras, algarismos ou sublinhados. Começa com uma letra.'],
-  register:['Set up test inbox','Configurar caixa de teste'],refresh:['Refresh inbox','Atualizar caixa'],find:['Find by username','Procurar por nome'],send:['Send request','Enviar pedido'],
-  missing:['No available match. Try an invitation.','Sem resultados disponíveis. Experimenta um convite.'],
-  search:['Search','Pesquisar'],requests:['Requests','Pedidos'],pending:['Sent','Enviado'],incoming:['Incoming','Recebido'],
-  byCode:['Use invitation code','Usar código de convite'],newCode:['Create invitation','Criar convite'],revoke:['Revoke invite','Revogar convite'],
-  once:['One use. A new code replaces the last. Expires within seven days.','Uso único. Um código novo substitui o anterior. Expira no máximo em sete dias.'],
-  findable:['Allow exact username search','Permitir pesquisa pelo nome exato'],appearance:['Badge for friends','Emblema para amigos'],
-  failure:['Unavailable. Check your invitation, username or permissions and refresh.','Indisponível. Confirma o convite, nome ou permissões e atualiza.'],
-  quest:['Team quest','Missão de equipa'],saved:['Updated','Atualizado'],removeInfo:['Removing or blocking deletes all shared rounds for everyone. Only group totals and the host name appear to guests.','Remover ou bloquear apaga as rondas em comum para todos. Os convidados só veem os totais do grupo e o nome de quem convidou.'],
-  pin0:['Kettlebell','Kettlebell'],pin1:['Night owl','Coruja'],pin2:['Space cadet','Astronauta'],pin3:['Toast','Torrada'],
-  buddy:['Official spotter','Ajudante oficial'],alerts:['Invitations','Convites'],access:['Device access ends','O acesso termina']
-} as const
-type Key=keyof typeof labels
+
 export function Network({initial,embedded=false,entry}:{initial:string,embedded?:boolean,entry?:Jump|'privacy'}){
   const session=useInbox()
   const {t,i18n}=useTranslation()
-  const l=(k:Key)=>labels[k][i18n.language==='pt-PT'?1:0]
+  const l=(key:string)=>t('net_'+key)
   const [state,set]=useState<State>()
   const submitting=useRef(false)
   const [busy,wait]=useState(true)
-  const [notice,report]=useState<Key>()
+  const [notice,report]=useState<'copied'|'failure'|'saved'>()
   const [code,display]=useState('')
   const [value,write]=useState(initial)
   const [result,found]=useState<Person|null>()
@@ -114,6 +96,11 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
   const past=rounds.filter(q=>finished(q,now))
   const active=rounds.filter(q=>!finished(q,now)).sort(sortTurns)
   const waiting=active.filter(q=>q.status==='waiting').length
+  const awards=socialAwards(contacts.length,inboxResults(rounds))
+  function inspectCup(id:string){
+    review(true)
+    requestAnimationFrame(()=>document.getElementById('shared-'+id)?.focus())
+  }
   const latest=past[0]
   const Title=embedded?'h2':'h1'
   return <section className="network circle">
@@ -132,6 +119,10 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
           <button aria-pressed={view==='privacy'} onClick={()=>change('privacy')}>{t('settings')}</button>
           <button onClick={()=>run(refresh)}>{l('refresh')} ↻</button>
         </div>
+        {state.notice&&!state.notice.read&&(rounds.length>0||requests.length>0||contacts.length>0)&&<div role="status">
+          <p>{t('friendChanges',{invitations:incoming,active:active.length,closed:past.length})}</p>
+          <button onClick={()=>act('readUpdates',{key:state.notice?.key})}>{t('readUpdates')}</button>
+        </div>}
         {view==='privacy'?<>
           <h2>{t('updatesLabel')}</h2>
           {session&&<label><input type="checkbox" checked={session.visible} onChange={()=>session.show(!session.visible)}/>{t('boardInbox')}</label>}
@@ -139,7 +130,7 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
           <h2>{t('privacyLabel')}</h2><p>{l('handle')}</p>
           <label><input type="checkbox" checked={!!state.me.discover} onChange={()=>act('profile',{discover:!state.me.discover,badge:state.me.badge})}/>{l('findable')}</label>
           <label>{l('appearance')}<select value={state.me.badge} onChange={e=>act('profile',{discover:!!state.me.discover,badge:+e.target.value})}>
-            {pins.map((pin,i)=><option key={pin} value={i}>{l(('pin'+i) as Key)}</option>)}</select></label>
+            {pins.map((pin,i)=><option key={pin} value={i}>{l('pin'+i)}</option>)}</select></label>
           <p>{l('removeInfo')}</p>
           {!!state.blocked.length&&<h2>{t('blockedUsers')}</h2>}
           {state.blocked.map(p=><button key={p.id} onClick={()=>act('unblock',{id:p.id})}>{t('unban')} @{p.name}</button>)}
@@ -195,16 +186,17 @@ export function Network({initial,embedded=false,entry}:{initial:string,embedded?
             {latest&&!archive&&<div className="mini"><Medal motif={latest.progress===latest.total?'crown':'moon'}/>
               <b>{t(prompts[latest.objective].name)} · {t(latest.progress===latest.total?'roundWon':latest.declined?'roundDeclined':'roundTime')}</b></div>}
           </div>
+          <SocialShelf awards={awards} inspect={inspectCup}/>
           {historyFirst?<h2>{t('boardArchive')} · {past.length}</h2>:!!past.length&&<button className="link" aria-expanded={archive} onClick={()=>review(!archive)}>{t('roundHistory')} · {past.length} {archive?'−':'+'}</button>}
           {historyFirst&&!past.length&&<p>{t('roundEmpty')}</p>}
           {!historyFirst&&!!active.length&&<h2>{l('active')} · {active.length}</h2>}
           {[...(historyFirst?[]:active),...(archive?past:[])].map(q=>
-            <TeamCard key={q.id} q={q} now={now} replay={q.host===state.me.id} move={action=>{
+            <div key={q.id} tabIndex={-1} id={'shared-'+q.id}><TeamCard q={q} now={now} replay={q.host===state.me.id} move={action=>{
               if(action==='rematch'){
                 const team=state.members.filter(m=>m.round_id===q.id).map(m=>m.member)
                 void act('start',{objective:q.objective,days:(q.deadline-q.started)/86400,team})
               }else void act(action,{id:q.id})
-            }}/>)}
+            }}/></div>)}
         </>}
       </>}
     </fieldset>
@@ -223,7 +215,7 @@ export function FriendModes({initial,children,privacy}:{initial:string,children:
   },[])
   if(!enabled)return children
   return <>
-    <div className="pills pageTabs friendModes" role="group" aria-label={t('connectChoice')}>{(['manual','network'] as const).map((k,i)=><button key={k} aria-pressed={online===!!i} onClick={()=>change(i?'net-':'')}>{labels[k][i18n.language==='pt-PT'?1:0]}</button>)}</div>
+    <div className="pills pageTabs friendModes" role="group" aria-label={t('connectChoice')}>{(['manual','network'] as const).map((k,i)=><button key={k} aria-pressed={online===!!i} onClick={()=>change(i?'net-':'')}>{t('net_'+k)}</button>)}</div>
     {online&&<p className="modeNote">{t('testInboxNote')}</p>}
     {online?<Network entry={privacy&&invite==='net-'?'privacy':undefined} initial={invite.replace(/^net-/,'')}/>:children}
   </>

@@ -1,3 +1,6 @@
+import {Languages} from './languages'
+import {seasonalRecords,divisions} from './divisions'
+import {PrivateStore,type StoreProps} from './PrivateStore'
 import {OwnerShowcase} from './OwnerShowcase'
 import { PrivatePreferences } from './PrivatePreferences'
 import {stageKey,useRequirement} from './Collection'
@@ -75,8 +78,8 @@ export function preferences(){
   try {document.documentElement.classList.toggle('warm',localStorage.getItem('arena.warm')==='1')}catch{ /* tab only */ }
 }
 
-type ProfileProps={entry:string,language:(lng:string)=>void,vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
-  data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,connection?:{visitSettings?:React.ReactNode,checked:number,total:number,preferences?:boolean,zone?:string}}
+type ProfileProps={trophy?:number,seasons:()=>void,shop?:StoreProps,entry:string,language:(lng:string)=>void,vault?:boolean,guided:boolean,preference:(v:boolean)=>void,seen:string[],note:(key:string)=>void,
+  data:Snapshot,book:Journal,display:Display,personal:boolean,live:boolean,replay:()=>void,friends:(mode:'manual'|'shared')=>void,visitControls?:React.ReactNode,connection?:{checked:number,total:number,preferences?:boolean,zone?:string}}
 
 function Settings(props:ProfileProps) {
   const {t,i18n}=useTranslation()
@@ -86,7 +89,7 @@ function Settings(props:ProfileProps) {
     <section>
       <h2 id="language-title">{t('language')}</h2>
       <label><select aria-labelledby="language-title" value={i18n.language} onChange={e=>props.language(e.target.value)}>
-        <option value="en" lang="en">English</option><option value="pt-PT" lang="pt-PT">Português (Portugal)</option>
+        <Languages/>
       </select></label>
     </section>
     <section>
@@ -110,7 +113,7 @@ function Settings(props:ProfileProps) {
       <label><input type="checkbox" aria-label={t("guidance")} checked={guided} onChange={e=>preference(e.target.checked)}/>
         <span>{t("guidance")}<em>{t('guideNote')}</em></span></label>
 
-      {connection?.visitSettings??(data.days>=4&&<button className="link" onClick={replay}>{t('again')} ↻</button>)}
+      {props.visitControls??(data.days>=4&&<button className="link" onClick={replay}>{t('again')} ↻</button>)}
       <p>{t('calendarPolicy',{zone:connection?.zone??Intl.DateTimeFormat().resolvedOptions().timeZone})}</p>
     </section>
     <section>
@@ -140,6 +143,7 @@ function Settings(props:ProfileProps) {
 export function Profile(props:ProfileProps){
   const {vault,data,book,display,live,note}=props
   const requirement=useRequirement()
+  const trophy=props.trophy===undefined?undefined:seasonalRecords(book).find(r=>r.key===props.trophy&&r.points>=60)
   const inventory=display.cards.flatMap(card=>{
     const prize=card.stages.find(stage=>stage.tier===3)
     if(!prize||(prize.group==='secret'&&prize.date===undefined))return []
@@ -177,11 +181,15 @@ export function Profile(props:ProfileProps){
       <button key={tab} onClick={()=>{set(tab);if(tab==="rankPath")note(tab)}} aria-pressed={tab===mode}>{t(tab)}</button>)}</div>
     {mode==='settings'?<Settings {...props}/>:<>
       <div className="showcase">
-        <div className="playerPortrait" role="img" aria-label={t(display.avatar?.motif??personality)}>
+        <div className="playerPortrait" style={props.shop?.state.worn?{outline:'5px '+props.shop.state.worn.edge+' '+props.shop.state.worn.color}:undefined} role="img" aria-label={t(display.avatar?.motif??personality)}>
           <Medal motif={portrait}/>
         </div>
         <div>
           <h2 dir="auto">{display.alias.trim()||t('playerFallback')}</h2>
+          {trophy&&<button className="link" onClick={props.seasons}>
+            <Medal motif="festival" tier={trophy.tier}/>
+            {t('seasonName',{season:trophy.key%4+1,year:Math.floor(trophy.key/4),tour:t('seasonLabel')})} · {t(divisions[trophy.tier]!)}
+          </button>}
           <p className="portraitName">{t('identity')} &middot; {t(personality)}</p>
           <p className="careerLine">
             <span>{t(equipped===data.rank?'permanentRank':'titleChoice')}</span>
@@ -233,6 +241,7 @@ export function Profile(props:ProfileProps){
             {!book.earned.length&&<p>{t('emptyMedals')}</p>}
           </section>
           <div className="inventory"><h2>{t('inventory')}</h2>
+            {props.shop&&<PrivateStore {...props.shop}/>}
             <div className="rewardList">
             <div><small>{t('themes')}</small><ThemeChoice/></div>
             <div><small>{t('titleChoice')}</small>

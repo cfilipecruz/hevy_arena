@@ -1,3 +1,4 @@
+import {quarter,placement,seasonalRecords,divisions} from './divisions'
 import {calendar} from './questPlan'
 import {Medal} from './Medal'
 import {useState} from 'react'
@@ -54,7 +55,59 @@ export function Events({book,following,follow,recap}:{book:Journal,following?:nu
   </>
 }
 
-const quarter=(day:number)=>stamp(day).getUTCFullYear()*4+Math.floor(stamp(day).getUTCMonth()/3)
+type SeasonProgress={target?:number,wearing?:number,pin:(key:number|null)=>void,plan:(weeks:number)=>void,saving?:boolean}
+
+function DivisionRecord({book,progress}:{book:Journal,progress?:SeasonProgress}){
+  const {t,i18n}=useTranslation()
+  const records=seasonalRecords(book).reverse()
+  const [picked,select]=useState<number>()
+  const season=records.find(entry=>entry.key===picked)??records[0]!
+  const name=(key:number)=>t('seasonName',{season:key%4+1,year:Math.floor(key/4),tour:t('seasonLabel')})
+  const position=placement(season,records)
+  const worn=progress?.wearing===season.key
+  const change=season.points===0?'divisionPause':season.next>season.tier?'divisionUp':
+    season.next<season.tier?'divisionDown':'divisionHold'
+  return <section className="tourPrize">
+    <Medal motif="festival" tier={season.tier} locked={season.points<60}/>
+    <div>
+      <small>{t('divisionFree')}</small>
+      <h2>{t('soloDivision')} · {t(divisions[season.tier]!)}</h2>
+      <label>{t('seasonLabel')}
+        <select value={season.key} onChange={event=>select(Number(event.target.value))}>
+          {records.map(record=><option key={record.key} value={record.key}>{name(record.key)} · {record.points}</option>)}
+        </select>
+      </label>
+      <div aria-live="polite">
+        <b>{t('divisionPoints')} · {season.points}/80</b>
+        <progress value={season.points} max={80} aria-label={t('soloDivision')}/>
+        {season.returning&&<p>{t('divisionReturn')}</p>}
+        <p>{t(season.closed?'divisionResult':'divisionForecast')} · {t(change)} · {t(divisions[season.next]!)}</p>
+        <p>{t('seasonCup')} · {t(season.points>=60?'unlocked':'locked')}</p>
+      </div>
+      {season.points>0&&<p>{t('myPosition',{place:position.place,total:position.total})}
+        {position.tied>1&&<> · {t('samePoints',{count:position.tied})}</>}</p>}
+      {progress&&!season.closed&&<label>{t('seasonTarget')}
+        <select value={progress.target??0} disabled={progress.saving} onChange={event=>progress.plan(Number(event.target.value))}>
+          <option value={0}>{t('noTarget')}</option>
+          {[3,6,8].map(n=><option key={n} value={n}>{t('seasonAimLabel',{weeks:n,points:n*10})}</option>)}
+        </select>
+        {!!progress.target&&<small>{t('seasonCount',{done:Math.min(progress.target,season.weeks.length),goal:progress.target})}</small>}
+      </label>}
+      {progress&&season.points>=60&&<button disabled={progress.saving} aria-pressed={worn}
+        onClick={()=>progress.pin(worn?null:season.key)}>{t(worn?'unpinCup':'pinCup')}</button>}
+      <details><summary>{t('seasonScoreProof')}</summary>
+        <p>{t('soloRules')}</p>
+        <p>{t('soloRulesMore')}</p><p>{t('seasonTieInfo')}</p>
+        {season.weeks.length>0&&<ol>{season.weeks.map((week,i)=>
+          <li key={week}>{formatted(week,i18n.language)} · {i<8?'+10':t('weekCap')}</li>)}</ol>}
+      </details>
+      <details><summary>{t('seasonCup')} · {records.filter(row=>row.points>=60).length}</summary>
+        {records.filter(row=>row.points>=60).map(row=><p key={row.key}>{name(row.key)} · {t(divisions[row.tier]!)} · {row.points}/80</p>)}
+        {!records.some(row=>row.points>=60)&&<p>{t('soloRules')}</p>}
+      </details>
+    </div>
+  </section>
+}
 
 export function seasonHistory(book:Journal){
   const seasons=new Map<number,Set<string>>()
@@ -89,7 +142,7 @@ export function Seasons({book,previous=false}:{book:Journal,previous?:boolean}){
   </section>
 }
 
-export function SeasonTour({book,open,expanded,weekly}:{weekly?:()=>void,book:Journal,open?:()=>void,expanded?:boolean}){
+export function SeasonTour({book,open,expanded,weekly,privatePlay,progress}:{progress?:SeasonProgress,privatePlay?:boolean,weekly?:()=>void,book:Journal,open?:()=>void,expanded?:boolean}){
   const date=stamp(book.current)
   const boundary=Date.UTC(date.getUTCFullYear(),3*(1+Math.floor(date.getUTCMonth()/3)),1)/86400000
   // The next season starts on its first Monday.
@@ -99,7 +152,7 @@ export function SeasonTour({book,open,expanded,weekly}:{weekly?:()=>void,book:Jo
   const designs=history.get(quarter(book.current))??new Set<string>()
   const name=t('seasonName',{season:quarter(book.current)%4+1,year:date.getUTCFullYear(),tour:t('seasonNow')})
   const complete=designs.size===4
-  const goal=complete?4:3
+  const goal=designs.size>=3?4:3
   const label=complete?'constellation':designs.size===3?'tourTitle':'seasonGoal'
   if(expanded){
     const receipts=[...book.history.keys()].filter(start=>quarter(start)===quarter(book.current))
@@ -112,7 +165,7 @@ export function SeasonTour({book,open,expanded,weekly}:{weekly?:()=>void,book:Jo
         <Medal motif="festival" tier={2} locked={designs.size<3}/>
         <div><small>{t('seasonLeft',{count:remaining})}</small>
           <h2>{name}</h2>
-          <b>{t('divisionFree')}</b>
+          {!privatePlay&&<b>{t('divisionFree')}</b>}
           <details><summary>{t('stampProof')}</summary>
             <p>{t('seasonRule')}</p>
             {!!designs.size&&<ul>{[...designs].map(key=><li key={key}>{t(key+'Title')}</li>)}</ul>}
@@ -121,10 +174,17 @@ export function SeasonTour({book,open,expanded,weekly}:{weekly?:()=>void,book:Jo
           <strong>{t(designs.size>=3?'tourTitle':'seasonGoal')} &middot; {Math.min(3,designs.size)}/3</strong>
         </div>
       </div>
+      <ol className="seasonPath" aria-label={t('seasonDetail')}>
+        {['firstStamp','secondStamp','tourTitle','constellation'].map((key,i)=>
+          <li key={key} className={designs.size>i?'reached':''} aria-current={designs.size===i?'step':undefined}>
+            <b>{designs.size>i?'✓ ':''}{i+1}</b><span>{t(key)}</span>
+          </li>)}
+      </ol>
       <p>{t(complete?'allDesigns':designs.size===3?'bonusDesign':!designs.size?'firstDesign':'seasonNext')}</p>
       {current.hits===undefined&&!calendar(book).canJoin&&<p>{t('seasonUnavailable')}</p>}
       {weekly&&<button onClick={weekly}>{t(current.key+'Event')} &rarr;</button>}
       <details><summary>{t('seasonReset')}</summary><p>{t('rollover')}</p></details>
+      {privatePlay&&<DivisionRecord book={book} progress={progress}/>}
       <h2>{t('seasonDetail')}</h2>
       <div className="designs">{(['ticket','mirrorWeek','pause','wild'] as const).map(key=>
         <div key={key} className={designs.has(key)?'collectedDesign':''}>

@@ -1,10 +1,24 @@
 # Hevy Arena · authoritative product roadmap
 
+13.18 partial. Profile → Settings enables private weekly notices. Quests offers feasible target dates. Selections and read status persist and corrected activity recomputes results. No push or shared updates.
+
+12.08–11, 12.13–14 and 15.18 partial. Profile → inventory has three portrait frames. Local samples use browser storage. The candidate API requires localhost and an explicit review binding. Replay counts each qualifying event once, pauses unfunded purchases on corrections, and preserves XP. Live store disabled pending review.
+
+10.24–26 partial. Friends shows progress, private trophies and new replies from retained rounds. Localhost shared inbox read receipts are session-owned and reject obsolete snapshots. Migration 0022 is for local inbox use only. No provider data.
+
+## Personal seasons
+
+9.04–11 and 9.15–16 partial. Private standings replay from eligible weeks, with caps, advancement, pauses, protected returns, trophy history and dated receipts. Changes rebuild results. Hosted validation and competition clearance outstanding. Personal placement shares tied scores. The owner can save a quarterly target, feature a qualified cup and remove it via Profile. Recalculation suppresses corrected trophies. No public ranking.
+
+
+## Interactive visits and weekly choices
+
+3.29, 7.07, 7.17, 8.05 and 15.07 partial. Browser-local samples and gated owner choices cover feedback, feasible difficulty, weekly targets, rematches, event tracking and story reactions. Worker migration 0021 remains private. Quests → History now restores up to 26 weeks of selected goals. Corrections recalculate results. Feasible repeat and private erasure passed locally. Full discovery records and hosted checks remain open. No change to XP or provider scope.
 ## Goal delivery · current review
 
 26 commits after the repeated-page fix through 243f050 changed 47 implementation, migration, test and rehearsal files. No product edits in the working tree at inspection. The acceptance register is authoritative. Two completions bring the local total to 200/430 (46.51%). Candidate completion and live clearance are separate. No extra denominator for the W1–W5 overlay.
 
-- W1/W2 local end to end. Migration 0017–18, worker/welcome.ts, src/Welcome.tsx, profile replay, five introduction steps, return changes, device-independent settings and corrected history. The demo has its own existing tour.
+- W1/W2 local end to end. Migration 0017–18, worker/welcome.ts, src/Welcome.tsx, profile replay, five introduction steps, return changes, device-independent settings and corrected history. The sample profiles also use these cards.
 - W3 partial. Pending eligibility, counts, retry, same-session refresh and owner dialogs are connected. Unchecked async surfaces remain open.
 - W4 partial. 11.22 and 11.24 completed locally using worker/showcase.ts, src/Player.tsx, tests/auth.test.ts and tests/preferences.spec.ts. 15.13 moves from Missing to Partial. 2.22, 15.19, 15.23 and 16.03 move from Unverified to Partial. Receipt history remains attached to its own grant. Achievements, quests and XP already existed and get no duplicate credit.
 - W5 partial. Cloudflare shows an empty, isolated travel D1 distinct from the existing pilot. No remote migrations, owner marker, binding switch or release. Worker pilot health and root responded 200 on upstream main. Candidate browser, D1 and OAuth evidence is synthetic. Review and provider clearance remain required.
@@ -149,7 +163,7 @@ P0 = competition critical, P1 = individual depth, P2 = conditional expansion, P3
 | Community events | Awaiting external authorization | P2 XL | Team and event systems | Explicit aggregation permission | Reusable individual and cooperative editions, limited collectibles, archive and preview | — | Solo scope only |
 | Social achievements | Awaiting external authorization | P2 M | Consented participation | Shared | Friendship, rivalry, rematch and team humor, revocable evidence, no spam rewards | — | No relationship evidence |
 | Feed and further community or competition formats | Postponed | P3 XL | Moderation, demand | Shared + owner | Safety review, moderation, visibility and exit controls | — | Outside competition |
-| Arena Coins and reward marketplace | Postponed | P3 XL | Justification and economy review | Owner | Separate from XP, clear value and anti-abuse before activation | — | No currency or shop |
+| Arena Coins and reward marketplace | Postponed | P3 XL | Justification and economy review | Owner | Separate from XP, clear value and anti-abuse before activation | — | Private review only. Corrected weekly credits, purchase receipts and wearable frames |
 | External rewards | Future partnership opportunity | P3 XL | Proposal in Hevy review only | Signed partners + owner | Written eligibility, fulfillment and support before any in-app mention | — | No offers |
 
 ## Illustrated first visit
@@ -180,14 +194,14 @@ Compared d90dff8 to 20eccf4. The connector, individual experience, manual Friend
 |---|---|---|
 | 1, 18 | Git history, acceptance IDs, tests and D1_RECOVERY.md | Independent final verification and approved release outstanding |
 | 2 | Worker auth, connection, webhook, reconcile, evidence and migrations 0001–0005, 0008–0009 | Connected provider starts and eligibility plus explicit examples. Count audit requires a flag. Real history and resource validation pending |
-| 3–4 | lab/progression, journal, discoveries, medalEvidence, Profile | Private eligible starts or examples. Exercise evidence and feedback unavailable |
+| 3–4 | lab/progression, journal, discoveries, medalEvidence, Profile | Private eligible starts or examples. Discovery feedback saved privately in candidate. Exercise evidence gated |
 | 5 | vault, publication, inspectReceipt, Vault, GuestQR, InspectReceipt, migrations 0006, 0011–0012 | Owner code, status, download and local consented retention. Anonymous lookup is loopback-only for fixture owners. No external release |
 | 6–9 | journal, questPlan, QuestBoard, Weeks, Events | Actual or fictional histories yield capped XP, goals, cards and solo seasons. Demo rehearsal is scripted. No competitive standings |
 | 10 | Friends, team, social Worker, migration 0007 | Manual exchange and separate local D1 participants. Practice activity is independent of Hevy |
 | 11–14 | Player, Experience, Profile, PrivatePreferences, migration 0010 | Connected display can be saved with owner opt-in in the gated local candidate. Sample customization is browser-local. No store or feed |
 | 15–18 | Worker routes, migrations, auth, recovery, vault and inspection tests | Local migration and isolation evidence. Cloud release, quotas and full production parity unverified |
 
-430 registered requirements including delivery and validation. Complete 200, Partial 103, Missing 39, Unverified 27, Externally Blocked 61. Implementation remains open.
+430 registered requirements including delivery and validation. Complete 200, Partial 133, Missing 10, Unverified 26, Externally Blocked 61. Implementation remains open.
 
 
 ## Acceptance register
@@ -311,7 +325,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 3.26 P avoid causal and health claims **[Unverified]**
 - [ ] 3.27 P reveal **[Complete]**
 - [ ] 3.28 P inspect evidence **[Complete]**
-- [ ] 3.29 M feedback **[Missing]**
+- [ ] 3.29 M feedback **[Partial]**
 - [ ] 3.30 P related links **[Partial]**
 - [ ] 3.31 P repeat suppression **[Partial]**
 
@@ -414,7 +428,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 7.04 P active **[Complete]**
 - [ ] 7.05 P completed **[Complete]**
 - [ ] 7.06 M selection **[Partial]**
-- [ ] 7.07 M difficulty **[Missing]**
+- [ ] 7.07 M difficulty **[Partial]**
 - [ ] 7.08 M personal objectives **[Partial]**
 - [ ] 7.09 P past self **[Complete]**
 - [ ] 7.10 P matched periods **[Complete]**
@@ -424,7 +438,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 7.14 P completion **[Complete]**
 - [ ] 7.15 P rewards **[Partial]**
 - [ ] 7.16 P history **[Complete]**
-- [ ] 7.17 M saved goals **[Missing]**
+- [ ] 7.17 M saved goals, rollover, repeat and erasure in the candidate. Live storage gated **[Partial]**
 - [ ] 7.18 M solo rematches **[Partial]**
 - [ ] 7.19 P calendar **[Complete]**
 - [ ] 7.20 P day detail **[Complete]**
@@ -437,7 +451,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 8.02 P contextual humor **[Complete]**
 - [ ] 8.03 P achievements **[Complete]**
 - [ ] 8.04 P discoveries **[Complete]**
-- [ ] 8.05 M stories **[Missing]**
+- [ ] 8.05 M stories **[Partial]**
 - [ ] 8.06 P milestones **[Complete]**
 - [ ] 8.07 P progression **[Complete]**
 - [ ] 8.08 P archive **[Complete]**
@@ -456,27 +470,27 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 9.01 P identities **[Complete]**
 - [ ] 9.02 P dates **[Complete]**
 - [ ] 9.03 P objectives **[Complete]**
-- [ ] 9.04 M points **[Missing]**
-- [ ] 9.05 M divisions **[Missing]**
-- [ ] 9.06 M placement **[Missing]**
-- [ ] 9.07 M promotion **[Missing]**
-- [ ] 9.08 M demotion **[Missing]**
-- [ ] 9.09 M inactivity **[Missing]**
-- [ ] 9.10 M returns **[Missing]**
-- [ ] 9.11 M capped participation **[Missing]**
+- [ ] 9.04 M points **[Partial]**
+- [ ] 9.05 M divisions **[Partial]**
+- [ ] 9.06 M placement **[Partial]**
+- [ ] 9.07 M promotion **[Partial]**
+- [ ] 9.08 M demotion **[Partial]**
+- [ ] 9.09 M inactivity **[Partial]**
+- [ ] 9.10 M returns **[Partial]**
+- [ ] 9.11 M capped participation **[Partial]**
 - [ ] 9.12 P collectibles **[Complete]**
 - [ ] 9.13 P titles **[Complete]**
 - [ ] 9.14 P cosmetics **[Partial]**
-- [ ] 9.15 M trophies **[Missing]**
-- [ ] 9.16 M standings history **[Missing]**
+- [ ] 9.15 M trophies **[Partial]**
+- [ ] 9.16 M standings history **[Partial]**
 - [ ] 9.17 P prior summaries **[Complete]**
 - [ ] 9.18 P rollover **[Complete]**
 - [ ] 9.19 E friends standings **[Externally Blocked]**
 - [ ] 9.20 E global standings **[Externally Blocked]**
 - [ ] 9.21 E community events **[Externally Blocked]**
 - [ ] 9.22 P lifetime separation **[Complete]**
-- [ ] 9.23 M ties **[Missing]**
-- [ ] 9.24 P corrections **[Unverified]**
+- [ ] 9.23 M ties **[Partial]**
+- [ ] 9.24 P corrections **[Partial]**
 - [ ] 9.25 M disputes **[Missing]**
 - [ ] 9.26 M abuse controls **[Missing]**
 - [ ] 9.27 P solo participation **[Complete]**
@@ -507,9 +521,9 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 10.21 P shared goals **[Partial]**
 - [ ] 10.22 P results **[Partial]**
 - [ ] 10.23 P rematch **[Partial]**
-- [ ] 10.24 M social medals **[Missing]**
-- [ ] 10.25 M team trophies **[Missing]**
-- [ ] 10.26 M notifications **[Missing]**
+- [ ] 10.24 M social medals **[Partial]**
+- [ ] 10.25 M team trophies **[Partial]**
+- [ ] 10.26 M notifications **[Partial]**
 - [ ] 10.27 G inbox **[Partial]**
 - [ ] 10.28 P manual exchange **[Complete]**
 - [ ] 10.29 P choose objective **[Complete]**
@@ -558,13 +572,13 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 12.05 M moderation **[Missing]**
 - [ ] 12.06 M post deletion **[Missing]**
 - [ ] 12.07 M community events **[Missing]**
-- [ ] 12.08 M coins **[Missing]**
-- [ ] 12.09 M marketplace **[Missing]**
-- [ ] 12.10 M cosmetic redemption **[Missing]**
-- [ ] 12.11 M transactions **[Missing]**
+- [ ] 12.08 M coins **[Partial]**
+- [ ] 12.09 M marketplace **[Partial]**
+- [ ] 12.10 M cosmetic redemption **[Partial]**
+- [ ] 12.11 M transactions **[Partial]**
 - [ ] 12.12 P reward history **[Partial]**
-- [ ] 12.13 M independent idempotent ledger **[Missing]**
-- [ ] 12.14 M ownership **[Missing]**
+- [ ] 12.13 M independent idempotent ledger **[Partial]**
+- [ ] 12.14 M ownership **[Partial]**
 - [ ] 12.15 P no real money **[Complete]**
 - [ ] 12.16 P default off pending review **[Complete]**
 - [ ] 12.17 E Pro partnerships **[Externally Blocked]**
@@ -592,7 +606,7 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 13.15 P motion **[Complete]**
 - [ ] 13.16 P accessibility **[Partial]**
 - [ ] 13.17 P five history-driven connected screens, return evidence and saved motion, summary and welcome choices. Other account customization still gated **[Partial]**
-- [ ] 13.18 M notifications **[Missing]**
+- [ ] 13.18 M notifications **[Partial]**
 - [ ] 13.19 P timezone **[Partial]**
 - [ ] 13.20 P privacy **[Partial]**
 - [ ] 13.21 P visibility **[Partial]**
@@ -633,18 +647,18 @@ Each product entry requires real controls and API integration, durable isolated 
 - [ ] 15.04 P progression **[Partial]**
 - [ ] 15.05 P registry **[Partial]**
 - [ ] 15.06 P certificates **[Partial]**
-- [ ] 15.07 M quest state **[Missing]**
-- [ ] 15.08 M seasonal state **[Missing]**
+- [ ] 15.07 M quest state **[Partial]**
+- [ ] 15.08 M seasonal state **[Partial]**
 - [ ] 15.09 G social identity **[Partial]**
 - [ ] 15.10 G relationships **[Partial]**
 - [ ] 15.11 G invites **[Partial]**
 - [ ] 15.12 G challenges **[Partial]**
 - [ ] 15.13 M consented earned display and three ordered slots in D1. Full cosmetic ownership and seasonal inventory outstanding **[Partial]**
 - [ ] 15.14 M preferences **[Partial]**
-- [ ] 15.15 M discoveries **[Missing]**
+- [ ] 15.15 M discoveries **[Partial]**
 - [ ] 15.16 P consent **[Partial]**
 - [ ] 15.17 M publications **[Partial]**
-- [ ] 15.18 M economy **[Missing]**
+- [ ] 15.18 M economy **[Partial]**
 - [ ] 15.19 P D1 fixtures deny cross-account loads and invalid equipment. Private live environment pending **[Partial]**
 - [ ] 15.20 P transactions **[Complete]**
 - [ ] 15.21 P idempotency **[Unverified]**

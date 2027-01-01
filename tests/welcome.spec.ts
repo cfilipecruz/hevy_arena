@@ -31,9 +31,9 @@ test('five welcome screens handle sparse sync, save failure, home and muted retu
     await expect(panel).toContainText((n+1)+' / 5')
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   }
-  await panel.getByRole('button',{name:en.enter}).click()
+  await panel.getByRole('button',{name:en.acceptQuest}).click()
   await expect(panel.getByRole('alert')).toBeVisible()
-  await panel.getByRole('button',{name:en.enter}).click()
+  await panel.getByRole('button',{name:en.acceptQuest}).click()
   await expect(page.locator('.dock')).toBeVisible()
   await page.reload()
   await expect(page.locator('.dock')).toBeVisible()

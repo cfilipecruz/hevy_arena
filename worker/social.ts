@@ -43,16 +43,25 @@ social.post('/',async c=>{
   }
   if(!me)return c.json(unavailable,400)
   const self=me.id
-  if(action==='state'){
-    const [peers,blocked,quests,members]=await db.batch([
+  if(action==='state'||action==='readUpdates'){
+    const [peers,blocked,quests,members,mark]=await db.batch([
       sql('SELECT p.id,p.name,CASE WHEN e.accepted THEN p.badge END badge,e.accepted,e.outgoing FROM social_contacts e JOIN social_people p ON p.id=e.peer WHERE e.owner=? AND p.expires>? ORDER BY e.accepted,p.name',self,t),
       sql('SELECT p.id,p.name FROM social_blocks b JOIN social_people p ON p.id=b.subject WHERE owner=?',self),
       sql(`SELECT r.*,p.name,s.status,count(m.member) total,sum(m.status='done') progress,max(m.status='declined') declined
         FROM social_seats s JOIN social_rounds r ON s.round_id=r.id JOIN social_people p ON p.id=r.host
         JOIN social_seats m ON m.round_id=r.id WHERE s.member=? GROUP BY r.id ORDER BY started DESC,r.rowid DESC`,self),
-      sql('SELECT s.member,s.round_id FROM social_rounds r JOIN social_seats s ON s.round_id=r.id WHERE r.host=? AND s.member<>?',self,self)
+      sql('SELECT s.member,s.round_id FROM social_rounds r JOIN social_seats s ON s.round_id=r.id WHERE r.host=? AND s.member<>?',self,self),
+      sql('SELECT digest FROM social_marks WHERE owner=?',self)
     ])
-    return c.json({me,peers:peers!.results,blocked:blocked!.results,quests:quests!.results,members:members!.results})
+    const key=await hash(JSON.stringify([self,peers!.results,quests!.results]))
+    if(action==='readUpdates'){
+      if(data.key!==key)return c.json(unavailable,409)
+      await sql('INSERT INTO social_marks(owner,digest) VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET digest=excluded.digest',self,key).run()
+      return c.json({ok:true})
+    }
+    const last=mark!.results[0] as {digest:string}|undefined
+    const notice={key,read:last?.digest===key}
+    return c.json({me,notice,peers:peers!.results,blocked:blocked!.results,quests:quests!.results,members:members!.results})
   }
   if(action==='erase'){
     await changed('DELETE FROM social_people WHERE id=?',self)

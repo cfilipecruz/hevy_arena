@@ -1,10 +1,11 @@
+import {isLanguage,type Language} from './locale'
 import {useOwnerHeaders} from './ownerSession'
 import {ownerChanged,useOwnerChanges} from './profileChanges'
 import {useRetention} from './useRetention'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-type Choice = {language:'en'|'pt-PT'; guidance:boolean; until:number}
+type Choice = {language:Language; guidance:boolean; until:number}
 type Options = { guided:boolean; preference:(value:boolean)=>void }
 
 async function request(ownerHeaders:Record<string,string>,action:'read'|'forget'|'save', signal:AbortSignal, choice?: Pick<Choice,'language'|'guidance'>) {
@@ -19,7 +20,7 @@ async function request(ownerHeaders:Record<string,string>,action:'read'|'forget'
   if(response.status!==200)throw new Error('profile')
   const result=await response.json()
   if(result===null)return null
-  if(!['en','pt-PT'].includes(result.language)||typeof result.guidance!=='boolean'||
+  if(!isLanguage(result.language)||typeof result.guidance!=='boolean'||
     !Number.isSafeInteger(result.until)||result.until*1000<=Date.now()||!Number.isFinite(new Date(result.until*1000).getTime())){
     throw new Error('profile')
   }
@@ -34,7 +35,7 @@ export function PrivatePreferences({guided,preference}:Options) {
   const [status,setStatus]=useState<'loading'|'ready'|'savedPrefs'|'removedPrefs'|'failed'|'appliedPrefs'>('loading')
   const [applying,apply]=useState(false)
   const [attempt,setAttempt]=useState(0)
-  const language=i18n.language==='pt-PT'?'pt-PT':'en'
+  const language=isLanguage(i18n.language)?i18n.language:'en'
   useEffect(()=>{
     const controller=new AbortController()
     const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])

@@ -52,12 +52,13 @@ export function Featured({showRules,book,title,goal,aim,from,choose,recap,why}:T
     <div className="questCopy">
       <h2>{title}</h2>
       <p>{t('questDays',{count:goal})}</p>
+      {!won&&<b>{t('remainingDays',{count:goal-count})}</b>}
       {from!==undefined&&<b>{t('raceTarget',{date:date(from)})}</b>}
     </div>
     <div className="questMeter">
       <b>{Math.min(count,goal)} / {goal}</b>
       <progress aria-label={title} value={Math.min(count,goal)} max={goal}/>
-      <XP value={scores[goal-1]!} gain/>
+      <XP value={won?scores[goal-1]!:scores.slice(count,goal).reduce((sum,n)=>sum+n,0)} gain={!won}/>
     </div>
     <div className="questButtons">
       {won?<button onClick={()=>recap(book.current)}>{t('openRecap')} →</button>:

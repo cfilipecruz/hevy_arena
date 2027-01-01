@@ -29,6 +29,10 @@ db.exec(readFileSync('migrations/0017_account_visits.sql','utf8'))
 db.exec(readFileSync('migrations/0018_visit_calendar.sql','utf8'))
 db.exec(readFileSync('migrations/0019_owner_showcase.sql','utf8'))
 db.exec(readFileSync('migrations/0020_receipt_calendar_cutoff.sql','utf8'))
+db.exec(readFileSync('migrations/0021_private_choices.sql','utf8'))
+db.exec(readFileSync('migrations/0007_social.sql','utf8'))
+db.exec(readFileSync('migrations/0022_local_updates.sql','utf8'))
+db.exec(readFileSync('migrations/0024_profile_locale.sql','utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -634,7 +638,11 @@ test('preferences require a live owner, consent, local gate and a closed schema'
   expect((await first(settings, 'https://other.invalid')).status).toBe(403)
   expect((await first(settings, localOrigin, env)).status).toBe(404)
   expect((await first({ ...settings, account:'b' })).status).toBe(400)
-  expect((await first({ ...settings, language:'pt-BR' })).status).toBe(400)
+  expect((await first({ ...settings, language:'pt' })).status).toBe(400)
+  for(const language of ['pt-BR','es','fr','de','en']){
+    expect((await first({...settings,language})).status).toBe(204)
+    expect(await (await first({action:'read'})).json()).toMatchObject({language})
+  }
   expect((await first({ ...settings, consent:false })).status).toBe(400)
   expect((await first(settings)).status).toBe(204)
   expect(await (await second({ action:'read' })).json()).toBeNull()
@@ -1385,7 +1393,40 @@ test('private travel flow uses imported evidence for welcome, credentials, corre
   const settled=await (await visit()).json()
   expect(settled.portrait).toEqual([Date.parse(entry.start_time)])
   const {version,guard,day,revision}=settled.welcome
-  expect((await visit({action:'ack',version,guard,day,revision})).status).toBe(204)
+  const first={action:'start',version,guard,day,revision}
+  expect((await visit({...first,choice:{kind:'start',goal:7,objective:'pace'}})).status).toBe(400)
+  expect((await visit({...first,choice:{kind:'start',goal:1,objective:'invented'}})).status).toBe(400)
+  const plan={...first,choice:{kind:'start',goal:1,objective:'collect'}}
+  expect((await visit(plan)).status).toBe(204)
+  expect((await visit(plan)).status).toBe(409)
+  expect((await (await visit()).json()).welcome.choices).toMatchObject({aim:{goal:1},objective:'collect'})
+  const write={action:'choice',version:version+1,guard:(await (await visit()).json()).welcome.guard,day,revision}
+  expect((await visit({...write,choice:{kind:'goal',goal:4}})).status).toBe(400)
+  expect((await visit({...write,choice:{kind:'reaction',week:day+7,id:'applause'}})).status).toBe(400)
+  expect((await visit({...write,choice:{kind:'discovery',code:'invented'}})).status).toBe(400)
+  expect((await visit({...write,choice:{kind:'redeem',item:'emberFrame',cost:0}})).status).toBe(400)
+  expect((await visit({...write,choice:{kind:'wearFrame',item:''}})).status).toBe(400)
+  const choice={kind:'goal',goal:1}
+  expect((await visit({...write,choice})).status).toBe(204)
+  expect((await visit({...write,choice})).status).toBe(409)
+  const restored=(await (await visit()).json()).welcome
+  expect(restored.choices.aim.goal).toBe(1)
+  const change=async(choice:object)=>{
+    const state=(await (await visit()).json()).welcome
+    return (await visit({...write,version:state.version,guard:state.guard,choice})).status
+  }
+  expect(await change({kind:'deadline',day:day+7})).toBe(400)
+  expect(await change({kind:'deadline',day:restored.choices.aim.week+6})).toBe(204)
+  expect(await change({kind:'reminders',enabled:true})).toBe(204)
+  expect(await change({kind:'read',key:'forged'})).toBe(400)
+  const priorWeek=restored.choices.aim.week-7
+  db.prepare("UPDATE account_visits SET choices=json_set(choices,'$.aim.week',?)").run(priorWeek)
+  const archive=(await (await visit()).json()).welcome.choices
+  expect(archive.aim).toBeUndefined()
+  expect(archive.goals[priorWeek]).toBe(1)
+  expect((await visit({...write,version:restored.version,choice:{kind:'forgetGoals'}})).status).toBe(409)
+  expect(await change({kind:'forgetGoals'})).toBe(204)
+  expect((await (await visit()).json()).welcome.choices.goals).toEqual({})
   const issued=await receipt({action:'issue',id:'debut',consent:true})
   expect(issued.status).toBe(200)
   const {code}=await issued.json()
@@ -1480,4 +1521,28 @@ test('welcome is settled, guarded across devices and erased on disconnect',async
   expect((await other.visit({...ack(change),action:'mute'})).status).toBe(204)
   await other.call('disconnect')
   expect(db.prepare('SELECT * FROM account_visits').get()).toBeUndefined()
+})
+
+
+test('local inbox read markers are owner bound, stale-safe and erased with the social account',async()=>{
+  const host='http://localhost:8787'
+  const send=(fields:object,cookie='')=>app.request(host+'/api/social',{method:'POST',
+    headers:{Origin:host,'X-Arena-Social':'1','Content-Type':'application/json',Cookie:cookie},
+    body:JSON.stringify(fields)},env)
+  const signup=async(name:string)=>{
+    const response=await send({action:'create',name})
+    expect(response.status).toBe(200)
+    const cookie=response.headers.get('Set-Cookie')!.split(';')[0]!
+    return (action:string,fields:object={})=>send({action,...fields},cookie)
+  }
+  const first=await signup('ember01'),second=await signup('river02')
+  const home=await (await first('state')).json()
+  const peer=await (await second('state')).json()
+  expect((await first('readUpdates',{key:peer.notice.key})).status).toBe(409)
+  expect((await first('readUpdates',{key:home.notice.key})).status).toBe(200)
+  expect((await (await first('state')).json()).notice.read).toBe(true)
+  expect((await (await second('state')).json()).notice.read).toBe(false)
+  expect((await first('erase')).status).toBe(200)
+  expect(db.prepare('SELECT * FROM social_marks WHERE owner=?').get(home.me.id)).toBeUndefined()
+  await second('erase')
 })

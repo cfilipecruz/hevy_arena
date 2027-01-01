@@ -1,0 +1,147 @@
+/* Night Press keeps its illustrated pins. The game uses four type steps. */
+:root {
+  --caption:.875rem; --body:1rem; --section:1.25rem; --page:clamp(1.6rem,4vw,2.25rem);
+  --gap:16px; --pad:16px; --s3:16px;
+  font-family:system-ui,Arial,sans-serif;
+}
+#root :is(button,select,summary,input) {font-family:inherit}
+#root :is(button,select,summary) {overflow-wrap:anywhere; max-width:100%}
+#root :is(.journeySteps,.compactIdentity,.arenaFeed,.questLayout,.storyViewer,.tourPage,.albumQuick,.inviteSteps) {
+  font-size:var(--body); line-height:1.4; overflow-wrap:anywhere
+}
+#root :is(.journeySteps,.compactIdentity,.arenaFeed,.questLayout,.storyViewer,.tourPage,.albumQuick,.inviteSteps) :is(p,label,summary,button,select) {
+  font-size:var(--body); letter-spacing:normal; text-transform:none
+}
+#root :is(.journeySteps,.compactIdentity,.arenaFeed,.questLayout,.storyViewer,.tourPage,.albumQuick) :is(small,.link,.choiceRow button) {
+  font-size:var(--caption); letter-spacing:normal; text-transform:none
+}
+#root :is(.journeySteps,.compactIdentity,.arenaFeed,.questLayout,.storyViewer,.tourPage) :is(h2,h3,.record b) {
+  font-size:var(--section); line-height:1.2; text-transform:none
+}
+#root :is(.journeySteps h1,.arenaFeed .objective h2,.compactIdentity h1,.storyViewer h2) {
+  font-size:var(--page); line-height:1.1; letter-spacing:-.03em; text-transform:none; text-wrap:balance; margin:0
+}
+#root .journeySteps {
+  display:grid; grid-template-columns:minmax(0,1fr); align-items:center;
+  width:min(100%,920px); margin:8px auto; padding:16px; gap:16px;
+  border:1px solid #ffffff14; border-radius:24px;
+  background:radial-gradient(ellipse at 30% 0%,#38485888,transparent 58%),var(--plate)
+}
+#root .journeySteps .art {
+  display:grid; place-items:center; width:100%; min-height:0; padding:0; aspect-ratio:auto;
+  background:radial-gradient(closest-side,#efca8033,transparent)
+}
+#root .journeySteps .art .pin {width:clamp(96px,22svh,200px); margin:0}
+#root .journeySteps .copy {display:grid; gap:8px; min-width:0; text-align:left; padding:0; max-width:none}
+#root .journeySteps .copy :is(p,small,b,progress,.record,button) {margin:0}
+#root .journeySteps .copy>small {color:var(--lime);font-weight:700}
+#root .journeySteps progress {width:100%; height:8px}
+#root .journeySteps .stepBody {display:grid; gap:8px; padding-block:8px}
+#root .journeySteps .stepBody progress {accent-color:var(--lavender)}
+#root .journeySteps .stepBody progress::-webkit-progress-value {background:var(--lavender)}
+#root .journeySteps .stepBody p b {display:inline}
+#root .journeySteps .record {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 0}
+#root .journeySteps .record>div {min-width:0;padding:0}
+#root .journeySteps .record small {display:block;line-height:1.25}
+.stepActions,.choiceRow,.storyButtons,.storyNav,.hubLinks,.albumQuick {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between
+}
+#root .stepActions button {min-height:48px; padding:8px 16px}
+#root .stepActions button:first-child {flex:1 0 100%; background:var(--lime);color:var(--ink);font-weight:750}
+#root .stepActions button.link {min-height:44px; padding-inline:8px;text-decoration:none}
+#root .choiceRow button {
+  flex:1 1 64px; display:block; min-height:48px; min-width:0; padding:8px; margin:0;
+  background:#10151970; color:var(--paper); border-radius:16px; border:1px solid #ffffff38;
+  line-height:1.25; box-shadow:none; text-transform:none; font-size:var(--caption)
+}
+#root .choiceRow button[aria-pressed=true] {
+  border-color:var(--lime); color:var(--lime); background:var(--active); box-shadow:inset 0 0 0 1px var(--lime)
+}
+#root .choiceRow button[aria-pressed=true]::before {content:'✓ ';font-weight:bold}
+#root .compactIdentity .copy {display:block}
+#root .compactIdentity .copy h1 {font-size:var(--section)}
+#root .compactIdentity .copy summary {min-height:44px; padding:8px 0; width:fit-content}
+#root .compactIdentity details {margin:0}
+#root .compactIdentity .hubRank {color:var(--lavender);margin:0}
+#root .compactIdentity:has(details[open]) {align-items:start}
+#root .compactIdentity:has(details[open])>.art {display:none}
+#root .arenaFeed .objective {gap:16px; padding:16px; border-radius:24px}
+#root .arenaFeed .objective h2 {margin:8px 0}
+#root .arenaFeed .objective p {margin:8px 0}
+#root .arenaFeed .objective button {margin:8px 0 0}
+#root .arenaFeed .reward button.mini {gap:16px;padding:16px}
+#root .hubLinks {width:100%; padding-inline:8px}
+#root .hubLinks button {padding:8px; min-height:44px}
+#root .hubLinks label,.questLayout>label {display:flex;flex-wrap:wrap;gap:8px;min-width:0;width:100%;margin:8px 0}
+#root .hubLinks label select,.questLayout>label select {min-width:0;flex:1 1 144px;max-width:100%}
+#root .albumQuick {margin:16px 0}
+.albumQuick .choiceRow {flex:1 1 256px;max-width:456px}
+.albumQuick label {display:flex;gap:8px;flex-wrap:wrap;min-width:0}
+#root .nearPreview {display:flex;align-items:center;text-align:left;gap:16px;background:#243240;color:var(--paper);padding:8px 16px;width:100%;text-transform:none}
+.nearPreview .pin {width:64px;flex:none;margin:0}
+.nearPreview span {flex:1;min-width:0}
+.nearPreview progress {display:block;margin:8px 0;width:100%}
+#root .storyNav button {margin:0;padding:8px}
+#root .quests .paper:has(.storyViewer) {padding:16px;background:var(--plate);color:var(--paper);border:1px solid #ffffff1a;max-width:720px;margin:8px auto;transform:none}
+#root .paper .storyViewer {background:radial-gradient(ellipse at 50% 20%,#47536566,transparent 65%),#15191e;color:var(--paper);border-radius:16px;padding:16px;margin:0 0 8px}
+#root .storyViewer progress {width:100%;height:8px;margin:0}
+#root .storyFrame {display:grid;gap:8px;align-items:center;text-align:center;padding:8px 0 16px}
+#root .storyFrame>.pin {width:clamp(96px,20svh,176px);margin:auto}
+#root .storyFrame :is(p,h2,small) {color:var(--paper);margin:8px 0}
+#root .storyFrame small {color:var(--gold)}
+#root .storyViewer button {min-height:48px;margin:0;padding:8px 16px}
+#root .storyViewer .link {color:var(--lime);background:none}
+#root .storyFacts {color:var(--paper)}
+#root .seasonPath {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;list-style:none;padding:0;margin:16px 0}
+.seasonPath li {position:relative;text-align:center;font-size:var(--caption);color:var(--muted)}
+.seasonPath li:not(:last-child)::before {content:'';position:absolute;top:20px;left:50%;width:100%;height:2px;background:var(--edge)}
+.seasonPath li.reached::before {background:var(--gold)}
+.seasonPath b {display:grid;place-items:center;position:relative;margin:0 auto 8px;width:44px;height:44px;border-radius:50%;background:var(--plate);border:2px solid var(--edge)}
+.seasonPath .reached b {color:var(--ink);background:var(--gold)}
+.seasonPath [aria-current] b {color:var(--gold);border-color:var(--gold);box-shadow:0 0 16px #ffe29733}
+.seasonPath span {display:block;padding:0 4px;line-height:1.25}
+.inviteSteps {padding-left:24px;line-height:1.5}
+.inviteSteps li::marker {color:var(--lime);font-weight:700}
+.syncPulse {width:100%;display:block;margin:8px 0}
+#root .dock button {text-transform:none;letter-spacing:normal;hyphens:auto}
+@media(min-width:680px) {
+  #root .journeySteps {grid-template-columns:minmax(0,4fr) minmax(0,5fr);padding:32px;min-height:min(65svh,520px)}
+  #root .journeySteps .art .pin {width:min(100%,46svh,344px)}
+  #root .storyFrame {grid-template-columns:minmax(0,1fr) minmax(0,2fr);text-align:left;gap:16px}
+  #root .storyFrame>.pin {width:100%}
+}
+@media(max-height:780px) and (max-width:679px) {
+  #root .journeySteps {gap:8px;padding:8px 16px}
+  #root .journeySteps .art .pin {width:clamp(72px,14svh,104px)}
+  #root .samples:has(+.journeySteps) {font-size:var(--caption)}
+  #root .journeySteps .copy {gap:8px}
+  #root .journeySteps .stepActions button {min-height:44px}
+  #root .journeySteps .stepActions button:first-child {flex:1 1 144px; order:2}
+  #root .journeySteps .stepActions button.link:last-child {order:3}
+  #root .journeySteps .stepActions {gap:0}
+  #root .journeySteps .stepBody {padding:0}
+}
+@media(max-width:420px) {
+  #root .samples button {padding:8px 0;min-height:44px}
+  #root .samples {gap:8px}
+  #root .samples small {font-size:var(--caption);letter-spacing:0}
+  #root .dock {gap:0}
+  #root .dock button {font-size:.75rem;padding-inline:0}
+  #root .journeySteps .choiceRow button {padding:8px 4px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  html:not(.noMotion,.quietAwards) .journeySteps .copy,
+  html:not(.noMotion,.quietAwards) .storyFrame {animation:turnPage .28s ease-out both}
+  html:not(.noMotion,.quietAwards) :is(.journeySteps.unveiled .art,.storyFrame>.pin,.medalSheet[open] .awardBody>.pin:not(.dormant)) {animation:liftPin .56s cubic-bezier(.2,.8,.25,1.15) both}
+  html:not(.noMotion) #root button:active:not(:disabled) {transform:scale(.97)}
+  html:not(.noMotion) .accountPending i {animation:loading 1.4s ease-in-out infinite alternate}
+}
+.earnedToast {display:flex;align-items:center;gap:8px;padding:8px 16px;margin:8px 0;background:var(--active);border-radius:16px}
+.earnedToast .pin {width:56px;margin:0}
+.earnedToast button {margin-left:auto}
+@media(prefers-reduced-motion:no-preference) {
+  html:not(.noMotion,.quietAwards) .earnedToast .pin {animation:liftPin .5s ease-out both}
+}
+@keyframes loading {to{opacity:.24}}
+@keyframes turnPage {from{opacity:0;transform:translateY(8px)}}
+@keyframes liftPin {from{opacity:0;transform:scale(.8) rotate(-8deg)} 72%{transform:scale(1.04) rotate(2deg)}}

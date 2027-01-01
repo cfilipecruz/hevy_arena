@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import app from '../worker'
 import en from '../src/locales/en.json'
-import pt from '../src/locales/pt-PT.json'
+import {resources} from '../src/languages'
 
 test('health is static and never cached', async () => {
   const response = await app.request('/api/health?code=private')
@@ -18,7 +18,15 @@ test('unknown paths and unsupported methods fail without echoing input', async (
   }
 })
 
-test('Portuguese includes every English key', () => {
-  expect(Object.keys(pt).sort()).toEqual(Object.keys(en).sort())
-  expect(Object.values(pt).every(value => value.trim())).toBe(true)
+test('all six locales preserve game labels and interpolation fields',()=>{
+  const keys=Object.keys(en).sort()
+  const tokens=(text:string)=>text.match(/{{[^}]+}}/g)?.sort()??[]
+  expect(Object.keys(resources)).toHaveLength(6)
+  for(const {translation} of Object.values(resources)){
+    expect(Object.keys(translation).sort()).toEqual(keys)
+    for(const key of keys as (keyof typeof en)[]){
+      expect(translation[key].trim(),key).toBeTruthy()
+      expect(tokens(translation[key]),key).toEqual(tokens(en[key]))
+    }
+  }
 })

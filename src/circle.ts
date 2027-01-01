@@ -3,6 +3,7 @@ type Action='friend'|'cheer'|'yes'|'no'
 export type Message={from:string,to:string,id:string,action:Action,expires:number}
 export type Round={id:string,team:string[],yes:string[],no:string[],expires:number}
 export type Circle={
+  readSummary?:string
   me:string,key:CryptoKey,rev:number,friends:string[],blocked:string[],spent:string[],
   invitations:Message[],rounds:Round[],replies:Message[],paused:boolean
 }

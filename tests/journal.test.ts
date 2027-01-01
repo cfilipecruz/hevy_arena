@@ -148,14 +148,16 @@ test('continuation counts later qualifying weeks once and allows breaks',()=>{
 })
 
 test('discovery response carries only confirmed artwork and rules',()=>{
-  expect(confirmed(sample(5))).toEqual({earned:[],art:{},en:{},'pt-PT':{}})
+  expect(confirmed(sample(5))).toEqual({earned:[],art:{},en:{},'pt-PT':{},es:{},fr:{},de:{}})
   const found=confirmed(sample(7))
   expect(found.earned.length).toBeGreaterThan(0)
   expect(Object.keys(found.art).sort()).toEqual(found.earned.map(a=>a.motif).sort())
   for(const a of found.earned){
     expect(a.date).toBeDefined()
-    expect(found.en[a.motif+'Info']).toBeTruthy()
-    expect(found['pt-PT'][a.motif+'Info']).toBeTruthy()
+    for(const lang of ['en','pt-PT','es','fr','de'] as const){
+      expect(found[lang][a.motif+'Info']).toBeTruthy()
+      expect(Object.keys(found[lang]).sort()).toEqual(Object.keys(found.en).sort())
+    }
     expect(decodeURIComponent(found.art[a.motif]!)).toContain('<svg')
   }
 })

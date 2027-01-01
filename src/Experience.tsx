@@ -1,3 +1,7 @@
+import {rewards} from './rewardBook'
+import {discovery} from './discovery'
+import {totals,changes} from './visitTotals'
+import {objectives,type Objective,reminders,changeChoice,restoreChoices,type Choices,type Choice} from './choices'
 import {Welcome,useVisit,type VisitAccess} from './Welcome'
 import {createPortal} from 'react-dom'
 import {useExampleMedals,type Evidence} from './earnedMedals'
@@ -11,7 +15,7 @@ import { Profile, RankHint, Story } from './Profile'
 import { Weeks, missionKey, type QuestEntry } from './Weeks'
 import { Collection } from './Collection'
 import {calendar} from './questPlan'
-import {eventFor, formatted,journal } from './journal'
+import {formatted,journal } from './journal'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { I18nextProvider, useTranslation } from 'react-i18next'
 import {useDisplay,personalities as icons,XP} from './Player'
@@ -28,7 +32,7 @@ type Result = ReturnType<typeof portrait>
 const primary=['home','collection','missions','seasons','friends'] as const
 const destinations=[...primary,'profile'] as const
 type Destination=typeof destinations[number]
-type Page = 'intro'|'reveal'|Destination
+type Page = Destination
 const paths:Record<typeof primary[number],string>={
   home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',
   collection:'M5 3H10L14 10H9ZM14 6 16 3H21L16 10M18 15a6 6 0 1 1-12 0 6 6 0 1 1 12 0M12 13V17M10 15H14',
@@ -67,7 +71,14 @@ export function Demo() {
 
 function Journey({data:base,example,connection,expiry,personal,historyThrough,vault}:Access&{example?:string,data:Result&{medals?:Evidence},expiry?:number,personal:boolean}) {
   const { t, i18n } = useTranslation()
-  const [practice,simulate]=useState<number>()
+  const rehearsalKey=personal||!example?undefined:'arena.replay.'+example
+  const [practice,simulate]=useState<number|undefined>(()=>{
+    if(!rehearsalKey)return
+    try{
+      const value=localStorage.getItem(rehearsalKey)
+      if(value&&/^[0-3]$/.test(value))return Number(value)
+    }catch{ /* Storage may be disabled. */ }
+  })
   const data=useMemo(()=>personal||practice===undefined?base:rehearse(base,practice),[personal,base,practice])
   const {personality:id, sample:size, matches, days, weeks, missions} = data
   const ready = size>=4
@@ -101,14 +112,42 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   const [questEntry,openQuest]=useState<QuestEntry>()
   const [entry,setEntry]=useState('yourStory')
   const [awardId,inspect]=useState<string>()
-  const visit=useVisit(connection?.visit)
+  const [localVisit]=useState<VisitAccess|undefined>(()=>{
+    if(personal||!example){
+      if(connection?.visit)return
+      let seen=false
+      try{seen=!!expiry&&sessionStorage.getItem('arena.seen')===String(expiry)}catch{ /* optional */ }
+      return {sessionOnly:true,refresh:()=>{
+        try{if(expiry)sessionStorage.setItem('arena.seen',String(expiry))}catch{ /* optional */ }
+      },view:{guard:'session',version:0,day:data.today,revision:0,mode:seen?'home':'first',
+        settings:{welcome:false,summary:false,celebrate:true}}}
+    }
+    const demoKey='arena.sample.visit.'+example
+    try{
+      const cached=JSON.parse(localStorage.getItem(demoKey)??'null')
+      const settings=cached?.settings??{welcome:true,summary:true,celebrate:true}
+      const prior=Number(localStorage.getItem(rehearsalKey+'.seen')??0)
+      const openAlbum=new URLSearchParams(location.search).has('medals')
+      const previous=!openAlbum&&cached&&practice!==undefined&&practice>prior&&prior>=0&&Number.isInteger(prior)
+        &&(settings.welcome||settings.summary)?rehearse(base,prior):undefined
+      return {demoKey,refresh:()=>{},onSeen:()=>{
+        try{if(practice!==undefined)localStorage.setItem(rehearsalKey+'.seen',String(practice))}catch{ /* optional */ }
+      },view:{guard:example,version:cached?.version??0,day:data.today,revision:0,
+        mode:previous?'return':cached||openAlbum?'home':'first',
+        changes:previous?changes(totals(data,journal(data)),totals(previous,journal(previous)),practice!-prior,false):undefined,
+        settings,choices:cached?.choices??{}}}
+    }catch{return {demoKey,refresh:()=>{},view:{guard:example,version:0,day:data.today,revision:0,mode:'first',
+      settings:{welcome:true,summary:true,celebrate:true}}}}
+  })
+  const visit=useVisit(connection?.visit??localVisit)
+  const [draft,setDraft]=useState<Objective>()
+  const [pickedGoal,changeGoal]=useState<number>()
+  const [answer,respond]=useState<'fits'|'miss'>()
   const [page,setPage] = useState<Page>(()=>{
     if(connection?.visit)return 'home'
     const query=new URLSearchParams(location.search)
     if(!personal&&query.has('demo')&&query.has('medals'))return 'collection'
-    if(personal && tips.includes("direct"))return "home"
-    try { if(expiry && sessionStorage.getItem('arena.seen')===String(expiry)) return 'home' } catch { /* optional */ }
-    return 'intro'
+    return 'home'
   })
   const [step,guide]=useState<'off'|'points'|'pin'|'mission'>('off')
   const focus = useRef<HTMLHeadingElement>(null)
@@ -129,10 +168,30 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   },[visit?.view.settings.celebrate])
   const [privacy,openPrivacy]=useState<'manual'|'shared'>()
   const friendsFocus = useRef<HTMLDivElement>(null)
-  const [picked,pick]=useState<{week:number,goal:number,from?:number}>()
+  const [temporary,setTemporary]=useState<Choices>(()=>{
+    if(rehearsalKey&&practice!==undefined){
+      try{return JSON.parse(localStorage.getItem(rehearsalKey+'.choices')??'{}')??{}}catch{return {}}
+    }
+    return {}
+  })
+  const [storageFailed,storageError]=useState(false)
+  useEffect(()=>{
+    if(!rehearsalKey)return
+    try{
+      if(practice===undefined){
+        localStorage.removeItem(rehearsalKey)
+        localStorage.removeItem(rehearsalKey+'.choices')
+        localStorage.removeItem(rehearsalKey+'.seen')
+      }else{
+        localStorage.setItem(rehearsalKey,String(practice))
+        localStorage.setItem(rehearsalKey+'.choices',JSON.stringify(temporary))
+      }
+      storageError(false)
+    }catch{storageError(true)}
+  },[practice,rehearsalKey,temporary])
   const [day,markDay]=useState<number>()
+  const [gain,setGain]=useState<ReturnType<typeof changes>>()
   const [trial,updateTrial]=useState<Practice>()
-  const [following,follow]=useState<number>()
   useEffect(()=>{
     // Only the destination is stored. History never contains an identity or training evidence.
     function restore(event:PopStateEvent){
@@ -150,14 +209,10 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     openQuest(quest)
     if(to!=='collection')inspect(undefined)
     openPrivacy(settings)
-    if (expiry && to!=='intro' && ready) {
-      try { sessionStorage.setItem('arena.seen',String(expiry)) } catch { /* optional */ }
-    }
-    if(to==='intro'||(to==='home'&&page!=='reveal')||to==='profile')guide('off')
-    if(to!=='intro'&&to!=='reveal'&&page!==to){
-      const method=page==='intro'||page==='reveal'?'replaceState':'pushState'
-      if(method==='pushState'&&!history.state?.arenaPage)history.replaceState({arenaPage:page},'')
-      history[method]({arenaPage:to},'')
+    if(to==='home'||to==='profile')guide('off')
+    if(page!==to){
+      if(!history.state?.arenaPage)history.replaceState({arenaPage:page},'')
+      history.pushState({arenaPage:to},'')
     }
     setPage(to)
     requestAnimationFrame(()=>{
@@ -183,9 +238,58 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     const copy=i18n.cloneInstance({forkResourceStore:true,lng:i18n.language})
     copy.addResources('en','translation',proof.en)
     copy.addResources('pt-PT','translation',proof['pt-PT'])
+    copy.addResources('pt-BR','translation',proof['pt-PT'])
+    for(const lang of ['es','fr','de'] as const)copy.addResources(lang,'translation',proof[lang]??{})
     return copy
   },[proof,i18n,i18n.language])
-  const [reactions,save]=useState<Record<number,string>>({})
+  const durable=practice===undefined?visit:undefined
+  const finding=discovery(data)
+  const choices=restoreChoices(durable?.view.choices??temporary,book)
+  const {aim:picked,following,reactions={},feedback={}}=choices
+  const reviewStore=!!durable&&(personal?durable.view.shop===true:
+    ['localhost','127.0.0.1'].includes(location.hostname))
+  function selectChoice(choice:Choice){
+    const changed=changeChoice(choices,choice,book,id,finding?.code,reviewStore)
+    if(!changed)return
+    if(durable||choice.kind==='start')void visit?.saveChoice(choice,changed)
+    else setTemporary(changed)
+  }
+  const notices=reminders(book,choices)
+  const noticeKey=notices.map(item=>item.key).join('|')
+  const unread=noticeKey!==choices.read&&notices.length>0
+  const reminderControls=<fieldset disabled={visit?.saving}>
+    <legend>{t('weeklyAlerts')}</legend>
+    <label><input type="checkbox" checked={!!choices.reminders} onChange={e=>selectChoice({kind:'reminders',enabled:e.target.checked})}/>
+      {t('privateUpdates')}</label>
+    <p>{t('notificationsLocal')}</p>
+    {choices.reminders&&!notices.length&&<p>{t('nothingWeekly')}</p>}
+    {choices.reminders&&<ul>{notices.map(item=><li key={item.key}>{t(item.text)} · {formatted(item.day,i18n.language)}</li>)}</ul>}
+    {unread&&<button onClick={()=>selectChoice({kind:'read',key:noticeKey})}>{t('readUpdates')}</button>}
+  </fieldset>
+  const reviewed=finding&&choices.discovery===finding.code
+  const detail=finding&&<>
+    <p>{t(finding.label,{band:t(finding.band),amount:finding.amount})}</p>
+    <details>
+      <summary>{t('compareStarts')}</summary>
+      {finding.windows.map((period,index)=><section key={period[0]!.day}>
+        <h3>{t(index?'recentFour':'priorFour')}</h3>
+        <p>{formatted(period[0]!.day,i18n.language)} – {formatted(period[3]!.day,i18n.language)}</p>
+        {finding.bands.map((band,i)=><div className="audit" key={band}>
+          <span>{t(band)}</span><b>{finding.counts[index]![i]} / 4</b>
+        </div>)}
+      </section>)}
+      <p>{t('eligible')}</p>
+      <button className="link" onClick={()=>go('missions',undefined,'weeklyCard')}>{t('weeklyCard')} →</button>
+    </details>
+    <button className="link" disabled={visit?.saving}
+      onClick={()=>selectChoice({kind:'discovery',code:finding.code})}>{t(reviewed?'restoreInsight':'markInsight')}</button>
+  </>
+  const observation=ready&&<fieldset disabled={visit?.saving}>
+    <legend>{t('fitQuestion')}</legend>
+    <div className="pills">{['fits','miss'].map(answer=><button key={answer} aria-pressed={feedback[id]===answer}
+      onClick={()=>selectChoice({kind:'feedback',identity:id,id:feedback[id]===answer?'':answer})}>{t(answer)}</button>)}</div>
+    {feedback[id]==='miss'&&<p>{t('fitExplain')}</p>}
+  </fieldset>
   const display=useDisplay(book,data.level,example)
   const n = (value:number)=>value.toLocaleString(i18n.language)
   const medals=book.collected
@@ -210,7 +314,7 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
   const summary = <div className="record">
     <div><b>{n(days)}</b><small>{t('days')}</small></div>
     <div><b>{n(weeks)}</b><small>{t('active')}</small></div>
-    <div><b>{n(medals.length)}</b><small>{t('badgeLabel')}</small></div>
+    <div><b>{n(data.sessions)}</b><small>{t('sessions')}</small></div>
   </div>
   const medal = ready ? <Medal motif={icons[id]!} legend={title}/> : <div className="forming" aria-hidden="true">{size} / 4</div>
   const identity = <>
@@ -219,55 +323,71 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
     <b>{ready?fact:next}</b>
     <p>{ready?quip:t('eligible')}</p>
   </>
+  const week=calendar(book)
+  const focusGoal=choices.objective??'collect'
+  const suggestion=(objective:Objective)=>objective==='ease'?Math.min(week.ceiling,week.basis.count+1):week.target
+  const rest=choices.restWeek===book.current
+  const rewardFor=(objective:Objective)=>book.upcoming.find(a=>objective==='ease'?a.group==='career':
+    objective==='pace'?a.group==='rhythm':true)??book.upcoming[0]
   if(visit&&visit.mode!=='home'){
+    const first=visit.mode==='first'
+    const objective=first?draft??focusGoal:focusGoal
+    const upcoming=rewardFor(objective)
+    const goals=[1,2,3].filter(g=>g>week.basis.count&&g<=week.ceiling)
+    const proposed=first?pickedGoal:rest?0:picked?.goal
+    const goal=proposed===0?0:goals.includes(proposed??0)?proposed!:goals.length?suggestion(objective):0
     const identityCard={art:medal,copy:identity}
-    const upcoming=book.upcoming[0]
-    const mission=missions.find(m=>m.progress<m.target)
+    const completed=Math.min(week.basis.count,3)
+    const value=scores.slice(completed,goal).reduce((sum,n)=>sum+n,0)
     return <EarnedArt.Provider value={proof?.art??{}}>
       <Welcome key={visit.mode+visit.view.guard} visit={visit} identity={identityCard} intro={[
-        {art:<Medal motif="bag"/>,copy:<><h1>{t('yourStory')}</h1>{summary}<p>{t('eligible')}</p></>},
-        identityCard,
-        {art:<Medal motif="rise"/>,copy:<><h1>{t(data.rank)}</h1>
-          <b>{t('current',{level:data.level})} · {n(data.xp)} XP</b>
-          <p>{t('until',{xp:n(data.next-data.xp),level:data.level+1})}</p></>},
-        {art:latest?<Medal motif={artwork.get(latest.id)??latest.motif} tier={latest.tier}/>:<Medal motif="bag" locked/>,
-          copy:<><h1>{t('badgeLabel')} · {n(medals.length)}</h1>
-            {latest?<><b>{medalLanguage.t(latest.motif)}</b><p>{formatted(latest.date!,i18n.language)}</p></>:<p>{t('emptyMedals')}</p>}
-            <p>{t('delta_rewards')} · {n([...book.history.keys()].filter(start=>eventFor(book,start).hits!==undefined).length)}</p></>},
+        {art:<Medal motif="bag"/>,copy:<><h1>{t('playerWelcome')}</h1>
+          <p>{t(!data.sessions?'earlyStory':personal?'historyReady':'showSample')}</p>{summary}
+          {!!data.sessions&&<small>{formatted(data.calendar[0]!.day,i18n.language)} – {formatted(data.calendar.at(-1)!.day,i18n.language)}</small>}</>},
+        {art:ready?medal:<Medal motif="compass" locked/>,copy:<>{identity}
+          {first&&ready&&<div className="choiceRow" role="group" aria-label={t('fitQuestion')}>
+            {(['fits','miss'] as const).map(key=><button key={key} aria-pressed={key===answer}
+              onClick={()=>respond(key===answer?undefined:key)}>{t(key)}</button>)}
+          </div>}
+          {answer==='miss'&&first&&<small>{t('fitExplain')}</small>}</>},
+        {art:latest?<Medal motif={artwork.get(latest.id)??latest.motif} tier={latest.tier}/>:<Medal motif="rise" locked/>,
+          copy:<><h1>{t(data.rank)}</h1>
+            <b>{t('current',{level:data.level})} · {n(data.xp)} XP</b>
+            <progress aria-label={t('rank')} value={data.xp-data.floor} max={data.next-data.floor}/>
+            <small>{t('until',{xp:n(data.next-data.xp),level:data.level+1})}</small>
+            <p>{latest?t('saved',{count:medals.length})+' · '+medalLanguage.t(latest.motif):t('emptyMedals')}</p></>},
         {art:upcoming?<Medal motif={artwork.get(upcoming.id)??upcoming.motif} tier={upcoming.tier} locked/>:<Medal motif="bag"/>,
-          copy:<><h1>{t('nextUnlock')}</h1>
-            {upcoming&&<p>{medalLanguage.t(upcoming.motif)} · {medalLanguage.t(upcoming.motif+'Info',{count:upcoming.goal})}</p>}
-            <b>{t('missions')} · {mission?t(mission.id)+' '+mission.progress+'/'+mission.target:t('weekWon')}</b></>}
+          copy:<><h1>{t('objectivePrompt')}</h1>
+            <div className="choiceRow" role="group" aria-label={t('objectivePrompt')}>
+              {objectives.map(key=><button key={key} disabled={!first} aria-pressed={objective===key}
+                onClick={()=>{setDraft(key);changeGoal(undefined)}}>{t('focus_'+key)}</button>)}
+            </div>
+            {upcoming&&<p aria-live="polite">{t('nextUnlock')} · <b>{medalLanguage.t(upcoming.motif)}</b> · {upcoming.value}/{upcoming.goal}<br/>
+              {medalLanguage.t(upcoming.motif+'Info',{count:upcoming.goal})}{upcoming.family&&upcoming.tier===3?' '+t('threeYears'):''}</p>}</>},
+        {art:<Medal motif={!goal?'hammock':goal===1?'bag':goal===2?'toast':'planet'}/>,
+          copy:<><h1>{t(goal?missionKey(book.current,goal):'restChoice')}</h1>
+            {goal>0&&<b>{t('missionProgress',{done:completed,goal})} · +{value} XP</b>}
+            <p>{goal?t('remainingDays',{count:goal-completed}):t('welcomeRest')}</p>
+            {first&&!!goals.length&&<div className="choiceRow" role="group" aria-label={t('weeklyDifficulty')}>
+              {[...goals,0].map(g=><button key={g} aria-pressed={g===goal} onClick={()=>changeGoal(g)}>
+                {g?t('questDays',{count:g}):t('restChoice')}</button>)}
+            </div>}</>,
+          label:first&&goal?'acceptQuest':'enter',
+          accept:first?()=>selectChoice({kind:'start',goal,objective,answer:ready?answer:undefined}):undefined}
       ]}/>
     </EarnedArt.Provider>
   }
-  if(page==='intro' && ready) return <section className="hero ceremony">
-    <div className="art cast"><Medal motif="bag"/><Medal motif="rise" tier={0}/><Medal motif="daylight"/></div>
-    <div className="copy"><small>{t('guideLabel')}</small>
-      <h1 {...heading}>{t('mystery')}</h1>
-      <p>{t('welcome')}</p>
-      <button onClick={()=>{note('guided');guide('points');go('reveal')}}>{t('discover')} →</button>
-      <button className="link" onClick={()=>{note('direct');guide('off');go('home')}}>{t('skip')}</button>
-    </div>
-  </section>
-  if(page==='reveal' && ready) return <section className="hero ceremony unveiled">
-    <div className="art" key="unveiled">{medal}</div>
-    <div className="copy">{identity}{summary}
-      <button onClick={()=>go('home')}>{t('enter')} →</button>
-    </div>
-  </section>
-  const week=calendar(book)
   const selectedDay=week.slots.find(s=>s.day===day&&s.open)?.day
   const aim=picked?.week===book.current&&picked.goal<=week.ceiling?picked.goal:undefined
-  const goal=aim??week.target
-  const target=missions.find(m=>m.target===goal&&m.progress<m.target)
-  const nextAward=book.upcoming[0]
+  const goal=aim??suggestion(focusGoal)
+  const target=!rest&&missions.find(m=>m.target===goal&&m.progress<m.target)
+  const nextAward=rewardFor(focusGoal)
   const completedDays=Math.min(scores.length,week.basis.count)
   const weeklyXP=book.history.get(book.current)?.xp??0
   const nextCredit=scores[completedDays]
   const reason=nextCredit===undefined?t('rest'):week.basis.count===week.ceiling?t('calendarFull'):
     t('return',{xp:nextCredit})
-  const recap=!target&&completedDays>0
+  const recap=!target&&completedDays>0&&!rest
   function visitGoal(){
     guide('off')
     const quest=target?'goal':recap?'weeklyCard':undefined
@@ -278,7 +398,9 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       onClick={()=>{setEntry('yourStory');guide('off');go('profile')}}>
       <Medal motif={display.avatar?.motif??icons[data.personality]??'bag'}/><span>{display.alias.trim()||t('profile')}</span>
     </button>,header)}
-    <Navigation page={page==='intro'||page==='reveal'?'home':page} visit={key=>{inspect(undefined);guide('off');go(key)}}/>
+    <Navigation page={page} visit={key=>{inspect(undefined);guide('off');go(key)}}/>
+    {storageFailed&&<p role="alert">{t('visitFailed')}</p>}
+    {page!=='profile'&&practice===undefined&&visit?.feedback}
     {step!=='off'&&<aside className="coach">
       <div><small>{t(step==='points'?'rank':step==='pin'?'collection':'weekly')}</small>
       <p>{t(step==='points'?'guideXP':step==='pin'?'guideMission':'guideEnd')}</p></div>
@@ -287,26 +409,43 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
       <button className="link" onClick={()=>guide('off')}>{t('dismiss')}</button>
     </aside>}
     {page==='seasons'?<div className="tourPage"><h1 {...heading}>{t('seasons')}</h1>
-      <SeasonTour book={book} expanded weekly={()=>go('missions',undefined,'events')}/>
+      <SeasonTour book={book} progress={durable?{wearing:choices.trophy,target:choices.seasonTarget?.weeks,
+        plan:weeks=>selectChoice({kind:'seasonAim',weeks}),pin:key=>selectChoice({kind:'trophy',key}),saving:durable.saving}:undefined} privatePlay={!personal||!!connection?.visit} expanded weekly={()=>go('missions',undefined,'events')}/>
     </div>:page==='friends'?<div className="socialScreen" tabIndex={-1} ref={friendsFocus}><Friends privacy={privacy}/></div>:page==='profile'?<section className="myProfile"><h1 {...heading}>{t('profile')}</h1>
-      <Profile key={entry} entry={entry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection?{...connection,visitSettings:visit?.controls}:undefined} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>go('intro')} friends={mode=>go('friends',mode)} personal={personal} live={!!expiry}/>
+      <Profile trophy={choices.trophy} seasons={()=>go('seasons')} shop={reviewStore?{state:rewards(book,choices.inventory),select:selectChoice,busy:!!durable?.saving}:undefined} key={entry} entry={entry} language={lng=>void i18n.changeLanguage(lng)} vault={vault} guided={guided} connection={connection} preference={preference} seen={tips} note={note} data={data} book={book} display={display} replay={()=>visit?.replay()} friends={mode=>go('friends',mode)} personal={personal} visitControls={visit&&!localVisit?.sessionOnly?<>{visit.controls}{reminderControls}</>:undefined} live={!!expiry}/>
     </section>:page==='collection' ? <section><h1 {...heading}>{t('badgeLabel')}</h1>
       <Collection awardId={awardId} vault={!!expiry&&vault} historyThrough={historyThrough} first={step==='pin'} book={book} display={display}/>
     </section> : page==='missions' ? <section className="quests">
       <div className="boardTop">
         <h1 {...heading}>{t('missions')}</h1>
         {!personal&&<div className="demoTools">
-          {practice!==undefined&&practice<3&&<button onClick={()=>simulate(practice+1)}>{t('demoDay')} +</button>}
-          <button className="link" onClick={()=>{pick(undefined);markDay(undefined);follow(undefined);simulate(practice===undefined?0:undefined)}}>{t(practice===undefined?'demoWeek':'demoExit')} ↻</button>
+          {practice!==undefined&&practice<3&&<button onClick={()=>{
+            const next=rehearse(base,practice+1)
+            setGain(changes(totals(next,journal(next)),totals(data,journal(data)),1,false))
+            simulate(practice+1)
+          }}>{t('demoDay')} +</button>}
+          <button className="link" onClick={()=>{setGain(undefined);setTemporary({});markDay(undefined);simulate(practice===undefined?0:undefined)}}>{t(practice===undefined?'demoWeek':'demoExit')} ↻</button>
         </div>}
       </div>
-      <Weeks initialQuest={questEntry} selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={follow} choose={(goal,from)=>pick(goal?{week:book.current,goal,from}:undefined)} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>save(old=>({...old,[start]:id}))}/>
+      {gain&&<div className="earnedToast" role="status" key={practice}>
+        <Medal motif={gain.medals>0?'festival':'bolt'}/>
+        <b>+{gain.xp} XP{gain.medals>0?' · '+t('delta_medals')+' +'+gain.medals:''}
+          {gain.rewards>0?' · '+t('delta_rewards')+' +'+gain.rewards:''}</b>
+        <button className="link" onClick={()=>setGain(undefined)}>{t('close')}</button>
+      </div>}
+      <fieldset disabled={visit?.saving} style={{border:0,padding:0,margin:0,minWidth:0}}>
+      <Weeks key={questEntry??'board'} suggested={suggestion(focusGoal)} resting={rest} deadline={picked?.deadline} planBy={day=>selectChoice({kind:'deadline',day})} savedGoals={choices.goals??{}} forgetGoals={()=>selectChoice({kind:'forgetGoals'})} persistent={!!durable&&!localVisit?.sessionOnly||!!rehearsalKey&&!storageFailed} initialQuest={questEntry} selectedDay={selectedDay} markDay={markDay} trial={personal?undefined:{state:trial,update:updateTrial}} aim={aim} from={aim?picked?.from:undefined} following={following} follow={start=>selectChoice({kind:'event',track:start!==undefined})} choose={(goal,from)=>selectChoice({kind:'goal',goal:goal??0,from})} teamUp={()=>{guide('off');go('friends')}} guided={guided} seen={tips} note={note} book={book} reactions={reactions} react={(start,id)=>selectChoice({kind:'reaction',week:start,id})}/>
+      </fieldset>
     </section> : <>
       <section className="compactIdentity">
         <div className="art">{medal}</div>
         <div className="copy"><h1 className={title.split(' ').some(word=>word.length>10)?'long':''} {...heading}>{title}</h1>
-          <p>{ready?quip:next}</p>
-          {ready && <details><summary>{t('proof')}</summary><b>{fact}</b>{evidence}</details>}
+          <p className="hubRank">{t(data.rank)} · {t('current',{level:data.level})} · {n(data.xp)} XP</p>
+          <details><summary>{t('explorePlayer')} {finding&&!reviewed?'✦':''}</summary>
+            {guided&&<button className="link" onClick={()=>{guide('points');window.scrollTo(0,0)}}>{t('guidance')}</button>}
+            {ready?<><b>{fact}</b><p>{quip}</p>{observation}{finding&&detail}
+              <details><summary>{t('proof')}</summary>{evidence}</details></>:<p>{next}</p>}
+          </details>
 
         </div>
       </section>
@@ -315,9 +454,9 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
           <Medal motif={target?goal===1?'bag':goal===2?'toast':'planet':'festival'} tier={target?goal-1:0}/>
           <div>
             <div className="objectiveHead"><small>{t('weekly')}</small>
-              <XP gain={!!target} value={target?scores[target.target-1]!:weeklyXP}/>
+              <XP gain={!!target} value={target?scores.slice(completedDays,target.target).reduce((sum,n)=>sum+n,0):weeklyXP}/>
             </div>
-            <h2>{t(target?missionKey(book.current,target.target):recap?'weekWon':'weekClosed')}</h2>
+            <h2>{t(rest?'restChoice':target?missionKey(book.current,target.target):recap?'weekWon':'weekClosed')}</h2>
             {target&&completedDays>0&&<p>{t('creditedWeek',{xp:n(weeklyXP)})}</p>}
             {target&&!completedDays&&data.days>0&&<p>{t('quietWeek')}</p>}
             {target?<><b>{t('missionProgress',{done:target.progress,goal:target.target})}</b>
@@ -325,11 +464,12 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
                 <span key={m.id} className={m.target===m.progress?'lit':''}/>)}</div>
             </>:<>
               {recap&&<b>{t(missionKey(book.current,goal))} &middot; {t('missionProgress',{done:goal,goal})}</b>}
-              <p>{reason}</p>
+              <p>{rest?t('welcomeRest'):reason}</p>
             </>}
+            {unread&&<details><summary>{t('weeklyAlerts')} · {notices.length}</summary>{reminderControls}</details>}
             {target&&selectedDay!==undefined&&<p className="plannedDate">&diams; {t('planDate',{date:formatted(selectedDay,i18n.language)})}</p>}
             <button onClick={visitGoal}>
-              {t(target?'goalAction':recap?'openRecap':'missions')} &rarr;
+              {t(rest?'restChange':target?'goalAction':recap?'openRecap':'missions')} &rarr;
             </button>
           </div>
         </section>
@@ -343,7 +483,14 @@ function Journey({data:base,example,connection,expiry,personal,historyThrough,va
           </div></button>}
           {latest && <button className="mini" onClick={()=>{inspect(latest.id);guide('off');go('collection')}}><Medal motif={artwork.get(latest.id)??latest.motif} tier={latest.tier}/><div>
             <small>{t(latest.date!>=book.current?'freshMedal':'recentMedal')}</small><b>{medalLanguage.t(latest.motif)}</b><span>{formatted(latest.date!,i18n.language)} &rarr;</span></div></button>}
-          <button onClick={()=>{guide('off');go('collection')}}>{t('viewAll')} →</button>
+          <div className="hubLinks">
+            {book.history.size>0&&<button className="link" onClick={()=>go('missions',undefined,'weeklyCard')}>{t('weekStory')} →</button>}
+            <button className="link" onClick={()=>go('collection')}>{t('viewAll')} →</button>
+            <label>{t('objectivePrompt')}<select disabled={visit?.saving} value={focusGoal}
+              onChange={e=>selectChoice({kind:'objective',objective:e.target.value as Objective})}>
+              {objectives.map(key=><option key={key} value={key}>{t('focus_'+key)}</option>)}
+            </select></label>
+          </div>
         </section>
         <div className="progressPair">
           <SeasonTour book={book} open={()=>go('seasons')}/>

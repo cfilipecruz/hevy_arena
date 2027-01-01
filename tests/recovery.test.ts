@@ -46,7 +46,7 @@ test('upgrading an interrupted pilot preserves unknown evidence, ownership and t
   for(let n=5;n<=7;n++)apply(db,n)
   db.exec(`INSERT INTO credentials(session,digest,award,tier,version,earned,evidence)
     VALUES('first','fixture','debut',0,1,1,'[]')`)
-  for(let n=8;n<=migrations.length;n++)apply(db,n)
+  for(const file of migrations.slice(7))db.exec(readFileSync('migrations/'+file,'utf8'))
   expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([])
   expect(db.prepare('PRAGMA quick_check').get()?.quick_check).toBe('ok')
   expect(db.prepare('SELECT page,events_page,events_started FROM connections WHERE session=?').get('first'))
@@ -65,7 +65,7 @@ test('upgrading an interrupted pilot preserves unknown evidence, ownership and t
 test('a failed account erase rolls back every private dependency and a retry is isolated and idempotent',async()=>{
   using db=new DatabaseSync(':memory:')
   db.exec('PRAGMA foreign_keys=ON')
-  for(let n=1;n<=migrations.length;n++)apply(db,n)
+  for(const file of migrations)db.exec(readFileSync('migrations/'+file,'utf8'))
   for(const name of ['first','second'])connection(db,name)
   db.exec(`INSERT INTO activity SELECT session,'workout',1234,1 FROM connections;
     INSERT INTO activity_changes SELECT session,'pending',NULL,NULL FROM connections;

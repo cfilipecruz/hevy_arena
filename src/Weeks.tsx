@@ -1,3 +1,4 @@
+import {WeeklyStory} from './WeeklyStory'
 import {Archive,Featured,FriendQuests,PastRace,Playbook,type Tracking} from './QuestBoard'
 import {type Trial,useRoundClock} from './TeamRounds'
 import {finished} from './team'
@@ -7,7 +8,7 @@ export {plan} from './questPlan'
 import {BoardInbox} from './Inbox'
 import {Network} from './Network'
 import {scores} from './lab/progression'
-import { Events,eventFor,Sticker } from './Events'
+import { Events } from './Events'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatted, monday, type Journal, type Week } from './journal'
@@ -37,7 +38,7 @@ export function comparison(book:Journal,span:2|4|8,back:number,end=book.current)
 
 export type QuestEntry='goal'|'events'|'weeklyCard'
 
-export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{initialQuest?:QuestEntry,trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
+export function Weeks({suggested,resting,deadline,planBy,savedGoals,forgetGoals,persistent,initialQuest,book,reactions,react,guided,seen,note,teamUp,trial,selectedDay,markDay,...tracking}:Tracking&DayChoice&{suggested:number,resting:boolean,deadline?:number,planBy:(day:number)=>void,savedGoals:Record<number,number>,forgetGoals:()=>void,persistent:boolean,initialQuest?:QuestEntry,trial?:Trial,teamUp:()=>void,guided:boolean,seen:string[],note:(key:string)=>void,book:Journal,reactions:Record<number,string>,react:(start:number,id:string)=>void}){
   const {t,i18n}=useTranslation()
   const {aim,choose,following,follow}=tracking
   const practice=trial?.state?.rounds??[]
@@ -79,7 +80,7 @@ export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp
   const previous=current?entries[entries.indexOf(current)+1]:undefined
   const goals=[1,2,3]
   const week=calendar(book)
-  const target=aim??week.target
+  const target=aim??suggested
   const jump=mode==='requests'||mode==='rounds'||mode==='roundArchive'?mode:undefined
   const tab=['past','weeklyCard','archive','roundArchive'].includes(mode)?'archive':jump?'friends':mode==='friends'||mode==='events'?mode:'nowWeek'
   const board={book,visit,recap}
@@ -103,14 +104,36 @@ export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp
         <button key={key} aria-pressed={tab===key} onClick={()=>visit(key)}>{t(key==='nowWeek'?'forYou':key==='archive'?'history':key)}</button>)}
     </div>
     {mode==='nowWeek'&&<>
-      <Featured showRules={initialQuest==='goal'} {...tracking} book={book} goal={target} title={t(missionKey(start,target))} recap={recap}
-        why={basis.weeks?t('basis',basis):t('begin')}/>
+      {resting&&<div><p>{t('welcomeRest')}</p><button className="link" onClick={()=>choose(undefined)}>{t('restChange')}</button></div>}
+      {!resting&&week.basis.count<week.ceiling&&<label>{t('weeklyDifficulty')}
+        <select value={aim&&aim>week.basis.count?aim:0} onChange={event=>choose(Number(event.target.value)||undefined)}>
+          <option value={0}>{t('recommendedGoal')} · {t('questDays',{count:suggested})}</option>
+          {goals.filter(goal=>goal>week.basis.count&&goal<=week.ceiling).map(goal=>
+            <option key={goal} value={goal}>{t('questDays',{count:goal})} · {scores.slice(week.basis.count,goal).reduce((sum,n)=>sum+n,0)} XP</option>)}
+        </select>
+      </label>}
+      {aim&&week.basis.count<aim&&<label>{t('weeklyDeadline')}
+        <select value={deadline??book.current+6} onChange={event=>planBy(Number(event.target.value))}>
+          {deadline!==undefined&&deadline<book.today&&<option disabled value={deadline}>{date(deadline)} · {t('ended')}</option>}
+          {week.slots.filter(slot=>slot.day>=book.today&&
+            week.basis.count+week.slots.filter(s=>s.open&&s.day<=slot.day).length>=aim
+          ).map(slot=><option key={slot.day} value={slot.day}>{date(slot.day)}</option>)}
+        </select>
+        <small>{t('targetOnly')}</small>
+      </label>}
+      {!resting&&<Featured showRules={false} {...tracking} book={book} goal={target} title={t(missionKey(start,target))} recap={recap}
+        why={basis.weeks?t('basis',basis):t('begin')}/>}
     </>}
-    {['versus','ahead','weeklyCard','past'].includes(mode)&&<div className="weekTools">
+    {['versus','ahead','past'].includes(mode)&&<div className="weekTools">
       <button className="link" onClick={()=>visit('nowWeek')}>← {t('nowWeek')}</button>
       {weeks.length>0&&<button className="link" onClick={()=>visit('weeklyCard')}>{t('weeklyCard')}</button>}
       {mode!=='versus'&&past.length>0&&<button className="link" onClick={()=>visit('past')}>{t('past')}</button>}
       {mode!=='versus'&&<button className="link" onClick={()=>visit('ahead')}>{t('ahead')}</button>}
+    </div>}
+    {mode==='weeklyCard'&&<div className="storyNav">
+      <button className="link" onClick={()=>visit('archive')}>← {t('archiveWeeks')}</button>
+      <button className="link" disabled={!previous} onClick={()=>previous&&open(previous.start)}>{t('previous')}</button>
+      <button className="link" disabled={!current||current===entries[0]} onClick={()=>current&&open(entries[entries.indexOf(current)-1]?.start)}>{t('later')}</button>
     </div>}
     {(mode==='past'||mode==='weeklyCard') && !!entries.length && <label>{t('history')}
       <select value={current?.start} onChange={e=>open(Number(e.target.value))}>
@@ -121,6 +144,26 @@ export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp
       <Network key={jump} embedded entry={jump} initial=""/></>:mode==='archive'?<>
       <BoardInbox jump={visit} archive/>
       {!!ended&&<button className="teamReturn" onClick={()=>visit('friends')}><Medal motif="link"/>{t('practiceTag')} · {t('roundHistory')} · {ended} →</button>}
+      <details className="recapGoals">
+        <summary>{t('goalLog')} · {Object.keys(savedGoals).length}</summary>
+        <p>{t('goalLogHint')}</p>
+        {!Object.keys(savedGoals).length?<p>{t('noSavedGoals')}</p>:<>
+          {Object.entries(savedGoals).sort(([a],[b])=>Number(b)-Number(a)).map(([key,goal])=>{
+            const monday=Number(key)
+            const record=book.history.get(monday)
+            const count=record?.days.length??0
+            return <article key={key}>
+              <small>{range(monday)}</small>
+              <h3>{t(missionKey(monday,goal))}</h3>
+              <p>{t(count>=goal?'done':'ended')} · {Math.min(count,goal)} / {goal}</p>
+              {record&&<button className="link" onClick={()=>recap(monday)}>{t('weeklyCard')}</button>}
+              {goal>week.basis.count&&goal<=week.ceiling&&
+                <button onClick={()=>{choose(goal);visit('nowWeek')}}>{t('repeatTarget')}</button>}
+            </article>
+          })}
+          <button className="link" onClick={forgetGoals}>{t('forgetGoals')}</button>
+        </>}
+      </details>
       <Archive {...board}/>
     </>:mode==='friends'?<FriendQuests teamUp={teamUp} trial={trial}/>:mode==='events'?<Events book={book} following={following} follow={follow} recap={recap}/>:mode==='versus'?<>
       <PastRace ceiling={week.ceiling} book={book} visit={visit} choose={choose}/>
@@ -145,17 +188,20 @@ export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp
       </div><p>{t('openWeek')} {t('sealHint')}</p></>:<button onClick={()=>set('nowWeek')}>{t('goalAction')} →</button>}
     </>:mode==='weeklyCard'?current?<article key={current.start} className="paper">
       {linked&&<div><button onClick={()=>{link(false);set('versus');reveal()}}>← {t('backCompare')}</button></div>}
-      <small>ARENA / {range(current.start)}</small>
-      <h2>{t(current.days.length===1?'single':current.days.length===2?'doubleWeek':'fullWeek')}</h2>
+      <WeeklyStory book={book} week={current} previous={previous} example={!!trial}/>
+      <div className="pills" role="group" aria-label={t('reactions')}>
+        {['applause','grit','surprise'].map(id=><button key={id} aria-pressed={reactions[current.start]===id}
+          onClick={()=>react(current.start,reactions[current.start]===id?'':id)}>{t(id)}</button>)}
+      </div><small>{t(persistent?'savedReaction':'privateReaction')}</small>
+      <details className="storyFacts"><summary>{t('breakdown')} · {t('badgeLabel')} · {current.awards.length}</summary>
       {seal&&<details className="syncSeal"><summary>✦ {t('matchSeal')}</summary><p>{t('matchDetail')}</p></details>}
       {echo(book,current.start).hit!==undefined && <b>★ {t('echoWon')}</b>}
-      {eventFor(book,current.start).hits!==undefined&&<div><Sticker event={eventFor(book,current.start)}/></div>}
       <div className="ribbon">{Array.from({length:7},(_,i)=><span key={i} className={current.days.includes(current.start+i)?'ink':''}>
         {current.days.includes(current.start+i)?'✓ ':''}{weekdayShort(current.start+i,i18n.language)}</span>)}</div>
       <div className="strip"><XP value={current.xp} gain/><b>{t('days')} · {current.days.length}</b><b>{t('missionCount')} · {Math.min(current.days.length,3)}</b></div>
       {current.start<book.current&&Math.min(3,current.days.length)>week.basis.count&&Math.min(3,current.days.length)<=week.ceiling&&
         <button onClick={()=>{choose(Math.min(3,current.days.length),current.start);visit('nowWeek')}}>{t('matchAgain')} →</button>}
-      <details className="recapGoals" open={initialQuest==='weeklyCard'&&current.start===book.current}>
+      <details className="recapGoals">
         <summary>{t('archiveWeeks')}</summary>
         {current.days.slice(0,3).map((day,i)=><div key={day}>
           <b>✓ {t(missionKey(current.start,i+1))}</b>
@@ -167,10 +213,7 @@ export function Weeks({initialQuest,book,reactions,react,guided,seen,note,teamUp
         <p>{t('before')} · {t(previous.identity)}</p>}
       <p>{t(current.start===book.current?'through':'weekTotal')} · {current.total.toLocaleString(i18n.language)} XP</p>
       {current.awards.map(award=><div key={award.id} className="mini"><Medal motif={award.motif} tier={award.tier}/><b>{t(award.motif)}</b></div>)}
-      <div className="pills" role="group" aria-label={t('reactions')}>
-        {['applause','grit','surprise'].map(id=><button key={id} aria-pressed={reactions[current.start]===id}
-          onClick={()=>react(current.start,reactions[current.start]===id?'':id)}>{t(id)}</button>)}
-      </div><small>{t('privateReaction')}</small>
+      </details>
     </article>:<p>{t('noArchive')}</p>:mode==='past'&&!current?<p>{t('noPast')}</p>:<>
       <section className="weekPlan">
       <div className="weekLabel"><h2>{mode==='nowWeek'?t('road'):range(start)}</h2><b>{t('questsStatus',{count:Math.min(basis.count,3)})}</b></div>
