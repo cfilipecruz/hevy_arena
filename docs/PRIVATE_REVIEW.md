@@ -13,4 +13,4 @@ The one-time local runner is separate from the production Worker. It uses the sa
 
 Production baseline from 23 December 2026 02:00 UTC through 24 December 17:43 UTC was 652 successful invocations, zero reported errors, CPU P50 1.312 ms, P90 8.941 ms and P99 17.833 ms. These are aggregate measurements of the existing Worker. They do not measure the proposed session query, isolate request types or demonstrate sufficient headroom. The previous pilot had no remaining connections or activity rows at verification.
 
-Keep the release on hold pending private feedback, refreshed permission and privacy review, a controlled CPU measurement of the candidate and an approved migration path. No new hosting or paid plan is needed for this local review.
+Keep expansion beyond the sync pilot gated by Hevy permission, privacy review, route-level CPU measurements and a safe migration path. Routine releases within the existing scope follow the [standing release policy](../README.md#routine-production-releases). No new hosting or paid plan is needed for this local review.

@@ -2,9 +2,9 @@
 
 Hevy records your workouts. Arena discovers what kind of gym person you've become.
 
-Independent companion for Hevy. Night Press is the approved direction. Production remains the sync pilot. This candidate includes the private individual experience in English and European Portuguese. See the [authoritative product roadmap](docs/ROADMAP.md), [technical inventory](docs/INVENTORY.md) and [local review](docs/PRIVATE_REVIEW.md).
+Independent companion for Hevy. Night Press is the approved direction. Production remains the sync pilot. The sample game supports English, European and Brazilian Portuguese, Spanish, French and German. Real Hevy connections remain limited to the authorized pilot. See the [authoritative product roadmap](docs/ROADMAP.md), [technical inventory](docs/INVENTORY.md) and [local review](docs/PRIVATE_REVIEW.md).
 
-Using project Node 24, run `npm run check` then `npm run test:e2e`. Open the local build with `npx wrangler dev --local` and visit `/?demo` for eight fictional histories. Try [Quests → Replay sample week](docs/NAVIGATION.md) or test the [local shared inbox](docs/SOCIAL_LOCAL.md) in separate browser profiles. Never use a real invitation for a demo. Production requires separate approval and migration 0005 before switching code.
+Use project Node 24 and the [routine release procedure](#routine-production-releases). Open the local build with `npx wrangler dev --local` and visit `/?demo` for eight fictional histories. Try [Quests → Replay sample week](docs/NAVIGATION.md) or test the [local shared inbox](docs/SOCIAL_LOCAL.md) in separate browser profiles. Never use a real invitation for a demo. Keep synthetic profiles separate from connected sessions.
 
 ## Private 24-hour test
 
@@ -40,13 +40,23 @@ Use Node 24 pinned in `.node-version`. On Windows x64 extract the matching offic
 
 With a matching Node installation elsewhere use npm directly. The check runs TypeScript, Vitest, Vite and a Wrangler deployment dry run. Browser tests use installed Chrome and a local Worker at 127.0.0.1:8787 with the built assets. Vite on localhost:3000 is currently frontend only.
 
+## Routine production releases
+
+Codex has standing authorization to merge its own pull requests and deploy completed work to production. Routine releases require no manual approval, including compatible forward migrations. This policy applies to future sessions. Keep Hevy permissions, user consent, privacy restrictions and existing spending limits in force.
+
+1. Fetch current main. Work on a dedicated branch and preserve unrelated edits. Inspect the cumulative diff. Use targeted synthetic tests for the affected behavior, including mobile interaction for UI changes. For runtime releases verify the production build with `npm run check`. Reuse passing checks on the same inputs. For documentation-only changes validate the diff, policy consistency and links.
+2. Push and verify the feature branch. Open a PR against main, or integrate stacked work into a cumulative PR. Resolve failures and conflicts, verify the expected head and base, and honor GitHub checks. If a rule blocks merging, report its exact repository setting. Never bypass it or push directly to main.
+3. Before a release requiring schema changes, follow [D1 recovery](docs/D1_RECOVERY.md). Check the exact migrations on the validated branch, apply compatible forward changes and verify integrity. Keep provider registration, new uses of account data, destructive operations, new infrastructure and charges outside routine authorization.
+4. Merge the validated PR through GitHub and verify remote main matches the tested tree. Let the existing production build deploy immediately. If automatic deployment fails, diagnose it and deploy the verified main commit from a clean checkout with project Node 24, `WORKERS_CI_COMMIT_SHA` set to the full merge SHA, `npm run build` and `npx wrangler deploy`. Avoid duplicate deployments and check that main has not advanced.
+5. Verify the live revision, assets, health, Worker binding names, affected flows and privacy controls. On regression, restore the compatible prior Worker and verify it. Never reset account data or broaden access to unblock a release.
+
 ## Operations
 
 Cloudflare builds include the first 12 characters of the Git commit in the page's `arena-revision` meta tag. Compare it with `git rev-parse --short=12 origin/main` to verify automatic deployment. Local builds omit the tag unless WORKERS_CI_COMMIT_SHA is set.
 
-The DB binding targets the hevy-arena D1 database in Western Europe. Apply versioned SQL with `npx wrangler d1 migrations apply DB --local` for local tests. Review and apply pending migrations separately with `--remote` before deploying dependent code. The initial table is reserved for short-lived OAuth state digests. No raw state values should be persisted.
+The DB binding targets the hevy-arena D1 database in Western Europe. Apply versioned SQL with `npx wrangler d1 migrations apply DB --local` for local tests. Apply only the release migrations with `--remote` during the release preflight. The initial table is reserved for short-lived OAuth state digests. No raw state values should be persisted.
 
-Use the existing Worker `hevy-arena` at https://hevy-arena.fromfilipecruz.workers.dev. In Settings → Builds → Production connect cfilipecruz/hevy_arena, root /, production main, build `npm run check`, deploy `npx wrangler deploy`. Set build variable NODE_VERSION to 24.24.0. Under Settings → Builds → Previews Base, turn off **Builds for Preview branches**. Disabling preview URLs alone still allows branch builds to run. Leave preview URLs disabled and never reuse the production D1 database for previews. Run `npm run check` and `npm run test:e2e` locally on every feature branch before merging through a pull request. Verify the deployed revision, page, health and binding names after changes.
+Use the existing Worker `hevy-arena` at https://hevy-arena.fromfilipecruz.workers.dev. In Settings → Builds → Production connect cfilipecruz/hevy_arena, root /, production main, build `npm run check`, deploy `npx wrangler deploy`. Set build variable NODE_VERSION to 24.24.0. Under Settings → Builds → Previews Base, turn off **Builds for Preview branches**. Disabling preview URLs alone still allows branch builds to run. Leave preview URLs disabled and never reuse the production D1 database for previews.
 
 Keep HEVY_CLIENT_ID as dashboard text and HEVY_CLIENT_SECRET as a runtime secret. Wrangler keeps dashboard variables. Never duplicate either in build variables. For future local authentication enter development values manually in ignored `.dev.vars`. Never use the VITE_ prefix for credentials.
 
