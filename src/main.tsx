@@ -6,8 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
 import i18n from 'i18next'
 import { initReactI18next, useTranslation } from 'react-i18next'
-import en from './locales/en.json'
-import pt from './locales/pt-PT.json'
+import {Languages,resources} from './languages'
 import { Mark, Medal } from './Medal'
 import { portrait } from './portrait'
 import { Demo, Experience } from './Experience'
@@ -18,6 +17,7 @@ import './home.css'
 import './player.css'
 import './identity.css'
 import './composition.css'
+import './journeyPlay.css'
 preferences()
 const fragment = location.hash.slice(1)
 const inspection = new URLSearchParams(location.search).has('verify')&&(!fragment||/^receipt=[a-f0-9]{64}$/.test(fragment))
@@ -28,7 +28,8 @@ const ticket = /^test=[a-f0-9]{64}$/.test(fragment) ? fragment.slice(5) : ''
 const key = 'arena.language'
 let initial = 'en'
 try {
-  if (localStorage.getItem(key) === 'pt-PT') initial = 'pt-PT'
+  const saved=localStorage.getItem(key)
+  if(saved&&Object.hasOwn(resources,saved))initial=saved
 } catch { /* Storage is optional. */ }
 
 i18n.on('languageChanged', language => {
@@ -36,7 +37,7 @@ i18n.on('languageChanged', language => {
   try { localStorage.setItem(key,language) } catch { /* Device storage is optional. */ }
 })
 await i18n.use(initReactI18next).init({
-  resources: { en: { translation: en }, 'pt-PT': { translation: pt } },
+  resources,
   lng: initial,
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
@@ -102,8 +103,7 @@ function Status() {
           const language = event.currentTarget.value
           void i18n.changeLanguage(language)
         }}>
-          <option value="en" lang="en">EN</option>
-          <option value="pt-PT" lang="pt-PT">PT-PT</option>
+          <Languages short/>
         </select>
       </label>
     </header>

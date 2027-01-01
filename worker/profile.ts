@@ -1,3 +1,4 @@
+import {isLanguage} from '../src/locale'
 import {showcase} from './showcase'
 import { Hono } from 'hono'
 import { getCookie } from 'hono/cookie'
@@ -33,14 +34,15 @@ profile.post('/', async c => {
   }
   if (body.action === 'save') {
     if (Object.keys(body).length !== 4 || body.consent !== true || typeof body.guidance !== 'boolean' ||
-        (body.language !== 'en' && body.language !== 'pt-PT')) return c.body(null, 400)
-    const saved = await DB.prepare(`INSERT INTO private_profiles(account,language,guidance)
-      SELECT account,?,? FROM connections WHERE session=? AND expires>unixepoch() AND credentials<>''
-      ON CONFLICT(account) DO UPDATE SET language=excluded.language,guidance=excluded.guidance,
+        !isLanguage(body.language)) return c.body(null, 400)
+    const base=body.language.startsWith('pt-')?'pt-PT':'en'
+    const saved = await DB.prepare(`INSERT INTO private_profiles(account,language,locale,guidance)
+      SELECT account,?,?,? FROM connections WHERE session=? AND expires>unixepoch() AND credentials<>''
+      ON CONFLICT(account) DO UPDATE SET language=excluded.language,locale=excluded.locale,guidance=excluded.guidance,
         consented=excluded.consented,retain_until=excluded.retain_until,
         showcase=CASE WHEN retain_until<=unixepoch() THEN NULL ELSE showcase END,
         handle=CASE WHEN retain_until<=unixepoch() THEN excluded.handle ELSE handle END
-      RETURNING retain_until`).bind(body.language, Number(body.guidance), session).first()
+      RETURNING retain_until`).bind(base,body.language===base?null:body.language,Number(body.guidance),session).first()
     return saved ? c.body(null, 204) : c.body(null, 401)
   }
   if (Object.keys(body).length !== 1) return c.body(null, 400)
@@ -49,7 +51,7 @@ profile.post('/', async c => {
     return c.body(null, 204)
   }
   if (body.action !== 'read') return c.body(null, 400)
-  const row = await DB.prepare(`SELECT language,guidance,retain_until FROM connections c
+  const row = await DB.prepare(`SELECT COALESCE(locale,language) AS language,guidance,retain_until FROM connections c
     LEFT JOIN private_profiles p ON p.account=c.account AND retain_until>unixepoch()
     WHERE session=? AND expires>unixepoch() AND credentials<>''`)
     .bind(session).first<{language: string | null; guidance: number; retain_until: number}>()

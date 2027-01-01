@@ -1,7 +1,32 @@
 import {monday,stamp,type Snapshot} from '../src/journal'
 
 // This module must never be imported by the UI. Return only completed discoveries.
-export function discoveries(snapshot:Snapshot,pt:boolean){
+const translated:Record<string,Record<string,[string,string]>>={
+  es:{
+    'clock-swap':['Cambio de turno','Con siete días de diferencia pasaste de antes de las 9 a las 18 o más tarde, o al revés.'],
+    'saved-seat':['Asiento reservado','Volviste tras al menos 30 días a la misma hora del reloj.'],
+    'last-page':['Calendario de bolsillo','31 de diciembre y el mismo día semanal 52 semanas antes.'],
+    'long-orbit':['Reloj de pie','Cinco años, 200 semanas activas y 12 horas de inicio distintas.'],
+    almanac:['Biblioteca de calendarios','Al menos cinco años con nueve meses activos en cada uno de seis años naturales.']
+  },
+  fr:{
+    'clock-swap':['Changement de service','À sept jours d’écart, tu es passé d’avant 9 h à partir de 18 h ou inversement.'],
+    'saved-seat':['Place réservée','Retour après au moins 30 jours à la même heure.'],
+    'last-page':['Calendrier de poche','31 décembre et le même jour de semaine 52 semaines plus tôt.'],
+    'long-orbit':['Horloge ancienne','Cinq ans, 200 semaines actives et 12 heures de début différentes.'],
+    almanac:['Bibliothèque de calendriers','Sur au moins cinq ans, neuf mois actifs dans chacune de six années civiles.']
+  },
+  de:{
+    'clock-swap':['Schichtwechsel','Sieben Tage später wechselte der Start von vor 9 auf ab 18 Uhr oder umgekehrt.'],
+    'saved-seat':['Reservierter Platz','Nach mindestens 30 Tagen zur selben Stunde zurück.'],
+    'last-page':['Taschenkalender','31. Dezember und derselbe Wochentag genau 52 Wochen zuvor.'],
+    'long-orbit':['Standuhr','Fünf Jahre, 200 aktive Wochen und 12 verschiedene Startstunden.'],
+    almanac:['Kalenderbibliothek','Über mindestens fünf Jahre je neun aktive Monate in sechs Kalenderjahren.']
+  }
+}
+export function discoveries(snapshot:Snapshot,pt:boolean|string){
+  const words=typeof pt==='string'&&Object.hasOwn(translated,pt)?translated[pt]:undefined
+  pt=typeof pt==='string'?pt==='pt-PT'||pt==='pt-BR':pt
   const found=new Map<string,{
     id:string,tier:number,version:number,date:number,value:number,goal:number,title:string,rule:string
   }>()
@@ -14,7 +39,9 @@ export function discoveries(snapshot:Snapshot,pt:boolean){
   let previous:number|undefined
   for(const {day,hour} of snapshot.calendar){
     function discover(id:string,tier:number,goal:number,title:string,rule:string){
-      if(!found.has(id))found.set(id,{id,tier,version:1,date:day,value:goal,goal,title,rule})
+      if(found.has(id))return
+      const copy=words?.[id]
+      found.set(id,{id,tier,version:1,date:day,value:goal,goal,title:copy?.[0]??title,rule:copy?.[1]??rule})
     }
     const d=stamp(day), year=d.getUTCFullYear(), week=monday(day)
     weeks.add(week)

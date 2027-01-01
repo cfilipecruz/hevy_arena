@@ -159,6 +159,8 @@ export function Connection({ returning, landing }: { returning: boolean, landing
       <h2>{t('connected')}</h2>
       {session.pilot&&<p>{t('pilotScope')}</p>}
       {!problem&&!deleteProblem&&!deleting&&<p role="status">{incomplete?t('visitIncomplete',{count:session.unresolved}):<>
+        {checking&&<progress className="syncPulse" aria-label={t('syncing')}/>}
+        {session.page>0&&<span>{t('syncPage',{page:session.page.toLocaleString(i18n.language)})} · </span>}
         {t(checking?'syncing':'complete')} {new Intl.NumberFormat(i18n.language).format(session.total)}</>}</p>}
       {!problem&&!deleteProblem&&!deleting&&!!session.wait_seconds&&!!(session.page||session.reconcile_due)&&
         <p>{t('syncWait',{time:new Date(checked+session.wait_seconds*1000).toLocaleTimeString(i18n.language)})}</p>}

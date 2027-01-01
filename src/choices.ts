@@ -3,7 +3,13 @@ import {applyPurchase,type Inventory,type ShopAction} from './rewardBook'
 import type {Journal} from './journal'
 import {calendar} from './questPlan'
 
+export const objectives=['pace','ease','collect'] as const
+export type Objective=typeof objectives[number]
+export type StartPlan={kind:'start',objective:Objective,goal:number,answer?:'fits'|'miss'}
+
 export type Choices={
+  objective?:Objective
+  restWeek?:number
   trophy?:number
   seasonTarget?:{key:number,weeks:number}
   inventory?:Inventory
@@ -16,7 +22,7 @@ export type Choices={
   reactions?:Record<number,string>
   feedback?:Record<string,string>
 }
-export type Choice={kind:'seasonAim',weeks:number}|{kind:'trophy',key:number|null}|ShopAction|{kind:'reminders',enabled:boolean}|{kind:'read',key:string}|{kind:'deadline',day:number}|{kind:'discovery',code:string}|{kind:'forgetGoals'}|{kind:'event',track:boolean}|{kind:'goal',goal:number,from?:number}|{kind:'reaction',week:number,id:string}|{kind:'feedback',identity:string,id:string}
+export type Choice=StartPlan|{kind:'objective',objective:Objective}|{kind:'seasonAim',weeks:number}|{kind:'trophy',key:number|null}|ShopAction|{kind:'reminders',enabled:boolean}|{kind:'read',key:string}|{kind:'deadline',day:number}|{kind:'discovery',code:string}|{kind:'forgetGoals'}|{kind:'event',track:boolean}|{kind:'goal',goal:number,from?:number}|{kind:'reaction',week:number,id:string}|{kind:'feedback',identity:string,id:string}
 
 export function reminders(book:Journal,saved:Choices){
   const events:{key:string,text:string,day:number}[]=[]
@@ -54,12 +60,26 @@ export function restoreChoices(saved:Choices,book:Journal):Choices{
   const seasons=saved.trophy!==undefined||saved.seasonTarget?seasonalRecords(book):[]
   const trophy=seasons.find(record=>record.key===saved.trophy&&record.points>=60)?.key
   const seasonTarget=seasons.at(-1)?.key===saved.seasonTarget?.key?saved.seasonTarget:undefined
-  return {trophy,seasonTarget,inventory:saved.inventory,reminders:saved.reminders,read:saved.read,discovery:saved.discovery,feedback,reactions,following,goals,aim:active&&validSource?aim:undefined}
+  return {objective:saved.objective,restWeek:saved.restWeek===book.current?saved.restWeek:undefined,trophy,seasonTarget,inventory:saved.inventory,reminders:saved.reminders,read:saved.read,discovery:saved.discovery,feedback,reactions,following,goals,aim:active&&validSource?aim:undefined}
 }
 
-export function changeChoice(saved:Choices,input:Choice,book:Journal,identity:string,code?:string,shop=false){
+export function changeChoice(saved:Choices,input:Choice,book:Journal,identity:string,code?:string,shop=false):Choices|undefined{
   const next=restoreChoices(saved,book)
   switch(input.kind){
+    case 'objective':
+      if(!objectives.includes(input.objective))return
+      next.objective=input.objective
+      break
+    case 'start':{
+      const {objective,goal,answer}=input
+      if(!objectives.includes(objective)||answer!==undefined&&!['fits','miss'].includes(answer))return
+      const plan=changeChoice(next,{kind:'goal',goal},book,identity)
+      if(!plan)return
+      plan.objective=objective
+      if(!goal)plan.restWeek=book.current
+      if(answer)plan.feedback={...plan.feedback,[identity]:answer}
+      return plan
+    }
     case 'trophy':{
       if(input.key!==null&&!seasonalRecords(book).some(row=>row.key===input.key&&row.points>=60))return
       next.trophy=input.key??undefined
@@ -120,6 +140,7 @@ export function changeChoice(saved:Choices,input:Choice,book:Journal,identity:st
         const source=book.history.get(from)
         if(!source||from>=book.current||goal!==Math.min(3,source.days.length))return
       }
+      delete next.restWeek
       next.aim=goal?{week:book.current,goal,from}:undefined
       break
     }

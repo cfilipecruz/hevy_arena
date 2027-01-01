@@ -32,6 +32,7 @@ db.exec(readFileSync('migrations/0020_receipt_calendar_cutoff.sql','utf8'))
 db.exec(readFileSync('migrations/0021_private_choices.sql','utf8'))
 db.exec(readFileSync('migrations/0007_social.sql','utf8'))
 db.exec(readFileSync('migrations/0022_local_updates.sql','utf8'))
+db.exec(readFileSync('migrations/0024_profile_locale.sql','utf8'))
 const env = {
   ARENA_TOKEN_KEY: btoa('x'.repeat(32)),
   HEVY_CLIENT_ID: 'test', HEVY_CLIENT_SECRET: 'private',
@@ -637,7 +638,11 @@ test('preferences require a live owner, consent, local gate and a closed schema'
   expect((await first(settings, 'https://other.invalid')).status).toBe(403)
   expect((await first(settings, localOrigin, env)).status).toBe(404)
   expect((await first({ ...settings, account:'b' })).status).toBe(400)
-  expect((await first({ ...settings, language:'pt-BR' })).status).toBe(400)
+  expect((await first({ ...settings, language:'pt' })).status).toBe(400)
+  for(const language of ['pt-BR','es','fr','de','en']){
+    expect((await first({...settings,language})).status).toBe(204)
+    expect(await (await first({action:'read'})).json()).toMatchObject({language})
+  }
   expect((await first({ ...settings, consent:false })).status).toBe(400)
   expect((await first(settings)).status).toBe(204)
   expect(await (await second({ action:'read' })).json()).toBeNull()
@@ -1388,7 +1393,13 @@ test('private travel flow uses imported evidence for welcome, credentials, corre
   const settled=await (await visit()).json()
   expect(settled.portrait).toEqual([Date.parse(entry.start_time)])
   const {version,guard,day,revision}=settled.welcome
-  expect((await visit({action:'ack',version,guard,day,revision})).status).toBe(204)
+  const first={action:'start',version,guard,day,revision}
+  expect((await visit({...first,choice:{kind:'start',goal:7,objective:'pace'}})).status).toBe(400)
+  expect((await visit({...first,choice:{kind:'start',goal:1,objective:'invented'}})).status).toBe(400)
+  const plan={...first,choice:{kind:'start',goal:1,objective:'collect'}}
+  expect((await visit(plan)).status).toBe(204)
+  expect((await visit(plan)).status).toBe(409)
+  expect((await (await visit()).json()).welcome.choices).toMatchObject({aim:{goal:1},objective:'collect'})
   const write={action:'choice',version:version+1,guard:(await (await visit()).json()).welcome.guard,day,revision}
   expect((await visit({...write,choice:{kind:'goal',goal:4}})).status).toBe(400)
   expect((await visit({...write,choice:{kind:'reaction',week:day+7,id:'applause'}})).status).toBe(400)

@@ -4,8 +4,7 @@ import {inspectionEnabled} from './publication'
 import {evidenceGuard,settled,startsFor} from './evidence'
 import {evaluatePrivate} from './vault'
 import {illustrationURI} from './earnedArt'
-import en from './earned-en.json'
-import pt from './earned-pt-PT.json'
+import {earnedLabels} from './medalEvidence'
 
 export const inspectReceipt=new Hono<{Bindings:Bindings}>()
 inspectReceipt.post('/',async c=>{
@@ -36,8 +35,8 @@ inspectReceipt.post('/',async c=>{
   if(!row.ready)return c.json({status:'pending'})
   const history=await startsFor(DB,row.session,row.revision)
   if(!history)return c.json({status:'pending'})
-  const ptPT=input.lang==='pt-PT'
-  const award=evaluatePrivate(history,row.zone,Date.now(),ptPT)
+  const lang=typeof input.lang==='string'?input.lang:'en'
+  const award=evaluatePrivate(history,row.zone,Date.now(),lang)
     .find(a=>a.id===row.award&&a.tier===row.tier&&a.version===row.version&&a.date===row.earned)
   // The import label is private and can predate a subsequent consented reauthorization.
   if(!award||JSON.stringify([award.days,award.goal,award.value])!==JSON.stringify(JSON.parse(row.evidence).slice(0,3))){
@@ -51,7 +50,7 @@ inspectReceipt.post('/',async c=>{
     .bind(lookup,row.session,row.session,row.revision).first()
   if(!valid)return c.json({status:'pending'})
   const motif='motif' in award?award.motif:undefined
-  const labels:Record<string,string>=ptPT?pt:en
+  const labels=earnedLabels(input.lang)
   const title='title' in award?award.title:undefined
   return c.json({status:'valid',issuer:'Arena',alias:row.alias,tier:row.tier,version:row.version,
     earned:row.earned,issued:row.issued,expires:row.expires,motif:motif??'star',

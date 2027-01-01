@@ -152,7 +152,7 @@ export function SeasonTour({book,open,expanded,weekly,privatePlay,progress}:{pro
   const designs=history.get(quarter(book.current))??new Set<string>()
   const name=t('seasonName',{season:quarter(book.current)%4+1,year:date.getUTCFullYear(),tour:t('seasonNow')})
   const complete=designs.size===4
-  const goal=complete?4:3
+  const goal=designs.size>=3?4:3
   const label=complete?'constellation':designs.size===3?'tourTitle':'seasonGoal'
   if(expanded){
     const receipts=[...book.history.keys()].filter(start=>quarter(start)===quarter(book.current))
@@ -174,6 +174,12 @@ export function SeasonTour({book,open,expanded,weekly,privatePlay,progress}:{pro
           <strong>{t(designs.size>=3?'tourTitle':'seasonGoal')} &middot; {Math.min(3,designs.size)}/3</strong>
         </div>
       </div>
+      <ol className="seasonPath" aria-label={t('seasonDetail')}>
+        {['firstStamp','secondStamp','tourTitle','constellation'].map((key,i)=>
+          <li key={key} className={designs.size>i?'reached':''} aria-current={designs.size===i?'step':undefined}>
+            <b>{designs.size>i?'✓ ':''}{i+1}</b><span>{t(key)}</span>
+          </li>)}
+      </ol>
       <p>{t(complete?'allDesigns':designs.size===3?'bonusDesign':!designs.size?'firstDesign':'seasonNext')}</p>
       {current.hits===undefined&&!calendar(book).canJoin&&<p>{t('seasonUnavailable')}</p>}
       {weekly&&<button onClick={weekly}>{t(current.key+'Event')} &rarr;</button>}
