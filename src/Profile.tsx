@@ -1,3 +1,4 @@
+import {Languages} from './languages'
 import {seasonalRecords,divisions} from './divisions'
 import {PrivateStore,type StoreProps} from './PrivateStore'
 import {OwnerShowcase} from './OwnerShowcase'
@@ -88,7 +89,7 @@ function Settings(props:ProfileProps) {
     <section>
       <h2 id="language-title">{t('language')}</h2>
       <label><select aria-labelledby="language-title" value={i18n.language} onChange={e=>props.language(e.target.value)}>
-        <option value="en" lang="en">English</option><option value="pt-PT" lang="pt-PT">Português (Portugal)</option>
+        <Languages/>
       </select></label>
     </section>
     <section>

@@ -119,7 +119,9 @@ function ManualFriends({initial,privacy}:{initial:string,privacy:boolean}){
           </details></div>)}
       </>}
       <h2>{t('invitationDesk')}</h2>
-      <p>{t('exchangeSteps')}</p>
+      {!state?.friends.length?<ol className="inviteSteps">
+          <li>{t('makeInvite')}</li><li>{t('inviteGuide')}</li><li>{t('inviteFinish')}</li>
+        </ol>:<p>{t('exchangeSteps')}</p>}
       <div className="exchange">
         <button onClick={()=>run(async()=>{
           const next=state?structuredClone(state):await createCircle()

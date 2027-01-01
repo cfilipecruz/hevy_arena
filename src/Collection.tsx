@@ -224,9 +224,9 @@ export function Collection(props:Display){
   const discovery=item&&'repeat' in item
   const timed=evidence&&timeAwards.has(evidence.id)
   const near=(c:Card)=>c.next&&!hidden(c.next)?Math.min(1,c.next.value/c.next.goal):-1
-  const list=cards.filter(({base,current,stages})=>
+  const list=cards.filter(({base,current,stages,next})=>
     (filter==='all'||filter===(current?'unlocked':'locked')||
-      (filter==='progressing'&&stages.some(a=>a.date===undefined&&a.value>0&&!hidden(a))))&&
+      (filter==='progressing'&&next&&next.value>0&&!hidden(next)))&&
     (tier==='anyTier'||stages.some(a=>metals[a.tier]===tier&&(filter==='unlocked'?a.date!==undefined:filter==='locked'?a.date===undefined:true)))&&
     (category==='all'||stages.some(a=>a.group===category)))
   list.sort((a,b)=>{
@@ -239,6 +239,14 @@ export function Collection(props:Display){
     <select value={value} onChange={e=>setter(e.target.value)}>{keys.map(k=><option key={k} value={k}>{t(k)}</option>)}</select></label>
   return <>
     {import.meta.env.DEV&&<MotionNotice/>}
+    <div className="albumQuick">
+      <div className="choiceRow" role="group" aria-label={t('filter')}>
+        {['all','unlocked','progressing'].map(k=><button key={k} aria-pressed={k===filter}
+          onClick={()=>{set(k);order(k==='progressing'?'near':'recent');if(k==='all'){metal('anyTier');choose('all')}}}>
+          {t(k==='progressing'?'near':k)}</button>)}
+      </div>
+      {selectBox('setsLabel',category,choose,['all',...new Set(cards.flatMap(c=>c.stages.map(s=>s.group)))])}
+    </div>
     <div className="albumMenu">
       <b aria-live="polite">{t('albumTotals',{
         discovered:cards.filter(c=>c.current).length,total:cards.length,
@@ -250,7 +258,6 @@ export function Collection(props:Display){
         <summary>{t('moreFilter')}{list.length!==cards.length?' · '+list.length:''}</summary>
         <div className="refine">
           {selectBox('filter',filter,set,['all','unlocked','locked','progressing'])}
-          {selectBox('setsLabel',category,choose,['all',...new Set(cards.map(c=>c.base.group))])}
           {selectBox('metal',tier,metal,['anyTier',...metals])}
           {selectBox('sort',sort,order,['recent','near','metal'])}
         </div>
@@ -258,6 +265,12 @@ export function Collection(props:Display){
         <details><summary>{t('cardDetails')}</summary><p>{t('cardHelp')} {t('dateOption')} {t('timeRule')}</p></details></div>
       </details>
     </div>
+    {filter==='progressing'&&list[0]?.next&&<button className="nearPreview" onClick={()=>select(list[0]!.next)}>
+      <Medal motif={list[0].stages[0]!.motif} locked/>
+      <span>{t('nextUnlock')} · {t(list[0].stages[0]!.motif)} · {Math.min(list[0].next.value,list[0].next.goal)} / {list[0].next.goal}
+        <progress aria-label={t('progressAward')} max={list[0].next.goal} value={Math.min(list[0].next.goal,list[0].next.value)}/>
+      </span> →
+    </button>}
     {!list.length&&<p role="status">{t('noResults')}</p>}
     <div className="shelf album">{list.map(c=><TradingCard key={c.stages[0]!.id} {...props} first={first&&c.stages[0]!.id==='debut'} card={c}
       feature={feature} certify={select}/>)}</div>

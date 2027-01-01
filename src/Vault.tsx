@@ -14,7 +14,6 @@ export function Vault({awardId}:{awardId?:string}={}){
   const {t,i18n}=useTranslation()
   const ownerHeaders=useOwnerHeaders()
   const lang=i18n.language
-  const label=(en:string,pt:string)=>lang==='pt-PT'?pt:en
   const [book,setBook]=useState<Audit>()
   const [error,warn]=useState('')
   const submitting=useRef(false)
@@ -54,16 +53,16 @@ export function Vault({awardId}:{awardId?:string}={}){
     const lines=[
       'Arena · '+t('privateReceipt'),name(award),'',
       t('earnedDate')+' '+formatted(award.date,lang),
-      label('Issued','Emitido')+' · '+time(issued)+' · '+zone,
-      label('Rule','Regra')+' v'+award.version,
+      t('vault_issued')+' · '+time(issued)+' · '+zone,
+      t('vault_rule')+' v'+award.version,
       t('expiry')+' '+time(expires)+' · '+zone,'',
-      label('Private code','Código privado'),code.trim(),'',
+      t('vault_privateCode'),code.trim(),'',
       t('receiptScope')
     ]
     const url=URL.createObjectURL(new Blob(['\uFEFF',lines.join('\r\n')],{type:'text/plain;charset=utf-8'}))
     const link=document.createElement('a')
     link.href=url
-    link.download='arena-'+(lang==='pt-PT'?'certificado':'certificate')+'.txt'
+    link.download='arena-'+(lang.startsWith('pt-')?'certificado':'certificate')+'.txt'
     link.click()
     window.setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
@@ -121,51 +120,51 @@ export function Vault({awardId}:{awardId?:string}={}){
       }
     }catch(cause){
       if(action==='audit')setBook(undefined)
-      warn(cause===429?label('Try again in one minute.','Tenta de novo dentro de um minuto.'):
-        cause===409?label('History changed or is still syncing. Refresh the audit.','O histórico mudou ou ainda está a sincronizar. Atualiza a análise.'):
-        cause===400?label('Check the code.','Confirma o código.'):
-        label('Private verification is unavailable.','A verificação privada está indisponível.'))
+      warn(cause===429?t('vault_rateLimit'):
+        cause===409?t('vault_refresh'):
+        cause===400?t('vault_checkCode'):
+        t('vault_unavailable'))
     }finally{submitting.current=false;wait(false)}
   }
   return <details className="vault" onToggle={e=>{
     if(awardId&&e.currentTarget.open&&!book&&!busy&&!checking)void run('audit')
   }}>
-    <summary>{awardId?t('certificateAction'):label('Private certificates','Certificados privados')}</summary>
+    <summary>{awardId?t('certificateAction'):t('vault_certificates')}</summary>
     <p>{t('privateReceiptNotice')}</p>
     <fieldset disabled={busy}>
       <div className="pills">
-        <button aria-pressed={!!book&&!checking} onClick={()=>run('audit')}>{label('Check my awards','Analisar conquistas')}</button>
-        <button aria-pressed={checking} onClick={()=>{check(true);record('');display(undefined);warn('')}}>{label('Verify code','Verificar código')}</button>
+        <button aria-pressed={!!book&&!checking} onClick={()=>run('audit')}>{t('vault_audit')}</button>
+        <button aria-pressed={checking} onClick={()=>{check(true);record('');display(undefined);warn('')}}>{t('vault_verify')}</button>
       </div>
       {busy&&<p role="status">{t('waiting')}</p>}
       {error&&<p role="alert">{error}</p>}
       {error&&!checking&&!book&&<button type="button" onClick={()=>void run('audit')}>{t('retry')}</button>}
       {checking?<form className={shown?'issuedCertificate':undefined} onSubmit={e=>{e.preventDefault();void run('verify')}}>
-        <label>{shown?label('Save now. This code appears once.','Guarda já. Só vais ver este código uma vez.'):label('Private code','Código privado')}
+        <label>{shown?t('vault_saveNow'):t('vault_privateCode')}
           <textarea value={code} autoComplete="off" spellCheck={false} rows={3} maxLength={64} required
             onFocus={e=>e.target.select()} onChange={e=>{type(e.target.value);setCopied(false);show(false);display(undefined);record('');warn('');offer(undefined);publish(undefined);setLinkState('')}}/></label>
         {(shown||status==='valid')&&<button type="button" onClick={()=>void copyCode()}>{t('copyReceiptCode')}</button>}
         {copied&&<p role="status">{t('copiedReceiptCode')}</p>}
-        <button>{label('Check validity','Consultar validade')}</button>
+        <button>{t('vault_validity')}</button>
       </form>:book&&<>
         <p>{book.zone} · {t('expiry')} {date(book.expires)}</p>
         {current?awardId?null:<label>{t('badgeLabel')}<select value={current.id} onChange={e=>choose(e.target.value)}>
           {book.awards.map(a=><option key={a.id} value={a.id}>{name(a)}</option>)}
         </select></label>:<p>{t('noResults')}</p>}
       </>}
-      {status&&<p role="status">{status==='copyRemoved'?t('visitForgotReceipt'):status==='unpublished'?t('lookup_unpublished'):status==='valid'?label('Valid · issued to you','Válido · emitido para ti'):
-        status==='corrected'?label('Invalid after correction','Inválido após correção'):
-        status==='revoked'?label('Revoked','Revogado'):label('No matching private certificate','Nenhum certificado privado encontrado')}</p>}
+      {status&&<p role="status">{status==='copyRemoved'?t('visitForgotReceipt'):status==='unpublished'?t('lookup_unpublished'):status==='valid'?t('vault_valid'):
+        status==='corrected'?t('vault_corrected'):
+        status==='revoked'?t('vault_revoked'):t('vault_missing')}</p>}
       {current&&<article>
         <h3>{name(current)}</h3>
         <p>{current.rule??t(current.motif+'Info',{count:current.goal})} {current.family&&current.tier===3&&t('threeYears')}</p>
         <b>{t('earnedDate')} {formatted(current.date,lang)}</b>
         <details>
           <summary>{t('awardHistory')}</summary>
-          <small>{current.title?label('Discovery','Descoberta'):t('privateLabel')} · v{current.version}</small>
-          <p>{current.historical?label('Historical import','Histórico importado'):label('Since connecting','Desde a ligação')} · {current.value} / {current.goal}</p>
-          <p>{label('Active days at unlock','Dias ativos na conquista')} · {current.days}</p>
-          {current.issued&&<p>{label('Issued','Emitido')} · {date(current.issued)}</p>}
+          <small>{current.title?t('vault_discovery'):t('privateLabel')} · v{current.version}</small>
+          <p>{current.historical?t('vault_historical'):t('vault_since')} · {current.value} / {current.goal}</p>
+          <p>{t('vault_days')} · {current.days}</p>
+          {current.issued&&<p>{t('vault_issued')} · {date(current.issued)}</p>}
         </details>
         {checking&&status==='valid'&&<button type="button" onClick={()=>void run('download')}>{t('downloadReceipt')}</button>}
         {checking&&status==='valid'&&publication&&<section>
@@ -185,8 +184,8 @@ export function Vault({awardId}:{awardId?:string}={}){
           <><p>{t('retentionScope')}</p>
             <button type="button" onClick={()=>void run('retain')}>{t('retainReceipt')}</button></>)}
         {current.issued?
-          <button onClick={()=>{if(confirm(label('Revoke this certificate?','Revogar este certificado?')))void run('revoke')}}>{label('Revoke','Revogar')}</button> :
-          <button onClick={()=>run('issue')}>{label('Issue my private certificate','Emitir o meu certificado privado')}</button>}
+          <button onClick={()=>{if(confirm(t('vault_confirm')))void run('revoke')}}>{t('vault_revoke')}</button> :
+          <button onClick={()=>run('issue')}>{t('vault_issue')}</button>}
       </article>}
     </fieldset>
   </details>

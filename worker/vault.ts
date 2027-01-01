@@ -14,11 +14,11 @@ type Stage=Award&{version?:number,family?:string,atUnlock?:number}
 type RecordRow={connected:number|null,digest:string,award:string,tier:number,version:number,earned:number,issued:number,evidence:string,status:string}
 const zonePattern=/^[A-Za-z0-9_+./-]{1,64}$/
 
-export function evaluatePrivate(times:number[],zone:string,now:number,pt:boolean,connectedAt=now){
+export function evaluatePrivate(times:number[],zone:string,now:number,pt:boolean|string,connectedAt=now){
   return assess(times,zone,now,pt,connectedAt).evaluated
 }
 
-function assess(times:number[],zone:string,now:number,pt:boolean,connectedAt:number){
+function assess(times:number[],zone:string,now:number,pt:boolean|string,connectedAt:number){
   const {data,eligible,starts}=localCalendar(times,zone,now)
   const earliest=new Map<number,number>()
   starts.forEach((start,i)=>{
@@ -35,7 +35,7 @@ function assess(times:number[],zone:string,now:number,pt:boolean,connectedAt:num
   return {evaluated,earliest}
 }
 
-async function evaluateOwner(env:Bindings,session:string,zone:string,pt:boolean){
+async function evaluateOwner(env:Bindings,session:string,zone:string,pt:boolean|string){
   const {DB}=env
   const row=await DB.prepare(`SELECT expires,evidence_revision AS revision FROM connections c
     WHERE session=? AND ${settled}`).bind(session).first<{expires:number,revision:number}>()
@@ -136,7 +136,7 @@ vault.post('/',async c=>{
   zone=limit.zone
   const durable=local&&await hasReceipts(c.env)
   if(body.action==='retain'&&!durable)return c.body(null,409)
-  const review=await evaluateOwner(c.env,session,zone,body.lang==='pt-PT')
+  const review=await evaluateOwner(c.env,session,zone,typeof body.lang==='string'?body.lang:false)
   if(!review)return c.body(null,409)
   const {row,connectedAt,evaluated,evidence,match}=review
   // Owner lookup never accepts a recipient from the client. Never disclose a foreign receipt.
