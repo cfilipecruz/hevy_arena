@@ -1,6 +1,7 @@
 import { Friends } from './Friends'
 import './night.css'
 import { preferences } from './Profile'
+import { HevyEntry } from './HevyEntry'
 import { Connection } from './Connection'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
@@ -18,6 +19,7 @@ import './player.css'
 import './identity.css'
 import './composition.css'
 import './journeyPlay.css'
+import './entry.css'
 preferences()
 const fragment = location.hash.slice(1)
 const inspection = new URLSearchParams(location.search).has('verify')&&(!fragment||/^receipt=[a-f0-9]{64}$/.test(fragment))
@@ -69,31 +71,24 @@ function PrivateReview() {
 
 function Status() {
   const { t, i18n } = useTranslation()
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
-  async function connect() {
-    if(busy)return
-    setBusy(true)
-    try {
-      const response = await fetch('/api/auth/hevy/start', {
-        method: 'POST', signal:AbortSignal.timeout(15000),headers: { 'Content-Type': 'text/plain' }, body: ticket,
-      })
-      if (!response.ok) throw new Error()
-      const url = new URL((await response.json()).url)
-      if (url.origin !== 'https://hevy.com' || url.pathname !== '/oauth/authorize') throw new Error()
-      location.assign(url)
-    } catch {
-      setFailed(true)
-      setBusy(false)
-    }
-  }
-  const landing = <div className="landing">
-        <div><small>{t('identity')}</small>
-          <h1>{t('tagline')}</h1>
-          {!fragment && <><a className="action" href="?demo">{t('preview')} →</a> <a className="circleLink" href="?circle">{t('friends')} ↗</a></>}
-        </div>
-        <div className="art cast"><Medal motif="bag"/><Medal motif="rise" tier={0}/><Medal motif="daylight"/></div>
+  const search = new URLSearchParams(location.search)
+  const privacy = search.has('privacy')
+  const entry = ticket || search.has('connect')
+  const landing = entry || privacy ? <HevyEntry invitation={ticket} privacy={privacy}/> : <div className="landing entryHero">
+    <div>
+      <small>{t('entryLabel')}</small>
+      <h1>{t('tagline')}</h1>
+      <p>{t('entryPlay')}</p>
+      {location.protocol!=='file:'&&<><a className="action" href="?connect">{t('entryLink')} →</a>
+        <p className="entryHint">{t('entryLimit')}</p></>}
+      <div className="entryLinks">
+        <a href="?demo">{t('entrySample')}</a>
+        <a href="?circle">{t('friends')}</a>
+        {location.protocol!=='file:'&&<a href="?privacy">{t('privacyLabel')}</a>}
       </div>
+    </div>
+    <div className="art cast" aria-hidden="true"><Medal motif="bag"/><Medal motif="rise" tier={0}/><Medal motif="daylight"/></div>
+  </div>
   return (
     <>
     <header id="arenaHeader"><Mark/>
@@ -109,21 +104,16 @@ function Status() {
     </header>
     <main>
       {import.meta.env.MODE === 'private-review' ? <PrivateReview/> : inspection ? <InspectReceipt initial={fragment.slice(8)}/> : circle ? <><a href="?">← {t('backArena')}</a><Friends initial={fragment.startsWith('friend=')?fragment.slice(7,657):''}/></> : demo ? <Demo/> : <>
-      {ticket || location.protocol === 'file:' ? landing :
-        <Connection returning={fragment === 'connected'} landing={landing}/>}
-      {ticket && !failed && <section>
-        <h2>{t('test')}</h2>
-        <p>{t('privacy')}</p>
-        <p>{t('visitNotice')}</p>
-        <button disabled={busy} onClick={connect}>{busy ? t('waiting') : t('connect')}</button>
-      </section>}
+      {fragment === 'capacity' && <p role="alert">{t('entryFull')}</p>}
       {fragment === 'declined' && <h2>{t('declined')}</h2>}
       {diagnostic && <p role="alert">
         {t(diagnostic.startsWith('token-') ? 'tokenError' : diagnostic.startsWith('workouts-') ? 'workoutError' : 'failed')}
         {' '}<code>{diagnostic}</code>
       </p>}
-      {(fragment === 'failed' || failed) && <p role="alert">{t('failed')}</p>}
+      {fragment === 'failed' && <p role="alert">{t('failed')}</p>}
       {(diagnostic || fragment === 'failed') && <p>{t('revoke')}</p>}
+      {privacy || location.protocol === 'file:' ? landing :
+        <Connection returning={fragment === 'connected'} landing={landing}/>}
       </>}
     </main>
     {import.meta.env.MODE !== 'private-review' && !inspection && !circle && demo && <footer><span>{t('sampleNote')}</span><a href="?">{t('exit')}</a></footer>}

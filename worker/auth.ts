@@ -46,18 +46,32 @@ auth.use('*', async (c, next) => {
 auth.route('/vault', vault)
 auth.route('/profile', profile)
 
+function consentScope(env:Bindings) {
+  return env.ARENA_SYNC_PILOT==='1'?'sync':env.ARENA_WELCOME==='1'?'welcome':'portrait'
+}
+
+// Only disclose capabilities. Never reveal account counts, identities or grant state.
+auth.get('/access', c => c.json({
+  pilot:c.env.ARENA_SYNC_PILOT==='1',
+  welcome:c.env.ARENA_SYNC_PILOT!=='1'&&c.env.ARENA_WELCOME==='1'
+}))
+
 auth.post('/start', async c => {
   const origin = new URL(c.req.url).origin
   if (c.req.header('Origin') !== origin || c.req.header('Content-Type') !== 'text/plain'
     || Number(c.req.header('Content-Length') ?? 0) > 64) return c.body(null, 403)
   const ticket = await c.req.text()
   if (!valid.test(ticket)) return c.body(null, 403)
+  // Consent is tied to the scope shown at entry, even across a release.
+  const scope=consentScope(c.env)
+  const requested=c.req.header('X-Arena-Consent')
+  if(requested!==scope)return c.body(null,409)
   const state = random()
   const browser = random()
   // Atomically exchange one private test invitation for a browser-bound state.
   const result = await c.env.DB.prepare(
     'UPDATE oauth_states SET state_digest = ?, expires_at = ? WHERE state_digest = ? AND expires_at > ?'
-  ).bind(await hash('persistent:' + state + browser), now() + 600, 'persist:' + await hash(ticket), now()).run()
+  ).bind(await hash('persistent:' + scope + ':' + state + browser), now() + 600, 'persist:' + await hash(ticket), now()).run()
   if (result.meta.changes !== 1) return c.body(null, 403)
   setCookie(c, origin === production ? '__Host-arena' : 'arena-local', browser, {
     httpOnly: true, secure: origin === production, sameSite: 'Lax', path: '/', maxAge: 600,
@@ -79,7 +93,8 @@ async function checkAccess(env: Bindings, code: string, session: string) {
     return 'failed-token-' + result.status
   }
   const data = await result.json().catch(() => null)
-  return await establish(env, data, session) ? 'connected' : 'failed-token-format'
+  const established=await establish(env, data, session)
+  return established==='full'?'capacity':established?'connected':'failed-token-format'
 }
 
 auth.get('/callback', async c => {
@@ -92,9 +107,10 @@ auth.get('/callback', async c => {
   const fail = () => c.redirect('/#failed', 303)
   if (!valid.test(state) || !valid.test(browser) || params.getAll('state').length !== 1) return fail()
   try {
+    const scope=consentScope(c.env)
     const result = await c.env.DB.prepare(
       'DELETE FROM oauth_states WHERE state_digest = ? AND expires_at > ?'
-    ).bind(await hash('persistent:' + state + browser), now()).run()
+    ).bind(await hash('persistent:' + scope + ':' + state + browser), now()).run()
     if (result.meta.changes !== 1) return fail()
     setCookie(c, name, '', { path: '/', httpOnly: true, secure, sameSite: 'Lax', maxAge: 0 })
     if (params.get('error') === 'access_denied') return c.redirect('/#declined', 303)

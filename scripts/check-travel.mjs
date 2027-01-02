@@ -151,7 +151,7 @@ try{
     const invitation=secret()
     await db.prepare('INSERT INTO oauth_states VALUES (?,unixepoch()+60)').bind('persist:'+digest(invitation)).run()
     const start=await authorized(api+'start',{method:'POST',
-      headers:{Origin:origin,'Content-Type':'text/plain'},body:invitation})
+      headers:{Origin:origin,'X-Arena-Consent':'welcome','Content-Type':'text/plain'},body:invitation})
     assert.equal(start.status,200)
     const target=new URL((await start.json()).url)
     assert.ok(target.searchParams.get('redirect_uri')===api+'callback')
