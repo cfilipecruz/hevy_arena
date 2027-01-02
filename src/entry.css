@@ -1,0 +1,30 @@
+.entryHero,.entryPanel { overflow-wrap:anywhere; font-family:Arial,sans-serif }
+.entryHero { min-height:min(76svh,736px); gap:0; padding-block:32px }
+.entryHero small,.entryPanel small { font:700 var(--caption)/1.4 Arial,sans-serif; color:var(--lime) }
+.entryHero h1,.entryPanel h1 { font-size:var(--page); line-height:1.04; margin:8px 0 16px }
+.entryHero p { max-width:48ch; text-wrap:pretty; margin:8px 0 }
+.entryHero .action { width:min(100%,360px); min-height:56px; padding:16px }
+.entryHero .entryHint,.entryPanel details p,.entryConsent { font-size:var(--caption) }
+.entryLinks { display:flex; flex-wrap:wrap; column-gap:24px; margin-top:16px }
+.entryLinks a,.entryPanel>a { display:inline-flex; min-height:48px; align-items:center; text-underline-offset:4px }
+.entryLinks a:not(:first-child) { color:var(--muted) }
+.entryPanel { max-width:568px; margin:8px auto 32px }
+.entryTitle { display:flex; align-items:center; gap:16px; margin:8px 0 16px }
+.entryTitle .pin { flex:none; width:clamp(64px,18vw,104px); margin:0 }
+.entryTitle h1 { margin:0 }
+.entryPanel strong { display:block; padding:16px; border-radius:16px; background:var(--accent-surface) }
+.entryPanel details { border-block:1px solid var(--edge) }
+.entryPanel summary { justify-content:space-between; width:100%; min-height:48px; padding:8px }
+.entryCode,.entryConsent { margin:16px 0; display:grid; gap:8px }
+.entryCode input { width:100%; min-width:0; border-radius:8px; border:1px solid var(--muted); font:inherit; padding:8px; min-height:48px; background:var(--plate) }
+.entryConsent { grid-template-columns:24px 1fr; min-height:48px; cursor:pointer; color:var(--paper) }
+.entryConsent input { margin:0; width:24px; height:24px; accent-color:var(--lime) }
+.entryPanel button { width:100%; min-height:48px }
+.entryPanel [role=alert] { color:var(--ember) }
+@media(max-width:720px){
+  main .entryHero { grid-template-columns:100%; padding:16px 0; min-height:0; text-align:center }
+  .entryHero p { margin-inline:auto }
+  .entryLinks { justify-content:center; margin-top:8px; column-gap:16px }
+  main .entryHero .cast { grid-row:1; width:clamp(112px,25svh,208px); margin:0 auto 8px }
+  .entryHero .action { margin-top:8px }
+}

@@ -69,11 +69,11 @@ export function Connection({ returning, landing }: { returning: boolean, landing
         setProblem(false)
         stamp(Date.now())
         setSession(previous=>{
-          if(info.connected&&info.continuity&&info.continuity===previous?.continuity&&previous.portrait&&
+          if(!info.pilot&&info.connected&&info.continuity&&info.continuity===previous?.continuity&&previous.portrait&&
             !info.portrait&&(info.page||info.reconcile_due)&&info.expires===previous.expires){
             return {...info,portrait:previous.portrait,medals:previous.medals,zone:previous.zone,welcome:previous.welcome}
           }
-          if (!previous?.portrait || !info.portrait || previous.expires!==info.expires) return info
+          if (!previous?.portrait || !info.portrait || previous.expires!==info.expires || previous.continuity!==info.continuity) return info
           const same=previous.portrait.length===info.portrait.length &&
             previous.portrait.every((time,i)=>time===info.portrait?.[i])
           return same ? {...info,portrait:previous.portrait} : info
@@ -136,7 +136,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
     const expiration = window.setTimeout(()=>setSession(previous=>previous===session?{...session,portrait:null,medals:undefined,connected:false}:previous), Math.min(2147483647, Math.max(0, session.expires*1000-Date.now())))
     return ()=>clearTimeout(expiration)
   }, [session])
-  if (erased) return <p role="status">{t('deleted')} {t('revoke')}</p>
+  if (erased) return <><p role="status">{t('deleted')} {t('revoke')}</p><a href="./">{t('backArena')}</a></>
   if (!session && !problem) return <AccountLoading label={t('sessionLoading')}/>
   if (!returning && !session?.connected && !problem) return <>{landing}</>
   const active=session?.connected&&session.expires*1000>Date.now()&&!deleting&&!deleteProblem
@@ -174,7 +174,7 @@ export function Connection({ returning, landing }: { returning: boolean, landing
       <p role="alert">{t('syncProblem')}</p>
       <button disabled={retrying} onClick={() => { retry(true);setAttempt(n=>n+1) }}>{t(retrying?'sessionLoading':'retry')}</button>
     </>}
-    {session && !session.connected && <p>{t('revoke')}</p>}
+    {session && !session.connected && <><p>{t('revoke')}</p><a href="?connect">{t('entryLink')}</a></>}
     {session?.connected&&session.welcome&&<button disabled={deleting} onClick={logout}>{t('visitLogout')}</button>}
     {deleting&&<p role="status">{t('visitSaving')}</p>}
     {(session?.connected || problem || deleteProblem) && <button className="danger" disabled={deleting} onClick={disconnect}>{t('disconnect')}</button>}

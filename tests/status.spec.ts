@@ -15,6 +15,7 @@ test('unverified workout details withhold progression until a corrected read',as
   await expect(page.locator('.dock,.accountContent,.accountPending i')).toHaveCount(0)
   pending=false
   await page.getByText(en.visitRecheck).click()
+  await page.getByRole('button',{name:en.skip}).click()
   await expect(page.locator('.dock')).toBeVisible()
   await expect(page.getByText(en.visitEvidenceHelp)).toHaveCount(0)
 })
@@ -31,6 +32,7 @@ test('a settled in-memory portrait can survive an unchanged poll but never a rep
       page:0,reconcile_due:0,total:1,portrait:[1600000000000],stamp:'client-a'}})
   })
   await page.goto('/#connected')
+  await page.getByRole('button',{name:en.skip}).click()
   const menu=page.locator('.dock')
   await expect(menu).toBeVisible()
   await page.clock.fastForward(61000)
@@ -52,6 +54,7 @@ test('only the same session keeps confirmed history during reconciliation',async
     portrait:syncing?null:[1600000000000,1600100000000]
   }}))
   await page.goto('/#connected')
+  await page.getByRole('button',{name:en.skip}).click()
   await expect(page.locator('.dock')).toBeVisible()
   syncing=true
   await page.clock.fastForward(61000)
@@ -72,10 +75,17 @@ test('only approved diagnostic codes are shown', async ({ page }) => {
 })
 
 test('developer test removes the invitation from the URL and reports failed starts', async ({ page }) => {
-  await page.route('**/api/auth/hevy/start', route => route.fulfill({ status: 403 }))
+  await page.route('**/api/auth/hevy/session',route=>route.fulfill({json:{connected:false}}))
+  await page.route('**/api/auth/hevy/access', route => route.fulfill({json:{pilot:true,welcome:false}}))
+  await page.route('**/api/auth/hevy/start', route => {
+    expect(route.request().headers()['x-arena-consent']).toBe('sync')
+    return route.fulfill({status:403})
+  })
   await page.goto('/#test=' + 'a'.repeat(64))
   await expect(page.getByRole('button')).toHaveText(en.connect)
   expect(new URL(page.url()).hash).toBe('')
+  await expect(page.getByRole('button')).toBeDisabled()
+  await page.getByRole('checkbox').check()
   await page.getByRole('button').click()
   await expect(page.getByRole('alert')).toHaveText(en.failed)
 })
@@ -99,7 +109,6 @@ for (const width of [320, 768, 1440]) {
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt-PT')
     await expect(page.getByRole('heading')).toHaveText(pt.tagline)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
-    await page.screenshot({ path: 'test-results/status-' + width + '.png', fullPage: true })
   })
 }
 
@@ -177,4 +186,25 @@ test('a completed backfill still checks due events and updates the total', async
   await page.goto('/')
   await expect(page.getByRole('status')).toHaveText(en.complete + ' 1')
   expect(checks).toBe(1)
+})
+
+test('phone entry keeps invitations and real sessions separate from the sample',async({page})=>{
+  await page.setViewportSize({width:320,height:640})
+  await page.route('**/api/auth/hevy/access',r=>r.fulfill({json:{pilot:true,welcome:false}}))
+  await page.route('**/api/auth/hevy/session',r=>r.fulfill({json:{connected:false}}))
+  await page.goto('/')
+  await page.locator('a[href="?connect"]').click()
+  await expect(page.getByText(en.pilotScope)).toBeVisible()
+  const input=page.locator('.entryCode input')
+  const submit=page.getByRole('button',{name:en.connect})
+  await input.fill('https://unrelated.invalid/#test='+'e'.repeat(64))
+  await page.getByRole('checkbox').check()
+  await expect(submit).toBeDisabled()
+  await input.fill(new URL(page.url()).origin+'/#test='+'e'.repeat(64))
+  await expect(submit).toBeEnabled()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  expect(await page.evaluate(()=>JSON.stringify(localStorage)+JSON.stringify(sessionStorage))).not.toContain('e'.repeat(64))
+  await page.goto('/?privacy')
+  await expect(page.getByText(en.entryStorage)).toBeVisible()
+  await expect(page.locator('.samples,.entryConsent')).toHaveCount(0)
 })

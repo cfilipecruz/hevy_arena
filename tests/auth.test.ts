@@ -68,7 +68,7 @@ afterEach(() => {
 })
 function start(from = origin) {
   return app.request(base + '/start', {
-    method: 'POST', headers: { Origin: from, 'Content-Type': 'text/plain' }, body: ticket,
+    method: 'POST', headers: { Origin: from, 'X-Arena-Consent':'portrait', 'Content-Type': 'text/plain' }, body: ticket,
   }, env)
 }
 async function begin() {
@@ -1545,4 +1545,31 @@ test('local inbox read markers are owner bound, stale-safe and erased with the s
   expect((await first('erase')).status).toBe(200)
   expect(db.prepare('SELECT * FROM social_marks WHERE owner=?').get(home.me.id)).toBeUndefined()
   await second('erase')
+})
+
+test('entry binds one invitation to the scope disclosed before OAuth',async()=>{
+  const pilot={...env,ARENA_SYNC_PILOT:'1',ARENA_WELCOME:'1'}
+  expect(await (await app.request(base+'/access',{},pilot)).json()).toEqual({pilot:true,welcome:false})
+  db.prepare("INSERT INTO oauth_states VALUES (?,unixepoch()+60)").run('persist:'+createHash('sha256').update(ticket).digest('hex'))
+  const submit=(scope:string)=>app.request(base+'/start',{method:'POST',headers:{Origin:origin,
+    'Content-Type':'text/plain','X-Arena-Consent':scope},body:ticket},pilot)
+  expect((await submit('portrait')).status).toBe(409)
+  const start=await submit('sync')
+  expect(start.status).toBe(200)
+  const state=new URL((await start.json()).url).searchParams.get('state')
+  const browser=start.headers.get('set-cookie')!.split(';')[0]!
+  const mock=vi.fn()
+  vi.stubGlobal('fetch',mock)
+  const attempt=await app.request(base+'/callback?code=synthetic&state='+state,{headers:{Cookie:browser}},env)
+  expect(attempt.headers.get('location')).toBe('/#failed')
+  expect(mock).not.toHaveBeenCalled()
+})
+
+test('ten live accounts allow renewal and refuse an eleventh without replacing another session',async()=>{
+  for(let i=0;i<10;i++)expect(await establish(env,{...grant,user_id:'test'+i},'session'+i)).toBe(true)
+  expect(await establish(env,{...grant,user_id:'extra'},'more')).toBe('full')
+  expect(await establish(env,{...grant,user_id:'test3'},'replacement')).toBe(true)
+  expect(db.prepare('SELECT count(*) AS n FROM connections').get()?.n).toBe(10)
+  db.exec('UPDATE connections SET expires=0 WHERE account=(SELECT account FROM connections LIMIT 1)')
+  expect(await establish(env,{...grant,user_id:'extra'},'more')).toBe(true)
 })

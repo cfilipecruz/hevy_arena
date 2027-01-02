@@ -7,6 +7,9 @@ import { hash, now, lifetime } from './identity'
 export { hash, now, lifetime } from './identity'
 import type { D1Database } from '@cloudflare/workers-types'
 
+// Arena can count live sessions only. Hevy independently enforces its grant limit.
+export const developmentLimit = 10
+
 export type Bindings = {
   ARENA_SYNC_PILOT?:string
   ARENA_TRAVEL_OWNER?:string
@@ -85,12 +88,13 @@ export async function establish(env: Bindings, data: unknown, cookie: string) {
   if(env.ARENA_TRAVEL_OWNER!==undefined&&env.ARENA_TRAVEL_OWNER!==account)return false
   const encrypted = await seal(env, session, data)
   // Reauthorization replaces the previous session and cascades its private history.
-  await env.DB.batch([
+  const [,inserted] = await env.DB.batch([
     env.DB.prepare('DELETE FROM connections WHERE account = ?').bind(account),
-    env.DB.prepare('INSERT INTO connections(account,session,credentials,refresh_at,expires) VALUES (?,?,?,?,?)')
-      .bind(account, session, encrypted, now() + data.expires_in - 60, now() + lifetime),
+    env.DB.prepare(`INSERT INTO connections(account,session,credentials,refresh_at,expires) SELECT ?,?,?,?,?
+      WHERE (SELECT COUNT(*) FROM connections WHERE expires>unixepoch()) < ?`)
+      .bind(account, session, encrypted, now() + data.expires_in - 60, now() + lifetime, developmentLimit),
   ])
-  return true
+  return inserted!.meta.changes===1?true:'full' as const
 }
 
 export async function erase(env: Bindings, session: string) {
